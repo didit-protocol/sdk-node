@@ -147,6 +147,7 @@ export {
   MessagesConversationsWebhooks,
   MessagesFeedback,
   MessagesRules,
+  MessagesSenders,
   MessagesTelegramLinks,
   MessagesTemplates,
 } from "./messages.js";
