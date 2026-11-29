@@ -400,6 +400,25 @@ describe("messages", () => {
     expectMatchesExample(result, responseExample("POST /v3/messages/"));
   });
 
+  it("messages.senders.list: GET /v3/messages/senders/", async () => {
+    const { client, calls } = mockClient({
+      status: 200,
+      json: responseExample("GET /v3/messages/senders/", "page"),
+    });
+    const page = await client.messages.senders.list();
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("GET");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/messages/senders/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.bodyText).toBe("");
+    expectMatchesExample({ ...page }, responseExample("GET /v3/messages/senders/", "page"));
+    expect(page.hasNextPage()).toBe(false);
+  });
+
   it("messages.telegram_links.create: POST /v3/messages/telegram/links/", async () => {
     const { client, calls } = mockClient({
       status: 201,

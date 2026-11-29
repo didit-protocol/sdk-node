@@ -204,6 +204,8 @@ export interface MessagesSendParams {
   options?: MessagesSendParamsOptions;
   /** One of your messaging configurations (`POST /v3/messages/configurations/`): its channel order applies unless this request sets `channels` itself, its status callback URL is used for the message's status events, and its `append_opt_out_line` applies unless `options.append_opt_out_line` is sent. A configuration that sets a sender (`from`), an `inbound_url` or `opt_out` rules cannot be used in a send yet and answers `400` on `configuration_id`, as does an id that is not one of your application's configurations or a configuration that lists no channel Messages can send on. */
   configuration_id?: string;
+  /** The `id` of one of your registered senders (`GET /v3/messages/senders/`) to send from, used on that sender's channel, which `channels` must list; every other channel goes out from its default sender. Sending from Didit's WhatsApp number while your own is connected, or the other way round, is the use. A sender that is not registered is refused (`400 sender_not_found`; `400 sender_channel_not_requested` when `channels` does not list its channel). */
+  from?: string;
 }
 
 export interface MessagesSendParamsOptions {

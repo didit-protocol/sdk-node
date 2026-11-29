@@ -16,6 +16,8 @@ import type {
   MessageFeedbackResponse,
   MessageList,
   MessagePrices,
+  MessageSender,
+  MessageSenderList,
   MessageTemplate,
   MessageTemplateList,
   MessagesSettings,
@@ -110,6 +112,7 @@ const MESSAGES_RULES_CREATE: OperationSpec = {
   path: "/v3/messages/rules/",
   body: "json",
 };
+const MESSAGES_SENDERS_LIST: OperationSpec = { method: "GET", path: "/v3/messages/senders/" };
 const MESSAGES_TELEGRAM_LINKS_CREATE: OperationSpec = {
   method: "POST",
   path: "/v3/messages/telegram/links/",
@@ -471,6 +474,24 @@ export class MessagesRules extends APIResource {
   }
 }
 
+/** `messages.senders` */
+export class MessagesSenders extends APIResource {
+  /**
+   * List senders
+   *
+   * The senders your application can send from, per channel: Didit's shared ones and your own (a connected WhatsApp Business number, your own Telegram bot, the SMS sender name and email domain you set in Customization). `default` marks the one a message with no `from` goes out from; pass another one's `id` as `from` in `POST /v3/messages/` to send from it.
+   *
+   * Connect your own WhatsApp number or Telegram bot in the console, under Messages > Channels. Your own Telegram bot is the default as soon as it is connected: your opt-in links open it and your messages go out from it. The bot token is stored encrypted and never returned.
+   *
+   * A scoped API key needs read access to messages.
+   *
+   * `GET /v3/messages/senders/`
+   */
+  list(options?: RequestOptions): PagePromise<MessageSenderList, MessageSender> {
+    return this._client.requestPage(MESSAGES_SENDERS_LIST, [], undefined, options);
+  }
+}
+
 /** `messages.telegram_links` */
 export class MessagesTelegramLinks extends APIResource {
   /**
@@ -580,6 +601,7 @@ export class Messages extends APIResource {
   readonly conversations: MessagesConversations = new MessagesConversations(this._client);
   readonly feedback: MessagesFeedback = new MessagesFeedback(this._client);
   readonly rules: MessagesRules = new MessagesRules(this._client);
+  readonly senders: MessagesSenders = new MessagesSenders(this._client);
   readonly telegramLinks: MessagesTelegramLinks = new MessagesTelegramLinks(this._client);
   readonly templates: MessagesTemplates = new MessagesTemplates(this._client);
 
@@ -693,6 +715,8 @@ export class Messages extends APIResource {
    * A scoped API key needs write access to messages.
    *
    * **Callback URL.** Give `callback_url` to receive this message's status events at a URL of your own, besides your webhook destinations.
+   *
+   * **Sender.** `from` names one of the senders `GET /v3/messages/senders/` lists, to send from it instead of the channel's default (for example Didit's shared WhatsApp number instead of your own, or Didit's Telegram bot instead of yours). Only registered senders are accepted.
    *
    * **Telegram.** Telegram reaches only people who opted in: create an opt-in link with `POST /v3/messages/telegram/links/`, show it to the person, and once they tapped Start and shared their phone number with the bot, `channels: ["telegram", "sms"]` sends on Telegram and falls back to SMS for a number that never connected (`telegram_not_connected`) or opted out. A sandbox application simulates every message, so it reports the Telegram attempt as sent even when no chat is connected and never exercises the fallback; test that fallback on a live application. Telegram carries text only; Didit's verification codes never go through this API.
    *

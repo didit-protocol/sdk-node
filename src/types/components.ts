@@ -6098,6 +6098,29 @@ export interface MessagePrices {
   channels: MessageChannelPrice[];
 }
 
+export interface MessageSender {
+  /** What `from` names: `didit-sms`, `didit-whatsapp`, `didit-telegram`, `didit-email`, or your own: `whatsapp-<number id>`, `telegram-<bot id>`, `own-email`. */
+  id: string;
+  channel: "sms" | "whatsapp" | "telegram" | "email" | (string & {});
+  /** `didit`: Didit's shared sender; `customer`: your own (a connected WhatsApp Business number, your own Telegram bot, your own email domain). */
+  kind: "didit" | "customer" | (string & {});
+  /** What the recipient sees: the SMS sender name, the WhatsApp number's name, the bot's `@username` or the email address. */
+  name: string;
+  /** `unavailable`: the sender is not configured, so a message from it is refused (`channel_unavailable`). */
+  status: "active" | "unavailable" | (string & {});
+  /** Whether a message with no `from` goes out from it on its channel. */
+  default: boolean;
+}
+
+export interface MessageSenderList {
+  count: number;
+  /** Always `null`: the list is short and not paginated. */
+  next: string | null;
+  /** Always `null`. */
+  previous: string | null;
+  results: MessageSender[];
+}
+
 /** A message you write once and send in several channels and languages, with variables you name. */
 export interface MessageTemplate {
   id: string;
