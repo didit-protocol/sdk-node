@@ -13,8 +13,12 @@ export interface BusinessesBatchDeleteParams {
 }
 
 export interface BusinessesBatchDeleteResponse {
-  /** Number of businesses deleted (excludes vendor_data values that didn't match anything). */
-  deleted?: number;
+  /** Number of companies deleted (excludes values that didn't match anything). */
+  deleted: number;
+  /** Verification sessions deleted with the companies: their KYB sessions and the verifications those sessions created for key people and corporate owners. */
+  deleted_verifications: number;
+  /** Transactions deleted with the companies: those no other person or company took part in. */
+  deleted_transactions: number;
 }
 
 export interface BusinessesCreateParams {

@@ -6376,9 +6376,9 @@ export interface MonitoringEventCreateRequestSession {
   session_id?: string | null;
   /** Position of the event within the session. Returned as `session_sequence`. */
   sequence?: number | null;
-  /** Validated; not stored on the event. */
+  /** The page the visitor was on when the event happened. Stored and returned as `session_page_url` on the event detail. */
   page_url?: string | null;
-  /** Validated; not stored on the event. */
+  /** Where the visitor came to that page from. Stored and returned as `session_referrer` on the event detail. */
   referrer?: string | null;
 }
 
@@ -6488,6 +6488,10 @@ export interface MonitoringEventDetail {
   field_sources: Record<string, "customer" | "sdk" | "server" | (string & {})>;
   /** `session.sequence` sent with the event. */
   session_sequence: number | null;
+  /** `session.page_url` sent with the event: the page the visitor was on. `null` when the event carried none. */
+  session_page_url: string | null;
+  /** `session.referrer` sent with the event: where the visitor came to that page from. `null` when the event carried none. */
+  session_referrer: string | null;
   /** Promoted from `payload.table_id`. */
   table_id: string | null;
   /** Promoted from `payload.hand_id`. */
@@ -11766,6 +11770,8 @@ export interface SessionDecisionQuestionnaireResponsesSectionsItems {
   uuid: string;
   /** Stable node identifier of this form element within the questionnaire graph. */
   value: string | null;
+  /** Key this answer is reported under. It equals `value` unless the question declares its own key, so questions that sit on branches one session cannot both take can report the same field. */
+  field_key?: string;
   /** Type of the questionnaire element */
   element_type: string;
   /** Whether the item is required */

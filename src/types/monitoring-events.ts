@@ -132,9 +132,9 @@ export interface MonitoringEventsCreateParamsSession {
   session_id?: string | null;
   /** Position of the event within the session. Returned as `session_sequence`. */
   sequence?: number | null;
-  /** Validated; not stored on the event. */
+  /** The page the visitor was on when the event happened. Stored and returned as `session_page_url` on the event detail. */
   page_url?: string | null;
-  /** Validated; not stored on the event. */
+  /** Where the visitor came to that page from. Stored and returned as `session_referrer` on the event detail. */
   referrer?: string | null;
 }
 
