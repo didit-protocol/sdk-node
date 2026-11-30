@@ -3620,6 +3620,7 @@
                                 {
                                   "uuid": "618636d9-7d5c-41ce-b8d0-1ab2a4be20db",
                                   "value": "question_1",
+                                  "field_key": "question_1",
                                   "element_type": "DROPDOWN",
                                   "is_required": true,
                                   "title": "What is your primary source of funds?",
@@ -3674,6 +3675,7 @@
                                 {
                                   "uuid": "2d16b527-72be-42e0-8e96-b164b818386c",
                                   "value": "question_2",
+                                  "field_key": "question_2",
                                   "element_type": "LONG_TEXT",
                                   "is_required": true,
                                   "title": "Provide details of the primary source.",
@@ -3690,6 +3692,7 @@
                                 {
                                   "uuid": "a9239b7c-fbfb-4ea7-b7e4-c835cd4016e0",
                                   "value": "question_3",
+                                  "field_key": "question_3",
                                   "element_type": "DROPDOWN",
                                   "is_required": true,
                                   "title": "What is your annual income range (pre-tax)?",
@@ -3727,6 +3730,7 @@
                                 {
                                   "uuid": "93dede62-6d0c-4a7f-934d-42175eb94011",
                                   "value": "question_4",
+                                  "field_key": "question_4",
                                   "element_type": "DROPDOWN",
                                   "is_required": true,
                                   "title": "What is your approximate net worth (range)?",
@@ -3764,6 +3768,7 @@
                                 {
                                   "uuid": "2af60d6f-6961-4692-9ee7-24b3033610a6",
                                   "value": "question_5",
+                                  "field_key": "question_5",
                                   "element_type": "LONG_TEXT",
                                   "is_required": true,
                                   "title": "For your initial deposit/funding, indicate the exact source and amount.",
@@ -3780,6 +3785,7 @@
                                 {
                                   "uuid": "0ad9d1aa-736f-46cf-947b-9e1241b53e40",
                                   "value": "question_6",
+                                  "field_key": "question_6",
                                   "element_type": "LONG_TEXT",
                                   "is_required": true,
                                   "title": "Breakdown of sources by percentage.",
@@ -3796,6 +3802,7 @@
                                 {
                                   "uuid": "1bf8a2a3-14ee-48a8-bb3d-175481aae4aa",
                                   "value": "question_7",
+                                  "field_key": "question_7",
                                   "element_type": "SINGLE_CHOICE",
                                   "is_required": true,
                                   "title": "Will any funds originate from third parties? If yes, please provide details.",
@@ -3823,6 +3830,7 @@
                                 {
                                   "uuid": "e18d4dd3-b7bf-4883-ba18-d6046adbe313",
                                   "value": "question_8",
+                                  "field_key": "question_8",
                                   "element_type": "SINGLE_CHOICE",
                                   "is_required": true,
                                   "title": "Do you hold or plan to use virtual assets (e.g., crypto) to fund this account? If yes, please provide details.",
@@ -3850,6 +3858,7 @@
                                 {
                                   "uuid": "a90a073d-e098-404c-bbce-5130d8b12a13",
                                   "value": "question_9",
+                                  "field_key": "question_9",
                                   "element_type": "FILE_UPLOAD",
                                   "is_required": true,
                                   "title": "Upload a proof of funds document",
@@ -3869,6 +3878,7 @@
                                 {
                                   "uuid": "9503b486-7cb8-4c3b-a97d-4b64926a5a47",
                                   "value": "question_10",
+                                  "field_key": "question_10",
                                   "element_type": "LONG_TEXT",
                                   "is_required": false,
                                   "title": "Would you like to add any details to help us expedite our review of the documents you submitted?",
@@ -36910,7 +36920,7 @@
     "/v3/businesses/delete/": {
       "post": {
         "summary": "Batch delete businesses",
-        "description": "**Permanently delete** businesses — this cannot be undone. For blocking prefer [Update Business Status](#patch-/v3/businesses/-vendor_data-/update-status/) with `BLOCKED`.\n\n**Filed regulatory reports:** if the selected data is in a finalized regulatory report, the whole request is refused with `409` and nothing is deleted. The body uses `code: in_filed_report` and names each report with `uuid`, `report_number`, `report_type` and `case_uuid`. Delete the reports, then repeat the request.",
+        "description": "**Permanently delete** businesses (companies) and everything about them — this cannot be undone. Each company is deleted with its Business Verification (KYB) sessions, the verifications those sessions created, the transactions only that company took part in, the cases only about it, the list entries about it (blocklists included) and its documents and files. A transaction shared with another person or company stays, with this company erased from it. This endpoint deletes companies, not sessions: to delete a KYB session and keep its company, use [Delete Session](/sessions-api/delete-session). For blocking prefer [Update Business Status](#patch-/v3/businesses/-vendor_data-/update-status/) with `BLOCKED`.\n\n**Filed regulatory reports:** if the selected data is in a finalized regulatory report, the whole request is refused with `409` and nothing is deleted. The body uses `code: in_filed_report` and names each report with `uuid`, `report_number`, `report_type` and `case_uuid`. Delete the reports, then repeat the request.",
         "operationId": "batch_delete_businesses",
         "x-didit-sdk": {
           "resource": "businesses",
@@ -37024,27 +37034,44 @@
         ],
         "responses": {
           "200": {
-            "description": "Businesses deleted. Returns the number of rows actually removed.",
+            "description": "Businesses deleted. Returns how many companies were deleted, and how many verification sessions and transactions went with them.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "deleted",
+                    "deleted_verifications",
+                    "deleted_transactions"
+                  ],
                   "properties": {
                     "deleted": {
                       "type": "integer",
-                      "description": "Number of businesses deleted (excludes vendor_data values that didn't match anything)."
+                      "description": "Number of companies deleted (excludes values that didn't match anything)."
+                    },
+                    "deleted_verifications": {
+                      "type": "integer",
+                      "description": "Verification sessions deleted with the companies: their KYB sessions and the verifications those sessions created for key people and corporate owners."
+                    },
+                    "deleted_transactions": {
+                      "type": "integer",
+                      "description": "Transactions deleted with the companies: those no other person or company took part in."
                     }
                   }
                 },
                 "examples": {
                   "Deleted some": {
                     "value": {
-                      "deleted": 2
+                      "deleted": 2,
+                      "deleted_verifications": 5,
+                      "deleted_transactions": 12
                     }
                   },
                   "Nothing matched": {
                     "value": {
-                      "deleted": 0
+                      "deleted": 0,
+                      "deleted_verifications": 0,
+                      "deleted_transactions": 0
                     }
                   }
                 }
@@ -82636,6 +82663,8 @@
                         "device_context.network_context.is_data_center": "server"
                       },
                       "session_sequence": 142,
+                      "session_page_url": null,
+                      "session_referrer": null,
                       "table_id": null,
                       "hand_id": null,
                       "match_id": null,
@@ -102784,7 +102813,7 @@
     "/v1/sandbox/scenarios/": {
       "get": {
         "summary": "List sandbox scenarios and Test VASP metadata",
-        "description": "Read the sandbox catalog Didit serves for testing. Authenticate with your application's API key or access token; a sandbox session's `Session-Token` also reads it, narrowed to the scenarios that session's workflow can produce. `scenarios`, `magic_values`, `risk_cases`, `sample_identity` and `delivery_conventions` describe the mocked session outcomes and the values that trigger them. `travel_rule` is the Didit Test VASP: its identity, the `routes` it answers over, and each scenario's own `route`. Every Test VASP exchange runs in process inside Didit, so `TEST_VASP` is not a live network or email transport and no real VASP is contacted. Pick a Travel Rule scenario by its beneficiary wallet address or by a beneficiary name of the form `Didit Test VASP <suffix>`. See [Travel Rule sandbox testing](/transaction-monitoring/travel-rule-sandbox).",
+        "description": "Read the sandbox catalog Didit serves for testing. Authenticate with your application's API key or access token; a sandbox session's `Session-Token` also reads it, narrowed to the scenarios that session's workflow can produce. A scoped API key needs the Sessions Read permission (Sessions Write includes read). Workflow and approved-only limits do not narrow the catalog, which holds no session data, and still apply on every session endpoint. `scenarios`, `magic_values`, `risk_cases`, `sample_identity` and `delivery_conventions` describe the mocked session outcomes and the values that trigger them. `travel_rule` is the Didit Test VASP: its identity, the `routes` it answers over, and each scenario's own `route`. Every Test VASP exchange runs in process inside Didit, so `TEST_VASP` is not a live network or email transport and no real VASP is contacted. Pick a Travel Rule scenario by its beneficiary wallet address or by a beneficiary name of the form `Didit Test VASP <suffix>`. See [Travel Rule sandbox testing](/transaction-monitoring/travel-rule-sandbox).",
         "operationId": "listSandboxScenarios",
         "x-didit-sdk": {
           "resource": "sandbox",
@@ -102984,7 +103013,7 @@
             }
           },
           "403": {
-            "description": "No Didit-issued credential was sent, the credential is not active, or a live session's token was used."
+            "description": "No Didit-issued credential was sent, the credential is not active, a live session's token was used, or a scoped API key has neither Sessions Read nor Sessions Write (`{\"detail\": \"This API key has no read access to sessions.\"}`)."
           }
         }
       }
@@ -138431,6 +138460,10 @@
                               "nullable": true,
                               "description": "Stable node identifier of this form element within the questionnaire graph."
                             },
+                            "field_key": {
+                              "type": "string",
+                              "description": "Key this answer is reported under. It equals `value` unless the question declares its own key, so questions that sit on branches one session cannot both take can report the same field."
+                            },
                             "element_type": {
                               "type": "string",
                               "description": "Type of the questionnaire element"
@@ -144415,6 +144448,8 @@
               "device_context",
               "field_sources",
               "session_sequence",
+              "session_page_url",
+              "session_referrer",
               "table_id",
               "hand_id",
               "match_id",
@@ -144470,6 +144505,18 @@
                 "format": "int64",
                 "nullable": true,
                 "description": "`session.sequence` sent with the event."
+              },
+              "session_page_url": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 2048,
+                "description": "`session.page_url` sent with the event: the page the visitor was on. `null` when the event carried none."
+              },
+              "session_referrer": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 2048,
+                "description": "`session.referrer` sent with the event: where the visitor came to that page from. `null` when the event carried none."
               },
               "table_id": {
                 "type": "string",
@@ -144986,13 +145033,13 @@
                 "type": "string",
                 "nullable": true,
                 "maxLength": 2048,
-                "description": "Validated; not stored on the event."
+                "description": "The page the visitor was on when the event happened. Stored and returned as `session_page_url` on the event detail."
               },
               "referrer": {
                 "type": "string",
                 "nullable": true,
                 "maxLength": 2048,
-                "description": "Validated; not stored on the event."
+                "description": "Where the visitor came to that page from. Stored and returned as `session_referrer` on the event detail."
               }
             }
           },
@@ -158368,7 +158415,7 @@
                     "bank_app_return"
                   ]
                 },
-                "description": "Accepted and reserved for the sandbox simulator: the values change nothing today."
+                "description": "Test Bank behaviours for this link. `partial_grant`: a person who connects `business_multi` shares only two of its three accounts. `renewal_other_login`: a renewal of the connection signs in with another bank login and fails with `renewal_login_mismatch`. `midnight_booking`: the first movement of each day is booked just after midnight UTC, with the bank's own calendar date. `expired_cursor`, `webhook_twice`, `blocked_popup` and `bank_app_return` are accepted and change nothing yet."
               }
             }
           }
