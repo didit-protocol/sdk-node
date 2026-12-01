@@ -47,4 +47,41 @@ describe("billing", () => {
     expect(request.json).toEqual({ amount_in_dollars: 1.5 });
     expectMatchesExample(result, responseExample("POST /v3/billing/top-up/"));
   });
+
+  it("billing.top_up_invoices.create: POST /v3/billing/top-up-invoices/", async () => {
+    const { client, calls } = mockClient({
+      status: 201,
+      json: responseExample("POST /v3/billing/top-up-invoices/"),
+    });
+    const result = await client.billing.topUpInvoices.create({ amount_in_dollars: 1.5 });
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("POST");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/billing/top-up-invoices/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.contentType).toBe("application/json");
+    expect(request.json).toEqual({ amount_in_dollars: 1.5 });
+    expectMatchesExample(result, responseExample("POST /v3/billing/top-up-invoices/"));
+  });
+
+  it("billing.top_up_invoices.retrieve: GET /v3/billing/top-up-invoices/{top_up_id}/", async () => {
+    const { client, calls } = mockClient({
+      status: 200,
+      json: responseExample("GET /v3/billing/top-up-invoices/{top_up_id}/"),
+    });
+    const result = await client.billing.topUpInvoices.retrieve("top-up-id-1");
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("GET");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/billing/top-up-invoices/top-up-id-1/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.bodyText).toBe("");
+    expectMatchesExample(result, responseExample("GET /v3/billing/top-up-invoices/{top_up_id}/"));
+  });
 });
