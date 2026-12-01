@@ -2420,6 +2420,86 @@ export interface BillingTopUpCharge {
   detail?: string;
 }
 
+/** A top-up invoice paid by bank transfer: the same invoice the console's Top up dialog issues. Read `status` and the amounts to know where it stands; the timestamps only record events. */
+export interface BillingTopUpInvoice {
+  /** The invoice's identifier: read it again with `GET /v3/billing/top-up-invoices/{top_up_id}/`. */
+  id: string;
+  /** Always `bank_transfer`. */
+  lane: "bank_transfer" | (string & {});
+  /** `open`: waiting for the transfer. `part_paid`: part of `total` arrived and its share of the credit was added; send `amount_open` with the same reference before `due_at`. `paid`: `total` arrived and `credit_amount` was added. `expired`: `due_at` passed before all of `total` arrived; what arrived stays added, and a transfer that still arrives with the reference is added for what it pays. `cancelled`: a person cancelled it in the console before anything arrived (an invoice can no longer be cancelled once money arrived). `failed`: the invoice could not be issued; nothing was issued. */
+  status: "open" | "part_paid" | "paid" | "expired" | "cancelled" | "failed" | (string & {});
+  /** What is added to the balance when `total` is paid in full, in USD, before tax. */
+  credit_amount: string;
+  /** What the invoice asks for, in USD, tax included. It can be higher than `credit_amount`. */
+  total: string;
+  /** Tax on the invoice, in USD. `0.00` when none applies. */
+  tax: string;
+  /** Always `usd`. */
+  currency: "usd" | (string & {});
+  /** What has arrived so far, in USD. */
+  amount_received: string;
+  /** What has been added to the balance so far, in USD. A part payment adds credit in proportion to the share of `total` it pays: 550.00 of a 1,100.00 invoice for 1,000.00 of credit adds 500.00. */
+  amount_credited: string;
+  /** What is still to send, in USD, while `status` is `open` or `part_paid`: transfer exactly this, with `invoice_number` as the reference. Ignore it once the invoice is closed. */
+  amount_open: string;
+  /** Always null for a top-up invoice. */
+  presented?: BillingTopUpInvoicePresented | null;
+  /** How it is paid, as billing history names it. */
+  method?: BillingTopUpInvoiceMethod | null;
+  /** The invoice number. Put it in the transfer as the reference: a transfer without it cannot be matched to the invoice. */
+  invoice_number?: string | null;
+  /** The invoice's page, with the bank details. */
+  hosted_invoice_url?: string | null;
+  /** The invoice as a PDF. */
+  invoice_pdf?: string | null;
+  /** The purchase order number printed on the invoice, when one was sent. */
+  po_number?: string | null;
+  /** The due date stated on the invoice: use this value, never a formula. New invoices are due 45 days after they are issued; an invoice issued under earlier terms keeps the date it was issued with. If `total` has not all arrived by then, the status becomes `expired`; a paid invoice stays `paid`. */
+  due_at?: Date | null;
+  /** When the latest transfer was confirmed, a part payment included. It does not mean the invoice is settled: read `status` and `amount_open`. */
+  confirmed_at?: Date | null;
+  /** When the invoice failed, expired or was cancelled. Null for an open, part-paid or paid invoice. */
+  closed_at?: Date | null;
+  /** Why it failed or expired, when it did. */
+  failure_reason?: string | null;
+  /** When it was issued. */
+  created_at: Date;
+  /** Where to send the money, while the invoice can take a transfer (`open` or `part_paid`). Null once it is closed, and also when the bank details cannot be read right now: then use `hosted_invoice_url`, which shows them too. Not part of `open_invoice` in an error. */
+  bank_details?: BillingTopUpInvoiceBankDetails | null;
+}
+
+/** Where to send the money, while the invoice can take a transfer (`open` or `part_paid`). Null once it is closed, and also when the bank details cannot be read right now: then use `hosted_invoice_url`, which shows them too. Not part of `open_invoice` in an error. */
+export interface BillingTopUpInvoiceBankDetails {
+  /** Always `USD`. */
+  currency: string;
+  /** What to send, in USD: the same as `amount_open`. */
+  amount_due: string;
+  /** The account the money goes to. */
+  account_holder_name: string;
+  /** The receiving bank. */
+  bank_name: string;
+  /** The receiving account number. */
+  account_number: string;
+  /** For ACH and US wires. */
+  routing_number: string;
+  /** For international wires. */
+  swift_code: string;
+  /** The invoice number. It must be in the transfer. */
+  reference: string;
+}
+
+/** How it is paid, as billing history names it. */
+export interface BillingTopUpInvoiceMethod {
+  type?: string;
+  name?: string;
+}
+
+/** Always null for a top-up invoice. */
+export interface BillingTopUpInvoicePresented {
+  amount?: string;
+  currency?: string;
+}
+
 /** When the live biometric data of this session is deleted. */
 export interface BiometricRetention {
   /** Codes of the US states whose biometric rules set a deletion limit for this person (`US` when the state is unknown). Empty when none applies. */

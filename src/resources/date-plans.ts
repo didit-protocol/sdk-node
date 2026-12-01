@@ -131,6 +131,7 @@ export const DATE_PLANS: Readonly<Record<string, DatePlan>> = {
     },
   },
   BillingTopUpCharge: { p: { top_up: "AgentTopUp" } },
+  BillingTopUpInvoice: { p: { due_at: 1, confirmed_at: 1, closed_at: 1, created_at: 1 } },
   BiometricRetention: { p: { deletes_at: 1 } },
   BiometricTemplatesListResponse: {
     p: { results: { i: { p: { retained_at: 1, expires_at: 1, purged_at: 1 } } } },

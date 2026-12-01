@@ -109,7 +109,7 @@ export { AmlMonitoring } from "./aml-monitoring.js";
 export { Analytics } from "./analytics.js";
 export { AuthenticationSetup } from "./authentication-setup.js";
 export { Bank } from "./bank.js";
-export { Billing } from "./billing.js";
+export { Billing, BillingTopUpInvoices } from "./billing.js";
 export { BiometricTemplates } from "./biometric-templates.js";
 export { Blocklist } from "./blocklist.js";
 export { BusinessSessions } from "./business-sessions.js";

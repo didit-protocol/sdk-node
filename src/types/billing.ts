@@ -15,6 +15,13 @@ export interface BillingRetrieveBalanceResponse {
   agent_top_up?: AgentTopUpSettings;
 }
 
+export interface BillingTopUpInvoicesCreateParams {
+  /** The credit to add, in USD, **from 1,000 to 20,000**, with at most two decimals. Tax is added to the invoice when it applies. */
+  amount_in_dollars: number;
+  /** Your purchase order number, printed on the invoice. */
+  po_number?: string;
+}
+
 export interface BillingTopUpParams {
   /** Amount to charge, in USD. **Must be from 50 to 20,000.** The balance receives the same amount, with no discount or bonus. Tax is added automatically, at checkout or to the saved card charge, based on the customer's billing address. */
   amount_in_dollars: number;
