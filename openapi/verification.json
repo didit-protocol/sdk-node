@@ -16416,7 +16416,7 @@
             }
           },
           "403": {
-            "description": "Permission denied. Returned when the `x-api-key` header is missing, and also when the calling organization's balance cannot cover the call; a wrong, revoked or expired key returns `401`. A missing key returns `403` with `{\"detail\": ...}`; a wrong, revoked or expired key returns `401`. Credit shortfalls return `403` with `{\"error\": ...}` before any screening or provider call happens.",
+            "description": "Permission denied. Returned when the `x-api-key` header is missing, and also when the calling organization's balance cannot cover the call; a wrong, revoked or expired key returns `401`. A missing key returns `403` with `{\"detail\": ...}`; a wrong, revoked or expired key returns `401`. Credit shortfalls return `403` with `{\"error\": ...}` before any screening or provider call happens. A live application whose organization has not paid for a Growth or Scale plan, has no Enterprise contract and has never made a paid top-up also gets `403` with `{\"detail\": ...}`, before any validation, registry query or billing: free credit does not unlock Database Validation, and nothing is charged. Subscribe to a paid plan or make a first top-up; a sandbox application's key answers without either.",
             "content": {
               "application/json": {
                 "examples": {
@@ -16430,6 +16430,12 @@
                     "summary": "Organization balance cannot cover the call",
                     "value": {
                       "error": "You don't have enough credits to perform this request. Please top up at https://business.didit.me"
+                    }
+                  },
+                  "Top-up required": {
+                    "summary": "Live organization without a paid plan or a first top-up",
+                    "value": {
+                      "detail": "To protect against abuse, database validation is disabled until your organization has a paid plan or makes its first top-up. You can still test it for free on a sandbox application."
                     }
                   }
                 }
