@@ -43,7 +43,7 @@ export class BillingTopUpInvoices extends APIResource {
    * - **Credit.** Only what arrives is added, when it arrives. A transfer of all of `total` adds `credit_amount`; a part payment adds credit in proportion to the share of `total` it pays, and the rest stays open with the same reference until `due_at`, the date stated on the invoice. If `total` has not all arrived by then, the status becomes `expired`; a transfer that still arrives with the reference is added for what it pays.
    * - **One at a time.** While an invoice is open or part paid, another returns `409` `top_up_invoice_open` with `open_invoice`: pay what it still owes or wait for it to expire. A person can cancel an invoice in the console only while nothing has arrived.
    * - **Billing details.** The invoice is issued to the company's legal name and address, which a person saves once in the console's billing details; until then the request returns `400` `billing_details_required` with the `missing` fields.
-   * - **Plans.** Available where top-ups are: the Free, Growth and Scale plans. Annual Enterprise contracts return `409` `top_up_not_allowed`.
+   * - **Plans.** Available where top-ups are: the Free, Growth and Scale plans, and annual Enterprise contracts that include top-ups. Other annual Enterprise contracts return `409` `top_up_not_allowed`.
    *
    * **Idempotency.** The `Idempotency-Key` header is required: a missing, blank or longer-than-255-character key returns `400` `idempotency_key_required`. Use one key per invoice you intend to create, store it, and reuse it only to retry that same request: the same key and amount from the same credential returns that invoice (`201`) in whatever state it is now, even paid, cancelled or expired, so give payment instructions only while `status` is `open` or `part_paid` and `amount_open` is above zero. The same key with another amount, or from another credential, returns `409` `idempotency_key_conflict`.
    *
@@ -92,7 +92,7 @@ export class Billing extends APIResource {
   /**
    * Top up credits
    *
-   * Add credits to the organization's balance (**\$50 to \$20,000** per top-up). Top-ups are available on the Free, Growth and Scale plans, added at face value with no discount or bonus, and last 12 months; Enterprise annual contracts cannot top up.
+   * Add credits to the organization's balance (**\$50 to \$20,000** per top-up). Top-ups are available on the Free, Growth and Scale plans, added at face value with no discount or bonus, and last 12 months; Enterprise annual contracts cannot top up unless the contract includes top-ups.
    *
    * To pay by bank transfer instead, create a top-up invoice with `POST /v3/billing/top-up-invoices/`.
    *
@@ -101,7 +101,7 @@ export class Billing extends APIResource {
    * - `checkout` (default): creates a hosted Stripe Checkout session. Redirect the customer to the returned `checkout_session_url` (`200`).
    * - `saved_card`: charges the organization's saved primary card off-session, now, at the normal self-serve amounts. Send an `Idempotency-Key` header (required for this method). It answers `201` when the card was charged, and `202` when a request with the same key is still being processed.
    *
-   * **Agent top-ups (`saved_card`).** One switch controls them: "Connected AI agents can top up with your saved card". It is off by default and only a person signed in to the console can turn it on (Billing > Payment methods), never an API key or an agent. While it is on, agents and API keys can top up with the primary saved card. When it is off, the request returns `403` `agent_top_up_not_enabled` with a link a person can use to top up in the console.
+   * **Agent top-ups (`saved_card`).** One switch controls them: "Connected AI agents can top up with your saved card". It is off by default and only a person signed in to the console can turn it on (Billing > Payment methods), never an API key or an agent. While it is on, agents and API keys can top up with the primary saved card. When it is off, the request returns `403` `agent_top_up_not_enabled` with a link a person can use to top up in the console. On an Enterprise contract that includes top-ups the console has no Top up dialog, so create a `checkout` top-up instead and send the person to its `checkout_session_url`.
    *
    * The balance is credited once the payment is confirmed, usually within seconds, and tax is added to the amount charged when it applies, so `total` can be higher than `credit_amount`. Read `GET /v3/billing/balance/` to confirm.
    *
