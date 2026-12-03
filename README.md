@@ -278,7 +278,7 @@ For Bank link events, correlate a renewal using `data.renews_connection_id` when
 
 On a revoked connection, `ended_by: "system"` can accompany `status_reason: "unpaid"` when the coming month was unpaid, or `"collection_complete"` when a one-time read finished.
 
-Events are a union discriminated by `webhook_type`: session (`status.updated`, `data.updated`), user, business, transaction and Travel Rule events, bank data (`bank.*`), `activity.created`, `workflow.compliance_changed`, `kyb.registry_search.resolved`, and `UnknownEvent` for any other type.
+Events are a union discriminated by `webhook_type`: session (`status.updated`, `data.updated`), user, business, transaction and Travel Rule events, wallet alerts (`wallet.alert.triggered`), bank data (`bank.*`), `activity.created`, `workflow.compliance_changed`, `kyb.registry_search.resolved`, and `UnknownEvent` for any other type.
 Each event also has `event.verifiedBy` (which signature matched) and `event.bodyAuthenticated`.
 The event is the body as sent, except that the session `decision` is the generated decision type, so its date-times are `Date` objects.
 
