@@ -8589,7 +8589,7 @@ export interface PhoneVerificationCheckResponsePhoneWarnings {
 export interface PhoneVerificationDetail {
   /** The verification. */
   verification_id?: string;
-  /** Its status. */
+  /** Its status: `pending` (a code went out and can still be checked), `verified` (a code was checked right, or the verification was approved), `not_delivered` (still pending, and the network reported its last code undelivered), `expired` (its code window ended before a right check), `blocked` (Didit stopped it: a fraud rule, a block list or the risk check refused its send, it was declined, for example after too many wrong codes, or every send it made was refused, for example by a velocity limit or the daily cap, so it never held a code), or `cancelled`. */
   status?:
     "pending" | "verified" | "not_delivered" | "expired" | "blocked" | "cancelled" | (string & {});
   /** The number. */
