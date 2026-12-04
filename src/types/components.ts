@@ -1677,7 +1677,7 @@ export interface BankInstitution {
   transaction_fields: string[];
   /** How the person signs in at the bank. */
   sign_in: "redirect" | "app_approval" | "credentials" | (string & {}) | null;
-  /** Whether Bank Link needs a verified email address for the person. */
+  /** Whether Bank Link requires a verified end-user email address before opening the bank step. When true, Bank Link collects and verifies the person's email address with a one-time code before redirecting to the bank, and reuses that verified address consistently across connections for the same person. */
   requires_end_user_email: boolean | null;
   /** Whether business accounts are supported. */
   corporate_accounts: boolean | null;
