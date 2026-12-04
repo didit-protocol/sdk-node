@@ -144,6 +144,7 @@ export const RESERVED_NAMES = new Set([
   "verifyWebhookParsed",
   "VerifyWebhookParsedOptions",
   "VERSION",
+  "WalletAlertTriggeredEvent",
   "WebhookEnvironment",
   "WebhookEvent",
   "WebhookEventBase",
