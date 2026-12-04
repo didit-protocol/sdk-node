@@ -15173,7 +15173,7 @@
                   },
                   "driver_license_version": {
                     "type": "string",
-                    "description": "Driver licence version code (NZL)."
+                    "description": "New Zealand only: the 3-digit version number printed on the licence card (field 5b, next to the licence number), for example 123. It changes each time a new card is issued. It is not the licence class or stage."
                   },
                   "passport_number": {
                     "type": "string",
@@ -15606,7 +15606,7 @@
                   },
                   "driver_license_version": {
                     "type": "string",
-                    "description": "Driver licence version code (NZL)."
+                    "description": "New Zealand only: the 3-digit version number printed on the licence card (field 5b, next to the licence number), for example 123. It changes each time a new card is issued. It is not the licence class or stage."
                   },
                   "passport_number": {
                     "type": "string",

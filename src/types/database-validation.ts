@@ -78,7 +78,7 @@ export interface DatabaseValidationValidateParams {
   driver_license_card_number?: string;
   /** Driver licence state or territory of issue. */
   driver_license_state?: string;
-  /** Driver licence version code (NZL). */
+  /** New Zealand only: the 3-digit version number printed on the licence card (field 5b, next to the licence number), for example 123. It changes each time a new card is issued. It is not the licence class or stage. */
   driver_license_version?: string;
   /** Passport number for government passport-verification services (NZL, IND, CHN). */
   passport_number?: string;
