@@ -92,6 +92,7 @@ export const DATE_PLANS: Readonly<Record<string, DatePlan>> = {
   },
   BankLink: { p: { expires_at: 1, quote: "BankLinkQuote" } },
   BankLinkQuote: { p: { valid_until: 1 } },
+  BankManageLink: { p: { expires_at: 1 } },
   BankRefreshAccepted: { p: { next_refresh_at: 1 } },
   BankSyncBudget: { p: { resets_at: 1 } },
   BankSyncCompleted: {

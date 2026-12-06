@@ -30,6 +30,7 @@ import type {
   BankInstitution,
   BankInstitutionList,
   BankLink,
+  BankManageLink,
   BankRefreshAccepted,
   BankSyncCompleted,
   BankSyncRun,
@@ -54,6 +55,11 @@ const BANK_CREATE_LINK: OperationSpec = {
   path: "/v3/bank/links/",
   body: "json",
   dates: "BankLink",
+};
+const BANK_CREATE_MANAGE_LINK: OperationSpec = {
+  method: "POST",
+  path: "/v3/bank/connections/{id}/manage-link/",
+  dates: "BankManageLink",
 };
 const BANK_DELETE_CONNECTION: OperationSpec = {
   method: "DELETE",
@@ -227,6 +233,25 @@ export class Bank extends APIResource {
    */
   createLink(params: BankCreateLinkParams = {}, options?: RequestOptions): APIPromise<BankLink> {
     return this._client.request(BANK_CREATE_LINK, [], params, options);
+  }
+
+  /**
+   * Create a manage link
+   *
+   * On your server, verify that the connection belongs to the signed-in user before you request a manage link. Open the single-use URL immediately. It bypasses identity proof and expires in 15 minutes. Never email or log it. Retrying the same operation with the same `Idempotency-Key` and the same credential within 24 hours returns the original URL. The replay does not survive deleting the connection: that retry answers `409 idempotency_key_forgotten`. Use a new key to issue a fresh link after use or expiry.
+   *
+   * The person can review or stop sharing. After bank confirmation, the revocation event reports `ended_by: end_user`. You can mint a link for a one-time connection even when its persistent `manage_url` is null. After collection, its page shows that access ended.
+   *
+   * Use an application client-credentials bearer token or an API key. A scoped key needs `bank-data` write access. A full-access key also works.
+   *
+   * `POST /v3/bank/connections/{id}/manage-link/`
+   *
+   * Accepts `options.idempotencyKey` (header `Idempotency-Key`).
+   *
+   * @param id The connection id.
+   */
+  createManageLink(id: string, options?: RequestOptions): APIPromise<BankManageLink> {
+    return this._client.request(BANK_CREATE_MANAGE_LINK, [id], undefined, options);
   }
 
   /**

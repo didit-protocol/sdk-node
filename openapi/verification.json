@@ -106198,6 +106198,17 @@
                       "retry_after": null
                     }
                   },
+                  "Ongoing access not open": {
+                    "summary": "Ongoing access not open where the person would pick a bank",
+                    "value": {
+                      "code": "ongoing_access_not_available",
+                      "message": "This bank cannot keep access open. Use access one_time or choose another bank.",
+                      "request_id": "3f6a1c8e-92b5-4d07-a1e3-8c4b7f0d2e59",
+                      "field": "access",
+                      "next_action": "create_link",
+                      "retry_after": null
+                    }
+                  },
                   "History window ambiguous": {
                     "summary": "History window ambiguous",
                     "value": {
@@ -107278,7 +107289,7 @@
                           "end_user": {
                             "reference": "client-7731"
                           },
-                          "manage_url": null,
+                          "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
                           "billing": {
                             "unit": "connection_month",
                             "price_usd": "0.9000",
@@ -107528,7 +107539,7 @@
                       "end_user": {
                         "reference": "client-7731"
                       },
-                      "manage_url": null,
+                      "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
                       "billing": {
                         "unit": "connection_month",
                         "price_usd": "0.9000",
@@ -107640,7 +107651,7 @@
                       "end_user": {
                         "reference": "client-7731"
                       },
-                      "manage_url": null,
+                      "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
                       "billing": {
                         "unit": "connection_month",
                         "price_usd": "0.9000",
@@ -109124,7 +109135,7 @@
                       "end_user": {
                         "reference": "client-7731"
                       },
-                      "manage_url": null,
+                      "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
                       "billing": {
                         "unit": "connection_month",
                         "price_usd": "0.9000",
@@ -109218,6 +109229,151 @@
             "lang": "csharp",
             "label": ".NET",
             "source": "using System;\nusing System.Text.Json;\nusing Didit;\n\n// Reads DIDIT_API_KEY.\nusing var client = new DiditClient();\n\nvar result = await client.Bank.RevokeConnectionAsync(\"11111111-2222-3333-4444-555555555555\");\nConsole.WriteLine(JsonSerializer.Serialize(result));"
+          }
+        ]
+      }
+    },
+    "/v3/bank/connections/{id}/manage-link/": {
+      "post": {
+        "summary": "Create a manage link",
+        "description": "On your server, verify that the connection belongs to the signed-in user before you request a manage link. Open the single-use URL immediately. It bypasses identity proof and expires in 15 minutes. Never email or log it. Retrying the same operation with the same `Idempotency-Key` and the same credential within 24 hours returns the original URL. The replay does not survive deleting the connection: that retry answers `409 idempotency_key_forgotten`. Use a new key to issue a fresh link after use or expiry.\n\nThe person can review or stop sharing. After bank confirmation, the revocation event reports `ended_by: end_user`. You can mint a link for a one-time connection even when its persistent `manage_url` is null. After collection, its page shows that access ended.\n\nUse an application client-credentials bearer token or an API key. A scoped key needs `bank-data` write access. A full-access key also works.",
+        "operationId": "createBankManageLink",
+        "tags": [
+          "Bank Data"
+        ],
+        "x-didit-sdk": {
+          "resource": "bank",
+          "method": "create_manage_link",
+          "auth": "api_key",
+          "server": true
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The connection id."
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The manage link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankManageLink"
+                },
+                "examples": {
+                  "Manage link": {
+                    "summary": "A link valid for 15 minutes",
+                    "value": {
+                      "url": "https://verify.didit.me/bank/access/bam_9Wc3Rk7Tn2Xv5Lq1Hd8Zs4Py6Ma0",
+                      "expires_at": "2026-11-21T12:25:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Shorten the Idempotency-Key to 255 characters or fewer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "detail"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "idempotency_key_invalid"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/BankDataAccessDenied"
+          },
+          "404": {
+            "description": "The connection does not exist in this application and environment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankDataError"
+                },
+                "examples": {
+                  "Not found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "message": "The resource does not exist.",
+                      "request_id": "3f6a1c8e-92b5-4d07-a1e3-8c4b7f0d2e59",
+                      "field": null,
+                      "next_action": null,
+                      "retry_after": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Use a new key for a different request. If the original request is in progress, wait for Retry-After before retrying it with the same key. If the connection was deleted after the first request, the key answers `idempotency_key_forgotten`: send the request again with a new key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankIdempotencyConflictError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait when the original request is still in progress.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedWrite"
+          },
+          "500": {
+            "$ref": "#/components/responses/BankDataInternalError"
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "curl",
+            "source": "curl -X POST 'https://verification.didit.me/v3/bank/connections/5e1d2a70-3b94-4c1f-8a6e-d2f07b9c1e35/manage-link/' \\\n  -H 'x-api-key: YOUR_API_KEY'"
           }
         ]
       }
@@ -109389,7 +109545,7 @@
                       "end_user": {
                         "reference": "client-7731"
                       },
-                      "manage_url": null,
+                      "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
                       "billing": {
                         "unit": "connection_month",
                         "price_usd": "0.9000",
@@ -151822,7 +151978,7 @@
             "type": "string",
             "format": "date-time",
             "nullable": true,
-            "description": "When the transfer expires if it is still waiting on its counterparty. Set on every transfer you create with `POST /v3/transactions/` that needs an exchange, outbound or inbound. Null below the threshold, on a Lightning payment the Travel Rule does not apply to, and on inbound transfers Didit creates when a counterparty reaches you (an inbound TRP inquiry, a network message or the INTERNAL inbound leg)."
+            "description": "Confirmation deadline for an outbound exchange. Null below threshold and on Lightning payments exempt from the Travel Rule. Newly reported inbound deposits have `deadline_at: null`. For older deposits, read the returned `deadline_at`. A waiting transfer with a past deadline can expire."
           },
           "created_at": {
             "type": "string",
@@ -158920,7 +159076,7 @@
               "one_time",
               "ongoing"
             ],
-            "description": "`one_time` (default) reads the data once: when the read completes the connection ends itself and reads `status: revoked` with `status_reason: collection_complete`, and its data stays readable until `consent.retain_until`. `ongoing` keeps access open until the consent ends or someone stops it. With `institution_id` set, a bank that cannot keep access open answers `400 ongoing_access_not_available` before any screen. Without it, the bank picker lists only banks that can.",
+            "description": "`one_time` (default) reads the data once: when the read completes the connection ends itself and reads `status: revoked` with `status_reason: collection_complete`, and its data stays readable until `consent.retain_until`. `ongoing` keeps access open until the consent ends or someone stops it. With a preselected bank that cannot keep access open for the requested segment, you get `400 ongoing_access_not_available` with `field: institution_id`. Choose a bank that supports that segment, or request `access: one_time` without `consent_days` and with `allow_one_time_fallback` omitted or `false`. Both are ongoing-only: a `consent_days` value or `allow_one_time_fallback: true` with `one_time` answers another `400`. Without a preselected bank, a live link returns the same code with `field: access` if ongoing access is closed in the requested country, or in every country when you omit `country`. Choose an enabled country, or request `access: one_time` without `consent_days` and with `allow_one_time_fallback` omitted or `false`. A renewal link keeps the access mode of its connection, so you cannot change it to one-time. To extend existing access, send `renew` again once ongoing access is open for that bank. If a one-time read is acceptable instead, create a `connect` link without `connection_id`: it is a separate read and leaves the original expiry unchanged. In an enabled country, the picker lists banks that support ongoing access for the requested segment, and a bank that offers only a one-time read can appear disabled. If none qualify, the live request also fails with `field: access`. `allow_one_time_fallback: true` lets the person choose a one-time-only bank after confirming the reduced access on its own screen. It also helps when a preselected bank passed the creation-time checks but refuses ongoing access during sign-in. With no preselected bank, it also lets a link through in an enabled country where no bank is ready to keep access open for the requested segment: the same request answers `400` with `field: access` without the flag and `201` with it, because the picker then lists every bank and the person chooses a one-time read. It does not help when the country is not enabled for ongoing access or when a preselected bank cannot keep access open for the requested segment: those still answer `400`. If the country is unserved or offers no banks, you get `400 country_not_available` with `field: country`. Choose a country with coverage.",
             "default": "one_time"
           },
           "country": {
@@ -159036,7 +159192,7 @@
           },
           "allow_one_time_fallback": {
             "type": "boolean",
-            "description": "With `ongoing`, lets the person continue with a one-time read at a bank that cannot keep access open, after confirming the reduced access on its own screen. The quote shows what that costs. Only with `access: ongoing`: with one-time access it answers `400 invalid_request` with `field: allow_one_time_fallback`.",
+            "description": "Lets the person choose a one-time read at a bank that cannot keep access open, after confirming the reduced access on its own screen: a bank the picker would otherwise show disabled in an enabled country, or a preselected bank that passed the creation-time checks but refuses ongoing access during sign-in. With no preselected bank it also lets a link through in an enabled country where no bank is ready to keep access open for the requested segment. It does not help in a country that is not enabled for ongoing access, or with a preselected bank that cannot keep access open for the requested segment: those still answer `400 ongoing_access_not_available`. The quote shows what that costs. Only with `access: ongoing`: with one-time access, `true` answers `400 invalid_request` with `field: allow_one_time_fallback`, and `false` (the default) is accepted.",
             "default": false
           },
           "accept_reduced_grant": {
@@ -159468,7 +159624,7 @@
               "unknown",
               null
             ],
-            "description": "Who ended access, set from evidence. `system` when Didit ended it: a one-time connection once its read is complete (`status_reason: collection_complete`), or a connection whose coming month was not paid by the deadline (`status_reason: unpaid`). `unknown` when neither the bank nor the sync says.",
+            "description": "Who ended access, set from evidence. `end_user` when the person stopped sharing on their access page. A bank-side revocation can report `end_user` or `bank`, depending on the evidence. `system` when Didit ended it: a one-time connection once its read is complete (`status_reason: collection_complete`), or a connection whose coming month was not paid by the deadline (`status_reason: unpaid`). `unknown` when neither the bank nor the sync says.",
             "nullable": true
           }
         },
@@ -159781,7 +159937,7 @@
           },
           "manage_url": {
             "type": "string",
-            "description": "The person's own access page. `null` until the access page is available.",
+            "description": "Persistent access URL for emails or receipts when present. One-time connections and seeded demo connections return null. Use the value the API returns. The person proves their identity by bank sign-in or email code before viewing or stopping access. Only live connections send proof emails, and only a live ongoing connection with an email address on record gets a consent receipt. Sandbox sends neither and uses the test code. You can separately mint a single-use manage link for the signed-in connection owner, including for a one-time read.",
             "nullable": true,
             "format": "uri"
           },
@@ -161207,7 +161363,7 @@
               "system",
               "unknown"
             ],
-            "description": "Who ended access. `system` when Didit ended it: a one-time connection once its read is complete (`status_reason: collection_complete`), or a connection whose coming month was not paid by the deadline (`status_reason: unpaid`)."
+            "description": "Who ended access. `end_user` when the person stopped sharing on their access page. A bank-side revocation can report `end_user` or `bank`, depending on the evidence. `system` when Didit ended it: a one-time connection once its read is complete (`status_reason: collection_complete`), or a connection whose coming month was not paid by the deadline (`status_reason: unpaid`)."
           },
           "status_reason": {
             "type": "string",
@@ -168568,6 +168724,26 @@
             }
           }
         }
+      },
+      "BankManageLink": {
+        "type": "object",
+        "description": "A short-lived link to the person's own access page.",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "On your server, verify that the connection belongs to the signed-in user before you request a manage link. The URL skips identity proof, works once and must never be emailed or logged."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the link stops working: 15 minutes after creation."
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ]
       },
       "BillingTopUpInvoice": {
         "type": "object",
