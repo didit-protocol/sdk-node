@@ -59,6 +59,7 @@ export type {
   UnknownEvent,
   UserDataUpdatedEvent,
   UserStatusUpdatedEvent,
+  WalletAlertTriggeredEvent,
   WebhookEnvironment,
   WebhookEvent,
   WebhookEventBase,

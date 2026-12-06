@@ -5,7 +5,7 @@
 // change: a session event's `decision` is the generated decision type, whose
 // date-times are Date objects. Narrow it with `switch (event.webhook_type)`.
 //
-// How narrowing works with UnknownEvent in the union: the twenty-eight known events
+// How narrowing works with UnknownEvent in the union: the twenty-nine known events
 // declare `webhook_type` as a string literal, and UnknownEvent reads it through
 // an index signature (`webhook_type${string}`) instead of declaring it. For a
 // union of ten or more object types whose discriminant is a literal in each
@@ -74,7 +74,7 @@ type EntityStatus = "ACTIVE" | "FLAGGED" | "BLOCKED" | (string & {});
 /** Monitoring verdict of a transaction. */
 type TransactionStatus = "APPROVED" | "IN_REVIEW" | "DECLINED" | "AWAITING_USER" | (string & {});
 
-/** Risk severity of a transaction. */
+/** Risk severity of a transaction or a wallet. */
 type TransactionSeverity = "UNKNOWN" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | (string & {});
 
 /** Direction of a transaction relative to its subject. */
@@ -215,6 +215,41 @@ export interface TravelRuleStatusUpdatedEvent extends WebhookEventBase {
   /** The protocol of the exchange; empty when none was chosen. */
   rail?: TravelRuleRail | null;
   direction?: TransactionDirection | null;
+}
+
+/** `wallet.alert.triggered`: a screened wallet's alert opened, reopened or got worse. */
+export interface WalletAlertTriggeredEvent extends WebhookEventBase {
+  webhook_type: "wallet.alert.triggered";
+  /** The alert id. */
+  alert_id: string;
+  /** What happened to the alert. */
+  alert_event: "opened" | "reopened" | "worsened" | (string & {});
+  /** The alert's review status. */
+  alert_status: "OPEN" | "UNDER_REVIEW" | "ESCALATED" | "CLEARED" | (string & {});
+  /** What raised the alert. */
+  alert_code: "HIGH_WALLET_RISK_SCORE" | "SANCTIONS_EXPOSURE" | (string & {});
+  /** The alert code's English label. */
+  alert_title: string;
+  /** The wallet's risk score, 0 to 100. */
+  risk_score: number;
+  severity: TransactionSeverity;
+  /** Whether the screening found sanctions exposure. */
+  sanctions_hit: boolean;
+  /** ISO datetime of the screening that triggered the alert, when known. */
+  triggered_at: string | null;
+  /** The screened address id. */
+  screened_address_id: string;
+  /** The wallet address, as it was screened. */
+  wallet_address: string;
+  blockchain: string;
+  /** The wallet's main risk category, when the screening named one. */
+  dominant_risk_category: string | null;
+  /** Whether ongoing monitoring is on for the address. */
+  ongoing_monitoring: boolean;
+  /** Where the last screening of the address came from. */
+  screening_source: "API" | "MANUAL" | "TRANSACTION" | "MONITORING" | (string & {});
+  /** The transaction the wallet was screened for; `null` outside transactions. */
+  transaction_id: string | null;
 }
 
 /** `workflow.compliance_changed`. */
@@ -586,6 +621,7 @@ export type KnownWebhookEvent =
   | TransactionCreatedEvent
   | TransactionStatusUpdatedEvent
   | TravelRuleStatusUpdatedEvent
+  | WalletAlertTriggeredEvent
   | WorkflowComplianceChangedEvent
   | KybRegistrySearchResolvedEvent
   | BankLinkCompletedEvent
