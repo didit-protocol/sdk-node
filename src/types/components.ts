@@ -1467,7 +1467,7 @@ export interface BankConnection {
   /** The optional comparison of the account holder with a person or company. */
   ownership?: BankConnectionOwnership;
   end_user?: BankConnectionEndUser;
-  /** The person's own access page. `null` until the access page is available. */
+  /** Persistent access URL for emails or receipts when present. One-time connections and seeded demo connections return null. Use the value the API returns. The person proves their identity by bank sign-in or email code before viewing or stopping access. Only live connections send proof emails, and only a live ongoing connection with an email address on record gets a consent receipt. Sandbox sends neither and uses the test code. You can separately mint a single-use manage link for the signed-in connection owner, including for a one-time read. */
   manage_url?: string | null;
   /** What this connection costs. Sandbox is never charged. */
   billing?: BankConnectionBilling;
@@ -1535,7 +1535,7 @@ export interface BankConnectionConsent {
   /** Set once access ended: how long the stored data stays readable, set by the retention setting of your application. */
   retain_until: Date | null;
   ended_at: Date | null;
-  /** Who ended access, set from evidence. `system` when Didit ended it: a one-time connection once its read is complete (`status_reason: collection_complete`), or a connection whose coming month was not paid by the deadline (`status_reason: unpaid`). `unknown` when neither the bank nor the sync says. */
+  /** Who ended access, set from evidence. `end_user` when the person stopped sharing on their access page. A bank-side revocation can report `end_user` or `bank`, depending on the evidence. `system` when Didit ended it: a one-time connection once its read is complete (`status_reason: collection_complete`), or a connection whose coming month was not paid by the deadline (`status_reason: unpaid`). `unknown` when neither the bank nor the sync says. */
   ended_by: "end_user" | "bank" | "customer" | "system" | "unknown" | (string & {}) | null;
 }
 
@@ -1833,6 +1833,14 @@ export interface BankLinkQuoteLine {
   unit: string;
   /** Price of one unit in USD, a decimal string with 4 decimals. Amounts in examples are illustrative; the price for a country is shown on the pricing page. */
   price_usd: string;
+}
+
+/** A short-lived link to the person's own access page. */
+export interface BankManageLink {
+  /** On your server, verify that the connection belongs to the signed-in user before you request a manage link. The URL skips identity proof, works once and must never be emailed or logged. */
+  url: string;
+  /** When the link stops working: 15 minutes after creation. */
+  expires_at: Date;
 }
 
 /** A refresh was accepted. A second call while a sync runs returns the same `sync_id`. */
@@ -15209,7 +15217,7 @@ export interface TravelRuleTransferRow {
   scenario?: string | null;
   /** How many webhook delivery attempts Didit recorded for this transfer's transaction, across every event type. Each retry and each manual resend is a separate attempt and counts. Scoped to the calling application; deleted transactions are not counted. */
   webhooks_count?: number;
-  /** When the transfer expires if it is still waiting on its counterparty. Set on every transfer you create with `POST /v3/transactions/` that needs an exchange, outbound or inbound. Null below the threshold, on a Lightning payment the Travel Rule does not apply to, and on inbound transfers Didit creates when a counterparty reaches you (an inbound TRP inquiry, a network message or the INTERNAL inbound leg). */
+  /** Confirmation deadline for an outbound exchange. Null below threshold and on Lightning payments exempt from the Travel Rule. Newly reported inbound deposits have `deadline_at: null`. For older deposits, read the returned `deadline_at`. A waiting transfer with a past deadline can expire. */
   deadline_at?: Date | null;
   created_at?: Date;
 }

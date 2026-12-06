@@ -2,7 +2,7 @@
 
 # API reference
 
-Every method of `@didit-protocol/sdk-node`: 548 methods, generated from `openapi/`. Path parameters are positional, the other fields go in one `params` object, and every method takes request options as its last argument. Every type named here is exported from the package. _Application scoped_ methods need the `organizationId` and `applicationId` client options; a _page_ can be iterated with `for await`. Webhook verification and Authentication are described in the README.
+Every method of `@didit-protocol/sdk-node`: 549 methods, generated from `openapi/`. Path parameters are positional, the other fields go in one `params` object, and every method takes request options as its last argument. Every type named here is exported from the package. _Application scoped_ methods need the `organizationId` and `applicationId` client options; a _page_ can be iterated with `for await`. Webhook verification and Authentication are described in the README.
 
 ## `didit.account`
 
@@ -94,6 +94,7 @@ Every method of `@didit-protocol/sdk-node`: 548 methods, generated from `openapi
 | `didit.bank.accountCheck(params: BankAccountCheckParams)`                     | `POST /v3/bank/account-check/`                       | `BankAccountCheckResponse`                 | `idempotencyKey` |
 | `didit.bank.cancelLink(id)`                                                   | `POST /v3/bank/links/{id}/cancel/`                   | `BankLink`                                 | `idempotencyKey` |
 | `didit.bank.createLink(params?: BankCreateLinkParams)`                        | `POST /v3/bank/links/`                               | `BankLink`                                 | `idempotencyKey` |
+| `didit.bank.createManageLink(id)`                                             | `POST /v3/bank/connections/{id}/manage-link/`        | `BankManageLink`                           | `idempotencyKey` |
 | `didit.bank.deleteConnection(id)`                                             | `DELETE /v3/bank/connections/{id}/`                  | `BankConnectionDeletion`                   | `idempotencyKey` |
 | `didit.bank.getAccount(accountId)`                                            | `GET /v3/bank/accounts/{account_id}/`                | `BankAccount`                              |                  |
 | `didit.bank.getBalances(accountId)`                                           | `GET /v3/bank/accounts/{account_id}/balances/`       | `BankBalances`                             |                  |

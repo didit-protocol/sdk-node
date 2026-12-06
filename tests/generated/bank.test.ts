@@ -75,6 +75,24 @@ describe("bank", () => {
     expectMatchesExample(result, responseExample("POST /v3/bank/links/"));
   });
 
+  it("bank.create_manage_link: POST /v3/bank/connections/{id}/manage-link/", async () => {
+    const { client, calls } = mockClient({
+      status: 201,
+      json: responseExample("POST /v3/bank/connections/{id}/manage-link/"),
+    });
+    const result = await client.bank.createManageLink("id-1");
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("POST");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/bank/connections/id-1/manage-link/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.bodyText).toBe("");
+    expectMatchesExample(result, responseExample("POST /v3/bank/connections/{id}/manage-link/"));
+  });
+
   it("bank.delete_connection: DELETE /v3/bank/connections/{id}/", async () => {
     const { client, calls } = mockClient({
       status: 202,
