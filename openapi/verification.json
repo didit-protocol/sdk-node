@@ -1107,7 +1107,7 @@
             }
           },
           "400": {
-            "description": "Bad request — the payload failed validation (missing or unknown `workflow_id`, invalid `language`, blocklisted `vendor_data`, malformed `portrait_image`, `address` without `country`/`poa_country`, invalid `sandbox_scenario`, `sign` documents, fields or values the workflow's E-signature step refuses, such as `signature_document_not_supported`, `signature_document_conversion_failed`, `field_anchor_not_found` or `field_value_missing`, etc.) or your organization does not have enough credits to start the session.\n\nThe body is an object keyed by the offending field name (or `detail` for non-field errors). Values are an **array of strings** for input-validation failures (e.g. missing required field, invalid language, oversized portrait image) and a **plain string** for failures detected while creating the session (unknown `workflow_id`, blocklisted `vendor_data`, no reference face available for a Face Match workflow). Handle both shapes.",
+            "description": "Bad request — the payload failed validation (missing or unknown `workflow_id`, invalid `language`, blocklisted `vendor_data`, malformed `portrait_image`, `address` without `country`/`poa_country`, invalid `sandbox_scenario`, `sign` documents, fields or values the workflow's E-signature step refuses, such as `signature_document_not_supported`, `signature_document_conversion_failed`, `field_anchor_not_found` or `field_value_missing`, etc.) or your organization does not have enough credits to start a live session (sandbox applications skip the balance check). The balance check covers the workflow's maximum price: from 1 January 2027 a Database Validation step counts every check selected for one country (the dearest country's total on the most expensive workflow path), not only the dearest check. When the last ID Verification step before it accepts only a scanned document for that country, a check runs only when it accepts the scanned document's type, so the step counts the most one document can bill: for each document type, the selected checks that accept it are added up, and the largest of those totals counts.\n\nThe body is an object keyed by the offending field name (or `detail` for non-field errors). Values are an **array of strings** for input-validation failures (e.g. missing required field, invalid language, oversized portrait image) and a **plain string** for failures detected while creating the session (unknown `workflow_id`, blocklisted `vendor_data`, no reference face available for a Face Match workflow). Handle both shapes.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1173,7 +1173,7 @@
             }
           },
           "403": {
-            "description": "Authentication or authorization failed. A wrong, revoked or expired key returns `401`. The endpoint returns `403` when the `x-api-key` header is missing or the API key is valid but the client does not have permission to create sessions in this application (for example the API key belongs to a different organization). These failures share the body `{\"detail\": \"You do not have permission to perform this action.\"}`. Check that the `x-api-key` header is present and belongs to the intended application, re-fetch the application API key via the [Auth API](/auth-api/get-credentials) if needed, and retry.\n\n**Deleted application:** for a few minutes after an application is deleted, a request made with one of its API keys can answer `{\"detail\": \"This application was deleted.\", \"code\": \"application_deleted\"}`. Do not retry: the application and its API keys no longer exist. After those few minutes, the key is refused like any other invalid key.",
+            "description": "Authentication or authorization failed. A wrong, revoked or expired key returns `401`. The endpoint returns `403` when the `x-api-key` header is missing or the API key is valid but the client does not have permission to create sessions in this application (for example the API key belongs to a different organization). These failures share the body `{\"detail\": \"You do not have permission to perform this action.\"}`. Check that the `x-api-key` header is present and belongs to the intended application, re-fetch the application API key via the [Auth API](/auth-api/get-credentials) if needed, and retry.\n\n**Deleted application:** for a few minutes after an application is deleted, a request made with one of its API keys can answer `{\"detail\": \"This application was deleted.\", \"code\": \"application_deleted\"}`. Do not retry: the application and its API keys no longer exist. After those few minutes, the key is refused like any other invalid key.\n\n**Contract billing:** if your organization is billed on a contract, the endpoint returns `403` with `{\"detail\": \"Paid services are paused for this organization. Contact your billing administrator.\", \"code\": \"contract_billing_suspended\"}` for a live session when the workflow's maximum price is above zero and live paid checks are paused, or when the credit your contract can still use under its terms, after unpaid usage and requests still in progress, does not cover that maximum (sandbox applications skip this check). A workflow whose maximum price is zero is not refused for this reason. When the refusal is because the remaining credit does not cover the maximum price, it applies to that session only, and a workflow priced within the remaining credit can still be created. When it is because live paid checks are paused, every paid workflow is refused, whatever its price. On a contract invoiced monthly for its usage, every billable database check result is invoiced, so that maximum already counts every check selected for one country, as described for `400`. On an annual contract it counts them from 1 January 2027, as prepaid credit does.",
             "content": {
               "application/json": {
                 "schema": {
@@ -106980,7 +106980,7 @@
             }
           },
           "409": {
-            "description": "The `Idempotency-Key` was used with another request (`idempotency_key_reused`), or the first request with it is still running (`idempotency_key_in_progress`, with `Retry-After`).",
+            "description": "The `Idempotency-Key` was used with another request (`idempotency_key_reused`), or the first request with it is still running (`idempotency_key_in_progress`, with `Retry-After`). If a deletion erased a resource named in the first request or its successful response, the key is refused (`idempotency_key_forgotten`). The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -106999,6 +106999,13 @@
                     "value": {
                       "detail": "A request with this Idempotency-Key is still in progress.",
                       "code": "idempotency_key_in_progress"
+                    }
+                  },
+                  "Key forgotten": {
+                    "summary": "A deletion erased a resource named in the first request or its successful response",
+                    "value": {
+                      "detail": "The request first sent with this Idempotency-Key named something deleted since. Send it again with a new Idempotency-Key.",
+                      "code": "idempotency_key_forgotten"
                     }
                   }
                 }
@@ -109453,7 +109460,7 @@
             }
           },
           "409": {
-            "description": "The action cannot run on this connection: `connection_not_active` (revoked, paused, failed or deleted, when the action asks for a sync) or `one_time_connection` (a one-time read has ended: create a new link). The `Idempotency-Key` was used with another request (`idempotency_key_reused`), or the first request with it is still running (`idempotency_key_in_progress`, with `Retry-After`).",
+            "description": "The action cannot run on this connection: `connection_not_active` (revoked, paused, failed or deleted, when the action asks for a sync) or `one_time_connection` (a one-time read has ended: create a new link). The `Idempotency-Key` was used with another request (`idempotency_key_reused`), or the first request with it is still running (`idempotency_key_in_progress`, with `Retry-After`). If a deletion erased a resource named in the first request or its successful response, the key is refused (`idempotency_key_forgotten`). The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -109501,6 +109508,13 @@
                     "value": {
                       "detail": "A request with this Idempotency-Key is still in progress.",
                       "code": "idempotency_key_in_progress"
+                    }
+                  },
+                  "Key forgotten": {
+                    "summary": "A deletion erased a resource named in the first request or its successful response",
+                    "value": {
+                      "detail": "The request first sent with this Idempotency-Key named something deleted since. Send it again with a new Idempotency-Key.",
+                      "code": "idempotency_key_forgotten"
                     }
                   }
                 }
@@ -113485,7 +113499,7 @@
             "ApiKeyAuth": []
           }
         ],
-        "description": "Assign the conversation to a member or unassign it, open or close it, and mark it read up to a message. A field left out keeps its value; closing only takes the thread out of the open list, and opening it puts it back.\n\nA scoped API key needs write access to messages. It also needs read access to sessions, and its workflow and approved-only session limits apply: a conversation outside them, or one whose session was deleted, answers 404 as another application's would.\n\nThe stored answer is replayed only while the conversation is inside your key's access: once the session was erased the key is refused with `409` `idempotency_key_forgotten`, and a repeat the access no longer reaches answers `404`. Send it again with a new key.",
+        "description": "Assign the conversation to a member or unassign it, open or close it, and mark it read up to a message. A field left out keeps its value; closing only takes the thread out of the open list, and opening it puts it back.\n\nA scoped API key needs write access to messages. It also needs read access to sessions, and its workflow and approved-only session limits apply: a conversation outside them, or one whose session was deleted, answers 404 as another application's would.\n\nThe stored answer is replayed only while the conversation is inside your key's access: once the session was erased the key is refused with `409` `idempotency_key_forgotten`, and a repeat the access no longer reaches answers `404`. The first write already ran: if you only need its result, do not resend; to write again, send it again with a new key.",
         "parameters": [
           {
             "name": "conversation_id",
@@ -113578,7 +113592,7 @@
             "ApiKeyAuth": []
           }
         ],
-        "description": "Subscribe an HTTPS endpoint to one conversation's events: `message.received`, `message.status.updated` and `contact.consent.updated`, all three when `events` is left out. Every delivery is signed with `X-Signature-V2` using the returned `secret`, which this answer shows only once; other conversations keep their own subscriptions and endpoints.\n\nA scoped API key needs write access to messages. It also needs read access to sessions, and its workflow and approved-only session limits apply: a conversation outside them, or one whose session was deleted, answers 404 as another application's would.\n\nThe stored answer is replayed only while the conversation is inside your key's access: once the session was erased the key is refused with `409` `idempotency_key_forgotten`, and a repeat the access no longer reaches answers `404`. Send it again with a new key.",
+        "description": "Subscribe an HTTPS endpoint to one conversation's events: `message.received`, `message.status.updated` and `contact.consent.updated`, all three when `events` is left out. Every delivery is signed with `X-Signature-V2` using the returned `secret`, which this answer shows only once; other conversations keep their own subscriptions and endpoints.\n\nA scoped API key needs write access to messages. It also needs read access to sessions, and its workflow and approved-only session limits apply: a conversation outside them, or one whose session was deleted, answers 404 as another application's would.\n\nThe stored answer is replayed only while the conversation is inside your key's access: once the session was erased the key is refused with `409` `idempotency_key_forgotten`, and a repeat the access no longer reaches answers `404`. The first write already ran: if you only need its result, do not resend; to write again, send it again with a new key.",
         "parameters": [
           {
             "name": "conversation_id",
@@ -113676,7 +113690,7 @@
             "ApiKeyAuth": []
           }
         ],
-        "description": "Remove one of a conversation's webhook subscriptions: deliveries to its URL stop. Other subscriptions, and the conversation itself, are not touched.\n\nA scoped API key needs write access to messages. It also needs read access to sessions, and its workflow and approved-only session limits apply: a conversation outside them, or one whose session was deleted, answers 404 as another application's would.\n\nThe stored answer is replayed only while the conversation is inside your key's access: once the session was erased the key is refused with `409` `idempotency_key_forgotten`, and a repeat the access no longer reaches answers `404`. Send it again with a new key.",
+        "description": "Remove one of a conversation's webhook subscriptions: deliveries to its URL stop. Other subscriptions, and the conversation itself, are not touched.\n\nA scoped API key needs write access to messages. It also needs read access to sessions, and its workflow and approved-only session limits apply: a conversation outside them, or one whose session was deleted, answers 404 as another application's would.\n\nThe stored answer is replayed only while the conversation is inside your key's access: once the session was erased the key is refused with `409` `idempotency_key_forgotten`, and a repeat the access no longer reaches answers `404`. The first write already ran: if you only need its result, do not resend; to write again, send it again with a new key.",
         "parameters": [
           {
             "name": "conversation_id",
@@ -126406,6 +126420,12 @@
           {
             "type": "object",
             "properties": {
+              "first_account_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true,
+                "description": "When the earliest of the network's accounts first shows in its timeline: the oldest verification attempt, transaction, sign-in or rule hit of any member. first_activity_at is when the first link between members was seen, which can be later (for accounts linked by a payout wallet, the first payout)."
+              },
               "stats": {
                 "type": "object",
                 "description": "Aggregate stats for the network (e.g. member totals)."
@@ -163184,7 +163204,7 @@
       },
       "BankIdempotencyConflictError": {
         "type": "object",
-        "description": "The refusal of the shared idempotency layer: the same `Idempotency-Key` was used with another request, or while the first request is still running (with `Retry-After`).",
+        "description": "A refusal from the shared idempotency layer when a key was used with another request, the first request is still running (with `Retry-After`), or a deletion erased a resource named in the first request or its successful response.",
         "properties": {
           "detail": {
             "type": "string",
@@ -163194,9 +163214,10 @@
             "type": "string",
             "enum": [
               "idempotency_key_reused",
-              "idempotency_key_in_progress"
+              "idempotency_key_in_progress",
+              "idempotency_key_forgotten"
             ],
-            "description": "`idempotency_key_reused`: the key was used with another endpoint, query or body. `idempotency_key_in_progress`: the first request with this key is still running."
+            "description": "`idempotency_key_reused`: the key was used with another endpoint, query or body. `idempotency_key_in_progress`: the first request with this key is still running. `idempotency_key_forgotten`: a deletion erased a resource named in the first request or its successful response. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key."
           }
         },
         "required": [
@@ -169396,7 +169417,7 @@
         "name": "Idempotency-Key",
         "in": "header",
         "required": false,
-        "description": "Optional retry-safety key you choose for one operation, up to 255 characters (a UUID works). A request repeated with the same key, endpoint, query and body is answered with the first response, same status and same body, and runs and bills nothing a second time. The same key with another endpoint, query or body returns `409` `idempotency_key_reused`, and while the first request is still running, `409` `idempotency_key_in_progress` with `Retry-After`. A failed request (any `4xx` or `5xx`) is not stored, so you can send it again with the same key. Keys belong to your application, whether you call with an API key or an access token. See [Retries and idempotency](/integration/api-errors#retries-and-idempotency).",
+        "description": "Optional retry-safety key you choose for one operation, up to 255 characters (a UUID works). A request repeated with the same key, endpoint, query and body is answered with the first response, same status and same body, and runs and bills nothing a second time. The same key with another endpoint, query or body returns `409` `idempotency_key_reused`, and while the first request is still running, `409` `idempotency_key_in_progress` with `Retry-After`. If a deletion erased a resource named in the first request or its successful response, within 24 hours of that request's first successful response the key is refused whatever the request with `409` `idempotency_key_forgotten` and nothing runs. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key. After 24 hours from the first successful response, the same key starts a new request. A write that runs and returns a `4xx` or `5xx` releases its key so you can retry with the same key. If Didit refuses a key before running the write, that refusal leaves the existing reservation in place. Keys belong to your application, whether you call with an API key or an access token. See [Retries and idempotency](/integration/api-errors#retries-and-idempotency).",
         "schema": {
           "type": "string",
           "minLength": 1,

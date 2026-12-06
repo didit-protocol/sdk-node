@@ -6781,6 +6781,8 @@ export interface NetworkDetail {
   signal_coverage?: Record<string, unknown>;
   first_activity_at?: Date | null;
   last_activity_at?: Date | null;
+  /** When the earliest of the network's accounts first shows in its timeline: the oldest verification attempt, transaction, sign-in or rule hit of any member. first_activity_at is when the first link between members was seen, which can be later (for accounts linked by a payout wallet, the first payout). */
+  first_account_at?: Date | null;
   /** Aggregate stats for the network (e.g. member totals). */
   stats?: Record<string, unknown>;
   /** Fraud-pattern tags surfaced on the network. */
@@ -6836,6 +6838,8 @@ export interface NetworkDetailResponse {
   signal_coverage?: Record<string, unknown>;
   first_activity_at?: Date | null;
   last_activity_at?: Date | null;
+  /** When the earliest of the network's accounts first shows in its timeline: the oldest verification attempt, transaction, sign-in or rule hit of any member. first_activity_at is when the first link between members was seen, which can be later (for accounts linked by a payout wallet, the first payout). */
+  first_account_at?: Date | null;
   /** Aggregate stats for the network (e.g. member totals). */
   stats?: Record<string, unknown>;
   /** Fraud-pattern tags surfaced on the network. */
