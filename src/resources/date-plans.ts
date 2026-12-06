@@ -885,6 +885,7 @@ export const DATE_PLANS: Readonly<Record<string, DatePlan>> = {
   UserSessionListItem: {
     p: { created_at: 1, assignee: { p: { assigned_at: 1 } }, waiting_since: 1, sla_due_at: 1 },
   },
+  UsersBatchDeleteResponse: { p: { retained_face_templates: { i: { p: { expires_at: 1 } } } } },
   UsersCreateResponse: {
     p: {
       last_session_at: 1,

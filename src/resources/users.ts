@@ -36,6 +36,7 @@ const USERS_BATCH_DELETE: OperationSpec = {
   method: "POST",
   path: "/v3/users/delete/",
   body: "json",
+  dates: { p: { retained_face_templates: { i: { p: { expires_at: 1 } } } } },
 };
 const USERS_CREATE: OperationSpec = {
   method: "POST",
@@ -129,9 +130,9 @@ export class Users extends APIResource {
   /**
    * Batch delete users
    *
-   * **Permanently delete** users: the user records are removed permanently. For everyday blocking prefer [Update User Status](#patch-/v3/users/-vendor_data-/update-status/) with `BLOCKED`. Select users with `vendor_data_list`, with `didit_internal_id_list`, or with both at once; or pass `delete_all: true`. This endpoint never narrows `delete_all` with filters. The Console's People filters are refused with a `400` (see the `400` response), so a narrowed intent does not turn into a full wipe. Two exceptions: `filter_has_approved_sessions` and `filter_has_declined_sessions` are not refused and not applied, so with `delete_all: true` they still delete every user; do not send them.
+   * **Permanently delete** users (people) and their associated records. Deletion is irreversible. Each user is deleted with their verification sessions (with every image, video, document and face in them), the transactions only they took part in, the cases only about them, the list entries about them (blocklists included), their wallet addresses, events, notes, tags, documents and files. A transaction shared with another person or company stays, with this user erased from it. To delete a verification and keep the user, use [Delete Session](/sessions-api/delete-session). For everyday blocking prefer [Update User Status](#patch-/v3/users/-vendor_data-/update-status/) with `BLOCKED`. Select users with `vendor_data_list`, with `didit_internal_id_list`, or with both at once; or pass `delete_all: true`. This endpoint never narrows `delete_all` with filters. The Console's People filters are refused with a `400` (see the `400` response), so a narrowed intent does not turn into a full wipe. Two exceptions: `filter_has_approved_sessions` and `filter_has_declined_sessions` are not refused and not applied, so with `delete_all: true` they still delete every user; do not send them.
    *
-   * **Biometric templates:** unless you set `retain_face_embeddings` to `true`, every image-free biometric template retained for these users after session deletion (see `/v3/biometric-templates/`) is purged before the user is deleted, so the person stops matching in duplicate detection and Face Search. With `retain_face_embeddings: true` and `face_retention_days`, you choose to keep one image-free biometric template per person for that many days, and nothing else about the person is kept. If a template cannot be purged because a biometric store is unavailable, the call returns `503`, no user in the request is deleted, and repeating the request finishes the job.
+   * **Biometric templates:** By default, Didit purges the user's image-free biometric templates before deleting the user, so deleting a user deletes everything about them. Only if this request sets `retain_face_embeddings: true` with `face_retention_days` (1 to 3650) is the person's face template (image-free biometric data, no photo) kept, for that many days and then deleted; each one is listed in `retained_face_templates` with its `expires_at`. Everything else about the person is deleted either way. If a template cannot be purged because a biometric store is unavailable, the call returns `503` and repeating the same request finishes the job.
    *
    * **Filed regulatory reports:** if the selected data is in a finalized regulatory report, the whole request is refused with `409` and nothing is deleted. The body uses `code: in_filed_report` and names each report with `uuid`, `report_number`, `report_type` and `case_uuid`. Delete the reports, then repeat the request.
    *

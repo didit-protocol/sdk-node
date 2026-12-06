@@ -10,15 +10,28 @@ export interface UsersBatchDeleteParams {
   didit_internal_id_list?: string[];
   /** If `true`, deletes every user in the application. */
   delete_all?: boolean;
-  /** Your explicit choice to keep one image-free biometric template of each deleted person for duplicate detection, for `face_retention_days`. Everything else about the person is deleted. Omit it, or send `false`, to delete the templates with the users. When `true`, `face_retention_days` is required. */
+  /** Default `false`: deleting a user also deletes their face templates. Set `true` to keep the person's image-free face template (no photo) for `face_retention_days` days, then delete it. Everything else about the person is deleted. Requires `face_retention_days`. */
   retain_face_embeddings?: boolean;
-  /** Number of days the image-free biometric template is kept when `retain_face_embeddings` is `true`. Required with it, and rejected without it with a `400` on `face_retention_days`. */
+  /** How many days (1 to 3650) a kept face template is held before it is deleted. Required with `retain_face_embeddings: true`, rejected without it with a `400` on `face_retention_days`. */
   face_retention_days?: number;
 }
 
 export interface UsersBatchDeleteResponse {
-  /** Number of users deleted (excludes vendor_data values that didn't match anything). */
-  deleted?: number;
+  /** Number of users deleted (excludes values that didn't match anything). */
+  deleted: number;
+  /** Verification sessions deleted with the users. */
+  deleted_verifications: number;
+  /** Transactions deleted with the users: those no other person or company took part in. */
+  deleted_transactions: number;
+  /** Face templates kept because the request set `retain_face_embeddings: true`, image-free and with no photo, each with the time it is deleted. An empty array for a default deletion request. */
+  retained_face_templates: UsersBatchDeleteResponseRetainedFaceTemplates[];
+}
+
+export interface UsersBatchDeleteResponseRetainedFaceTemplates {
+  /** Biometric template UUID. */
+  uuid: string;
+  /** Template expiry timestamp. */
+  expires_at: Date;
 }
 
 export interface UsersCreateParams {
