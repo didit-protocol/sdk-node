@@ -385,11 +385,14 @@ export const DATE_PLANS: Readonly<Record<string, DatePlan>> = {
   MonitoringEventRuleRun: { p: { created_at: 1 } },
   MonitoringEventsCreateBatchResponse: { p: { results: { i: { p: { expires_at: 1 } } } } },
   MonitoringEventsCreateSdkTokenResponse: { p: { expires_at: 1 } },
-  NetworkDetail: { p: { first_activity_at: 1, last_activity_at: 1, reviewed_at: 1 } },
+  NetworkDetail: {
+    p: { first_activity_at: 1, last_activity_at: 1, first_account_at: 1, reviewed_at: 1 },
+  },
   NetworkDetailResponse: {
     p: {
       first_activity_at: 1,
       last_activity_at: 1,
+      first_account_at: 1,
       reviewed_at: 1,
       tags: { i: "NetworkTag" },
       patterns: { i: "NetworkPatternScore" },
