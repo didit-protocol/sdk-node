@@ -287,6 +287,31 @@ The KYB registry search callback (`kyb.registry_search.resolved`) is delivered u
 If your framework only gives you the parsed JSON body, `webhooks.verifyParsed(payload, headers, secret)` checks `X-Signature-V2` only, and fails for integers above 2^53 that `JSON.parse` has already rounded. Prefer the raw body.
 `X-Signature-Simple` signs the envelope only, not the body; it is accepted with `{ allowSimple: true }`, and then `event.bodyAuthenticated` is `false`: re-fetch the record from the API before acting on it.
 
+### Alert webhooks
+
+Team alerts sent to an Alert webhook destination (Organization settings > Team notifications) are not verification webhooks: they have their own payload and signature.
+Verify them with `webhooks.verifyAlert(rawBody, headers, secret, options?)`, also available as `didit.webhooks.verifyAlert(...)`; `webhooks.verify` refuses them, and `verifyAlert` refuses verification webhooks.
+
+- `secret`: the destination's full signing secret, including its `whsec_` prefix.
+- It checks that `X-Timestamp` is within `options.tolerance` seconds of now (default 300), then that `X-Signature-V2` is the HMAC-SHA256 of `X-Timestamp + "." + rawBody`, compared in constant time, and only then parses the body.
+- Failures throw `WebhookVerificationError` with the same `reason` values as `verify`.
+
+```ts
+const alert = await webhooks.verifyAlert(rawBody, req.headers, process.env.DIDIT_ALERT_SECRET!);
+switch (alert.webhook_type) {
+  case "alert.service.degraded":
+    console.log(alert.data.service_name, alert.data.status, alert.data.started_at);
+    break;
+  case "alert.billing.low_balance":
+    console.log(alert.title, alert.data.value);
+    break;
+  default:
+    console.log(alert.severity, alert.title, alert.url);
+}
+```
+
+Alerts are a union (`AlertEvent`) of the twelve `alert.*` types, discriminated by `webhook_type`, plus `UnknownAlert` for any other type. Each alert is the body as sent, so unknown `data` keys stay readable. Every retry carries the same `alert_id`: use it to skip duplicates. See [examples/webhooks/express-alerts.ts](examples/webhooks/express-alerts.ts).
+
 ## Transactions, wallet screening and Travel Rule
 
 ```ts
