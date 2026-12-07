@@ -9,10 +9,41 @@
 //       event.session_id; // SessionStatusUpdatedEvent
 //   }
 //
-// The same functions are on the client as `didit.webhooks.verify` and
-// `didit.webhooks.verifyParsed`. Nothing here depends on a framework.
+// Alert webhooks (team alerts sent to an Alert webhook destination) have their
+// own verifier, `webhooks.verifyAlert`, and their own union, `AlertEvent`.
+//
+// The same functions are on the client as `didit.webhooks.verify`,
+// `didit.webhooks.verifyParsed` and `didit.webhooks.verifyAlert`. Nothing here
+// depends on a framework.
 
+import { verifyAlertWebhook } from "./alerts.js";
 import { verifyWebhook, verifyWebhookParsed } from "./verify.js";
+
+export {
+  verifyAlertWebhook,
+  type AlertData,
+  type AlertEvent,
+  type AlertEventBase,
+  type AlertOrganization,
+  type AlertSeverity,
+  type AmlMonitoringHitAlert,
+  type BillingAutorefillFailedAlert,
+  type BillingAutorefillFailedAlertData,
+  type BillingBackupCardChargedAlert,
+  type BillingBankConnectionsEndingAlert,
+  type BillingLowBalanceAlert,
+  type BusinessVerificationInReviewAlert,
+  type KnownAlertEvent,
+  type ServiceDegradedAlert,
+  type ServiceRecoveredAlert,
+  type ServiceStatusAlertData,
+  type TestAlert,
+  type TransactionHeldAlert,
+  type UnknownAlert,
+  type VerificationInReviewAlert,
+  type VerifyAlertWebhookOptions,
+  type WebhookDeliveryFailingAlert,
+} from "./alerts.js";
 
 export { canonicalJson } from "./canonical.js";
 export type {
@@ -84,4 +115,6 @@ export const webhooks = {
   verify: verifyWebhook,
   /** See {@link verifyWebhookParsed}. */
   verifyParsed: verifyWebhookParsed,
+  /** See {@link verifyAlertWebhook}. */
+  verifyAlert: verifyAlertWebhook,
 } as const;

@@ -246,7 +246,7 @@ const encoder = new TextEncoder();
  * then is the body parsed; it must be a JSON object with a string
  * `webhook_type` (`invalid_payload`).
  *
- * This is not {@link verifyWebhook}: a verification webhook does not pass here,
+ * This is not `verifyWebhook`: a verification webhook does not pass here,
  * and an alert does not pass there. Unknown alert types and `data` keys are
  * returned as sent.
  *
