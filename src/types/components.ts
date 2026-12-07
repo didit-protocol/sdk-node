@@ -12151,11 +12151,11 @@ export interface SessionDeletionJob {
 export interface SessionDeletionJobOutcomes {
   /** Sessions deleted together with their face embedding. */
   deleted?: number;
-  /** Sessions deleted that had no face embedding. */
+  /** Sessions deleted that had no face embedding, including, when retention was requested for a session with a linked User, a face that was never indexed (sandbox, or Face Search off). */
   none?: number;
   /** Sessions deleted while one image-free biometric template was retained for their User, as the request or the application policy asked. */
   retained_with_user?: number;
-  /** Sessions deleted, with their face embedding, because retention was requested but they had no linked User. */
+  /** Sessions deleted, with their face embedding, because retention was requested but they had no linked User. This takes precedence even if the session had no indexed face, except for a KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed, which keeps no template and reports `deleted` or `none`. */
   ineligible_no_vendor_user?: number;
   /** Sessions reported as not deleted. A job retries a group it could not delete by itself instead of counting it here. */
   failed_retryable?: number;
