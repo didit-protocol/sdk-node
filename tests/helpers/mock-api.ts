@@ -10,11 +10,11 @@ import { Didit } from "../../src/index.js";
 
 export const API_ORIGIN = "https://verification.didit.me";
 export const ACCOUNT_ORIGIN = "https://apx.didit.me";
-export const TEST_API_KEY = "test-api-key";
-export const TEST_ACCOUNT_TOKEN = "test-account-token";
+const TEST_API_KEY = "test-api-key";
+const TEST_ACCOUNT_TOKEN = "test-account-token";
 export const BINARY = new Uint8Array([37, 80, 68, 70, 45, 49]);
 
-export interface RecordedFile {
+interface RecordedFile {
   filename: string;
   type: string;
   bytes: number[];
@@ -90,7 +90,7 @@ async function record(
   return out;
 }
 
-export function replyResponse(reply: Reply): Response {
+function replyResponse(reply: Reply): Response {
   const status = reply.status ?? 200;
   const headers = new Headers(reply.headers);
   let body: BodyInit | null = null;

@@ -53,6 +53,8 @@ export interface RuntimeInfo {
 }
 
 let cachedRuntime: RuntimeInfo | undefined;
+let cachedUserAgent: string | undefined;
+const CLIENT_HEADER = `node/${VERSION}`;
 
 /** The runtime this code is running on, for the User-Agent header. */
 export function runtimeInfo(): RuntimeInfo {
@@ -80,13 +82,15 @@ export function runtimeInfo(): RuntimeInfo {
 
 /** `didit-node/<version> (<runtime> <version>; <os>)` (docs/DESIGN.md section 6). */
 export function userAgent(): string {
+  if (cachedUserAgent !== undefined) return cachedUserAgent;
   const { name, version, os } = runtimeInfo();
-  return `didit-node/${VERSION} (${name} ${version}; ${os})`;
+  cachedUserAgent = `didit-node/${VERSION} (${name} ${version}; ${os})`;
+  return cachedUserAgent;
 }
 
 /** `node/<version>`, the value of the X-Didit-Client header. */
 export function clientHeader(): string {
-  return `node/${VERSION}`;
+  return CLIENT_HEADER;
 }
 
 let cachedCrypto: Promise<Crypto> | undefined;

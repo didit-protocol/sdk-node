@@ -63,12 +63,12 @@ export const MAX_SUMMARY = 60_000;
  * keeps some room. A longer one leaves the block out: the sync commit's message
  * carries every line instead (releaseSection).
  */
-export const MAX_RELEASE = 50_000;
+const MAX_RELEASE = 50_000;
 /**
  * The commit type of each change that can break typed code in the release block;
  * release-please-config.json shows it under RELEASE_NOTES_HEADING.
  */
-export const BREAKING_TYPE = "api";
+const BREAKING_TYPE = "api";
 export const RELEASE_NOTES_HEADING = "API changes that can break typed code";
 // Objects whose keys are names (properties, media types, status codes), not keywords.
 const NAME_MAPS = new Set([
@@ -110,7 +110,7 @@ export class SpecSyncError extends Error {
 }
 
 /** Where a change that can break typed code is: a parameter goes by its `in`. */
-export type BreakingPlace =
+type BreakingPlace =
   "operation" | "request" | "response" | "query" | "path" | "header" | "cookie";
 
 /**
@@ -192,7 +192,7 @@ function pointer(doc: Json, ref: string): Json {
  * referenced schema: the generated code names it after its component, so only an
  * inline union variant's title names a type.
  */
-export function dereference(doc: Json, node: Json, depth = 0, refTitles = true): Json {
+function dereference(doc: Json, node: Json, depth = 0, refTitles = true): Json {
   if (depth > 64) return {};
   if (Array.isArray(node)) return node.map((v: Json) => dereference(doc, v, depth + 1, refTitles));
   if (!isObject(node)) return node;
@@ -255,7 +255,7 @@ export function detach(doc: Json, node: Json): { node: Json; components: Record<
   return { node: inline(node, 0), components };
 }
 
-export function operations(doc: JsonObject, prefix: string): Map<string, JsonObject> {
+function operations(doc: JsonObject, prefix: string): Map<string, JsonObject> {
   const out = new Map<string, JsonObject>();
   const paths = isObject(doc.paths) ? doc.paths : {};
   for (const [path, rawItem] of Object.entries(paths)) {
@@ -557,7 +557,7 @@ function spoken(names: string): string {
  * null and a field that is no longer required. Only in a request: a field that is
  * newly required. Everything else is listed, not counted.
  */
-export function diffSchema(
+function diffSchema(
   oldSchema: Json,
   nextSchema: Json,
   at: At,
@@ -917,7 +917,7 @@ function observable(doc: JsonObject, op: JsonObject): Json {
   return shape(dereference(doc, rest, 0, false));
 }
 
-export interface OperationChange {
+interface OperationChange {
   /** Human-readable differences, the breaking ones first and marked "(breaking)". */
   notes: string[];
   /** The differences that can break typed code (DESIGN section 3.1). */
@@ -930,7 +930,7 @@ export interface OperationChange {
 }
 
 /** Human-readable differences of one operation, and which of them can break typed code. */
-export function describeChange(
+function describeChange(
   oldDoc: JsonObject,
   old: JsonObject,
   newDoc: JsonObject,
