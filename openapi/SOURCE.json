@@ -1,13 +1,13 @@
 {
  "verification.json": {
   "url": "https://docs.didit.me/openapi-25.json",
-  "sha256": "a7972ff17b82e8c43f3a61ea9ec6cfb25dc19d27ea5da1c882edf8e5b66e0f34",
-  "fetched_at": "2026-12-07T02:40:13Z"
+  "sha256": "aa0f45445134c0bea1b0bc36bd6584e88f10e1be01779cf5490824ef6d181090",
+  "fetched_at": "2026-12-07T06:02:43Z"
  },
  "account.json": {
   "url": "https://docs.didit.me/openapi-auth.json",
   "sha256": "7bbb52b8e4113c9a2f17568a54aeb10097ed5a0bd2ef65cbe1fdd729443fb0d7",
-  "fetched_at": "2026-12-07T02:40:13Z"
+  "fetched_at": "2026-12-07T06:02:43Z"
  },
  "webhook-vectors.json": {
   "generator": "product-automations scripts/server-sdks/make_vectors.py (seeded 2026-10-17)",
@@ -16,7 +16,7 @@
  "authentication.json": {
   "url": "https://docs.didit.me/openapi-authentication.json",
   "sha256": "7f781586606333272a42574c6f32833109b6c09998fa88fa13983e80a4e16034",
-  "fetched_at": "2026-12-07T02:40:13Z"
+  "fetched_at": "2026-12-07T06:02:43Z"
  },
  "breaking-vectors.json": {
   "generator": "sdk-python codegen/breaking_vectors.py",
