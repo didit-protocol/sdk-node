@@ -28,13 +28,17 @@ const SECRET = "whsec_test_alert_secret_0001";
 const NOW = 1_795_594_511;
 
 const EXAMPLES = (
-  JSON.parse(
-    readFileSync(new URL("./fixtures/alert-examples.json", import.meta.url), "utf-8"),
-  ) as { alerts: { webhook_type: string; body: string }[] }
+  JSON.parse(readFileSync(new URL("./fixtures/alert-examples.json", import.meta.url), "utf-8")) as {
+    alerts: { webhook_type: string; body: string }[];
+  }
 ).alerts;
 
 /** Headers the way Didit's alert sender signs an attempt. */
-function signed(body: string | Uint8Array, timestamp = NOW, secret = SECRET): Record<string, string> {
+function signed(
+  body: string | Uint8Array,
+  timestamp = NOW,
+  secret = SECRET,
+): Record<string, string> {
   const bytes = typeof body === "string" ? new TextEncoder().encode(body) : body;
   const message = Buffer.concat([Buffer.from(`${timestamp}.`), bytes]);
   return {
@@ -76,13 +80,16 @@ describe("published examples", () => {
     );
   });
 
-  it.each(EXAMPLES)("verifies and returns $webhook_type as sent", async ({ webhook_type, body }) => {
-    const alert = await verifyAlertWebhook(body, signed(body), SECRET);
-    expect(alert.webhook_type).toBe(webhook_type);
-    expect(alert).toEqual(JSON.parse(body));
-    expect(alert.alert_id).toMatch(/^alt_[0-9a-f]{16}$/);
-    expect(typeof alert.data.event).toBe("string");
-  });
+  it.each(EXAMPLES)(
+    "verifies and returns $webhook_type as sent",
+    async ({ webhook_type, body }) => {
+      const alert = await verifyAlertWebhook(body, signed(body), SECRET);
+      expect(alert.webhook_type).toBe(webhook_type);
+      expect(alert).toEqual(JSON.parse(body));
+      expect(alert.alert_id).toMatch(/^alt_[0-9a-f]{16}$/);
+      expect(typeof alert.data.event).toBe("string");
+    },
+  );
 
   it("accepts the body as bytes and as an ArrayBuffer", async () => {
     const bytes = new TextEncoder().encode(TEST_BODY);
@@ -122,7 +129,9 @@ describe("signature", () => {
     const headers = signed(TEST_BODY);
     for (const bad of ["0".repeat(64), headers["X-Signature-V2"]!.toUpperCase(), "nothex"]) {
       expect(
-        await reasonOf(verifyAlertWebhook(TEST_BODY, { ...headers, "X-Signature-V2": bad }, SECRET)),
+        await reasonOf(
+          verifyAlertWebhook(TEST_BODY, { ...headers, "X-Signature-V2": bad }, SECRET),
+        ),
       ).toBe("invalid_signature");
     }
     expect(await reasonOf(verifyAlertWebhook(TEST_BODY, headers, "whsec_other"))).toBe(
@@ -150,12 +159,16 @@ describe("signature", () => {
   it("needs X-Signature-V2 and ignores the verification webhook signature headers", async () => {
     const { "X-Signature-V2": v2, ...rest } = signed(TEST_BODY);
     expect(await reasonOf(verifyAlertWebhook(TEST_BODY, rest, SECRET))).toBe("missing_signature");
-    expect(await reasonOf(verifyAlertWebhook(TEST_BODY, { ...rest, "X-Signature-V2": "" }, SECRET))).toBe(
-      "missing_signature",
-    );
+    expect(
+      await reasonOf(verifyAlertWebhook(TEST_BODY, { ...rest, "X-Signature-V2": "" }, SECRET)),
+    ).toBe("missing_signature");
     expect(
       await reasonOf(
-        verifyAlertWebhook(TEST_BODY, { ...rest, "X-Signature": v2!, "X-Signature-V2-Previous": v2! }, SECRET),
+        verifyAlertWebhook(
+          TEST_BODY,
+          { ...rest, "X-Signature": v2!, "X-Signature-V2-Previous": v2! },
+          SECRET,
+        ),
       ),
     ).toBe("missing_signature");
   });
@@ -173,9 +186,9 @@ describe("signature", () => {
 describe("timestamp", () => {
   it("accepts the tolerance edge in both directions and refuses one second beyond", async () => {
     for (const ts of [NOW - 300, NOW + 300]) {
-      expect((await verifyAlertWebhook(TEST_BODY, signed(TEST_BODY, ts), SECRET)).webhook_type).toBe(
-        "alert.test",
-      );
+      expect(
+        (await verifyAlertWebhook(TEST_BODY, signed(TEST_BODY, ts), SECRET)).webhook_type,
+      ).toBe("alert.test");
     }
     for (const ts of [NOW - 301, NOW + 301]) {
       expect(await reasonOf(verifyAlertWebhook(TEST_BODY, signed(TEST_BODY, ts), SECRET))).toBe(
@@ -218,8 +231,17 @@ describe("timestamp", () => {
 
 describe("payload", () => {
   it("refuses a signed body that is not a JSON object with a webhook_type", async () => {
-    for (const body of ["not json", "[]", "null", '"alert.test"', '{"alert_id":"alt_0000000000000001"}', '{"webhook_type":7}']) {
-      expect(await reasonOf(verifyAlertWebhook(body, signed(body), SECRET))).toBe("invalid_payload");
+    for (const body of [
+      "not json",
+      "[]",
+      "null",
+      '"alert.test"',
+      '{"alert_id":"alt_0000000000000001"}',
+      '{"webhook_type":7}',
+    ]) {
+      expect(await reasonOf(verifyAlertWebhook(body, signed(body), SECRET))).toBe(
+        "invalid_payload",
+      );
     }
     const invalidUtf8 = new Uint8Array([0x7b, 0xff, 0x7d]);
     expect(await reasonOf(verifyAlertWebhook(invalidUtf8, signed(invalidUtf8), SECRET))).toBe(
@@ -273,7 +295,9 @@ describe("entry points and configuration", () => {
     expect(webhooks.verifyAlert).toBe(verifyAlertWebhook);
     const headers = signed(TEST_BODY);
     const resource = new WebhookHelpers(new APIClient({ apiKey: "test" }));
-    expect((await resource.verifyAlert(TEST_BODY, headers, SECRET)).webhook_type).toBe("alert.test");
+    expect((await resource.verifyAlert(TEST_BODY, headers, SECRET)).webhook_type).toBe(
+      "alert.test",
+    );
     const didit = new Didit({ apiKey: "test" });
     expect((await didit.webhooks.verifyAlert(TEST_BODY, headers, SECRET)).webhook_type).toBe(
       "alert.test",
@@ -335,7 +359,8 @@ function describeAlert(alert: AlertEvent): string {
 
 it("narrows each published example to its type", async () => {
   const seen: string[] = [];
-  for (const { body } of EXAMPLES) seen.push(describeAlert(await verifyAlertWebhook(body, signed(body), SECRET)));
+  for (const { body } of EXAMPLES)
+    seen.push(describeAlert(await verifyAlertWebhook(body, signed(body), SECRET)));
   expect(seen).toContain("recovered after 15");
   expect(seen).toContain("degraded service_aml_screening");
   expect(seen.some((s) => s.startsWith("unknown"))).toBe(false);
