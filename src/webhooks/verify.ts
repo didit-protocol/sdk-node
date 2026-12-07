@@ -85,7 +85,7 @@ function pyStrip(s: string): string {
 
 const encoder = new TextEncoder();
 
-function normaliseHeaders(headers: WebhookHeaders): Map<string, string> {
+export function normaliseHeaders(headers: WebhookHeaders): Map<string, string> {
   const out = new Map<string, string>();
   const add = (name: unknown, value: unknown): void => {
     if (typeof name !== "string") return;
@@ -116,7 +116,7 @@ function normaliseHeaders(headers: WebhookHeaders): Map<string, string> {
   return out;
 }
 
-function normaliseSecrets(secret: unknown): string[] {
+export function normaliseSecrets(secret: unknown): string[] {
   if (secret === undefined || secret === null) {
     throw new ConfigurationError(
       `No webhook secret (${String(secret)}); copy it from the webhook destination in the console, for example into DIDIT_WEBHOOK_SECRET.`,
@@ -148,7 +148,7 @@ function normaliseSecrets(secret: unknown): string[] {
   return secrets;
 }
 
-function checkTolerance(tolerance: unknown): number {
+export function checkTolerance(tolerance: unknown): number {
   if (tolerance === undefined) return DEFAULT_WEBHOOK_TOLERANCE;
   // `!(x >= 0)` also refuses NaN, which would otherwise switch the replay check off.
   if (typeof tolerance !== "number" || !(tolerance >= 0)) {
@@ -256,7 +256,7 @@ function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
 }
 
 /** HMAC keys for the secrets, imported once and only when a well-formed signature needs them. */
-class Keys {
+export class Keys {
   private keys: Promise<CryptoKey[]> | undefined;
 
   constructor(private readonly secrets: readonly string[]) {}
@@ -285,7 +285,7 @@ class Keys {
  * keys. Only 64-character lowercase hex values are compared, and
  * `crypto.subtle.verify` compares in constant time.
  */
-async function matches(
+export async function matches(
   message: Uint8Array<ArrayBuffer>,
   keys: Keys,
   candidates: readonly string[],
@@ -332,7 +332,11 @@ function simpleMessage(body: JsonObject): Uint8Array<ArrayBuffer> | undefined {
   return hasLoneSurrogate(message) ? undefined : encoder.encode(message);
 }
 
-function bodyBytes(rawBody: unknown): { bytes: Uint8Array<ArrayBuffer>; text: string } {
+/**
+ * The exact bytes of a raw body, copied so the caller cannot change them while
+ * they are verified. `usage` is the TypeError message for anything else.
+ */
+export function rawBodyBytes(rawBody: unknown, usage: string): Uint8Array<ArrayBuffer> {
   if (typeof rawBody === "string") {
     // Python's str.encode("utf-8") refuses a lone surrogate.
     if (hasLoneSurrogate(rawBody)) {
@@ -341,21 +345,23 @@ function bodyBytes(rawBody: unknown): { bytes: Uint8Array<ArrayBuffer>; text: st
         "The webhook body is not valid UTF-8 text.",
       );
     }
-    return { bytes: encoder.encode(rawBody), text: rawBody };
+    return encoder.encode(rawBody);
   }
-  let bytes: Uint8Array<ArrayBuffer>;
-  if (rawBody instanceof ArrayBuffer) {
-    bytes = new Uint8Array(rawBody.slice(0));
-  } else if (ArrayBuffer.isView(rawBody)) {
-    // A copy, so the caller cannot change the bytes while they are verified.
-    bytes = new Uint8Array(rawBody.byteLength);
+  if (rawBody instanceof ArrayBuffer) return new Uint8Array(rawBody.slice(0));
+  if (ArrayBuffer.isView(rawBody)) {
+    const bytes = new Uint8Array(rawBody.byteLength);
     bytes.set(new Uint8Array(rawBody.buffer, rawBody.byteOffset, rawBody.byteLength));
-  } else {
-    throw new TypeError(
-      "verifyWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer; for a body your framework already parsed, use verifyWebhookParsed.",
-    );
+    return bytes;
   }
-  return { bytes, text: decodeUtf8(bytes) };
+  throw new TypeError(usage);
+}
+
+function bodyBytes(rawBody: unknown): { bytes: Uint8Array<ArrayBuffer>; text: string } {
+  const bytes = rawBodyBytes(
+    rawBody,
+    "verifyWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer; for a body your framework already parsed, use verifyWebhookParsed.",
+  );
+  return { bytes, text: typeof rawBody === "string" ? rawBody : decodeUtf8(bytes) };
 }
 
 /**
