@@ -18,7 +18,6 @@ import {
   type ServiceDegradedAlert,
   type ServiceRecoveredAlert,
   type TestAlert,
-  type UnknownAlert,
   type VerificationInReviewAlert,
 } from "../../src/webhooks/index.js";
 import { WebhookHelpers } from "../../src/webhooks/resource.js";
@@ -352,7 +351,9 @@ function describeAlert(alert: AlertEvent): string {
     case "alert.webhook.delivery_failing":
       return alert.data.event;
     default:
-      expectTypeOf(alert).toEqualTypeOf<UnknownAlert>();
+      // TypeScript cannot remove the known alerts here (UnknownAlert's type is
+      // any string), but webhook_type is still a string to log.
+      expectTypeOf(alert.webhook_type).toEqualTypeOf<string>();
       return `unknown ${alert.webhook_type}`;
   }
 }
