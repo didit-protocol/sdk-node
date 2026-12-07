@@ -112,6 +112,17 @@ describe("signature", () => {
     );
   });
 
+  it("signs the UTF-8 bytes of a body with non-ASCII text, which Didit sends unescaped", async () => {
+    const body = TEST_BODY.replace("}", ',"organization":{"id":"x","name":"Café Zürich 🚀"}}');
+    const alert = await verifyAlertWebhook(body, signed(body), SECRET);
+    expect(alert.organization.name).toBe("Café Zürich 🚀");
+    // The same text with ASCII escapes is different bytes.
+    const escaped = body.replace("é", "\\u00e9");
+    expect(await reasonOf(verifyAlertWebhook(escaped, signed(body), SECRET))).toBe(
+      "invalid_signature",
+    );
+  });
+
   it("refuses a body with one changed byte", async () => {
     const headers = signed(TEST_BODY);
     expect(await reasonOf(verifyAlertWebhook(TEST_BODY.replace("12", "13"), headers, SECRET))).toBe(

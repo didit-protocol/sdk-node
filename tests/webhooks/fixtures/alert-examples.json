@@ -1,5 +1,5 @@
 {
-  "source": "x-webhooks examples of openapi-25.json in mintlify-docs PR #942 (head fb273b23cc7d664ec5c8cb85ef1a0d56b52de389); each body is serialised as Didit sends it (compact JSON, sorted keys, ASCII escapes).",
+  "source": "x-webhooks examples of openapi-25.json in mintlify-docs PR #942 (head fb273b23cc7d664ec5c8cb85ef1a0d56b52de389); each body is serialised as Didit's alert sender does: json.dumps(sort_keys=True, separators=(',', ':'), ensure_ascii=False).",
   "alerts": [
     {
       "webhook_type": "alert.verification.in_review",
