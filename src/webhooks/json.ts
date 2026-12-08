@@ -31,7 +31,7 @@ import { WebhookVerificationError } from "../core/errors.js";
 export const MAX_DEPTH = 1000;
 
 /** Python refuses to convert integers with more digits than this (3.11+ default). */
-export const MAX_INT_DIGITS = 4300;
+const MAX_INT_DIGITS = 4300;
 
 /** A JSON number, kept as the exact text it had in the body. */
 export class LosslessNumber {
@@ -40,9 +40,9 @@ export class LosslessNumber {
   /** True when the text has no fraction and no exponent (a Python int). */
   readonly isInteger: boolean;
 
-  constructor(raw: string) {
+  constructor(raw: string, isInteger?: boolean) {
     this.raw = raw;
-    this.isInteger = !/[.eE]/.test(raw);
+    this.isInteger = isInteger ?? !/[.eE]/.test(raw);
   }
 }
 
@@ -61,6 +61,8 @@ function invalid(detail: string): WebhookVerificationError {
   );
 }
 
+const UTF8_DECODER = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
 /**
  * Decode a body as strict UTF-8. Invalid bytes are an `invalid_payload` error,
  * and a leading byte order mark is kept (and then refused by the parser), as
@@ -68,7 +70,7 @@ function invalid(detail: string): WebhookVerificationError {
  */
 export function decodeUtf8(bytes: Uint8Array): string {
   try {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    return UTF8_DECODER.decode(bytes);
   } catch {
     throw new WebhookVerificationError("invalid_payload", "The webhook body is not valid UTF-8.");
   }
@@ -245,9 +247,10 @@ class Parser {
 
   private parseString(): string {
     const { text } = this;
-    let pos = this.pos + 1; // after the opening quote
+    const start = this.pos + 1; // after the opening quote
+    let pos = start;
     let out = "";
-    let runStart = pos;
+    let runStart = start;
     for (;;) {
       if (pos >= text.length) {
         this.pos = pos;
@@ -255,9 +258,8 @@ class Parser {
       }
       const c = text.charCodeAt(pos);
       if (c === Char.Quote) {
-        out += text.slice(runStart, pos);
         this.pos = pos + 1;
-        return out;
+        return runStart === start ? text.slice(start, pos) : out + text.slice(runStart, pos);
       }
       if (c < Char.Space) {
         this.pos = pos;
@@ -343,7 +345,7 @@ class Parser {
     ) {
       throw invalid(`integer with more than ${MAX_INT_DIGITS} digits`);
     }
-    return new LosslessNumber(raw);
+    return new LosslessNumber(raw, !isFloat);
   }
 }
 
