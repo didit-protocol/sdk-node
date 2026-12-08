@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { constantTimeEqual } from "../../src/authentication/encoding.js";
 import { ConfigurationError, WebhookVerificationError } from "../../src/core/errors.js";
 import { canonicalJson, compareCodePoints } from "../../src/webhooks/canonical.js";
+import { decodeUtf8, isJsonObject, parseJson } from "../../src/webhooks/json.js";
 import { verifyWebhook, verifyWebhookParsed } from "../../src/webhooks/verify.js";
 import { NOW, reasonOf, SECRET, sign } from "./helpers.js";
 
@@ -129,6 +130,13 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
   });
 
   it("INV-W2: 100% rejection of any single-bit payload tamper", async () => {
+    const REJECT_REASONS = [
+      "invalid_payload",
+      "missing_timestamp",
+      "timestamp_mismatch",
+      "timestamp_out_of_tolerance",
+      "invalid_signature",
+    ];
     await fc.assert(
       fc.asyncProperty(
         webhookPayloadArb,
@@ -142,23 +150,104 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
           const tampered = new Uint8Array(bytes);
           tampered[idx] = (tampered[idx] ?? 0) ^ (1 << bit);
 
-          const headers = {
+          const rawSig = sign(secret, bytes);
+          const v2Sig = sign(secret, canonical);
+
+          // X-Signature signs the exact wire bytes: EVERY single-bit flip must reject.
+          const rawReason = await reasonOf(
+            verifyWebhook(tampered, { "X-Timestamp": String(NOW), "X-Signature": rawSig }, secret),
+          );
+          expect(REJECT_REASONS).toContain(rawReason);
+
+          // X-Signature-V2 signs canonical JSON: must reject every flip unless the flipped
+          // bytes happen to be an alternate JSON spelling of the exact same canonical payload
+          // (e.g. `5e-324` -> `5E-324` / `4e-324`, or `\u001a` -> `\u001A`), in which case
+          // X-Signature must still have failed and only X-Signature-V2 may authenticate it.
+          let sameCanonical = false;
+          try {
+            const parsed = parseJson(decodeUtf8(tampered));
+            sameCanonical = isJsonObject(parsed) && canonicalJson(parsed) === canonical;
+          } catch {
+            // Invalid UTF-8 or JSON cannot share canonical form.
+          }
+
+          const bothHeaders = {
             "X-Timestamp": String(NOW),
-            "X-Signature": sign(secret, bytes),
-            "X-Signature-V2": sign(secret, canonical),
+            "X-Signature": rawSig,
+            "X-Signature-V2": v2Sig,
           };
-          const reason = await reasonOf(verifyWebhook(tampered, headers, secret));
-          expect([
-            "invalid_payload",
-            "missing_timestamp",
-            "timestamp_mismatch",
-            "timestamp_out_of_tolerance",
-            "invalid_signature",
-          ]).toContain(reason);
+          if (sameCanonical) {
+            const event = await verifyWebhook(tampered, bothHeaders, secret);
+            expect(event.verifiedBy).toBe("signature_v2");
+            expect(event.bodyAuthenticated).toBe(true);
+          } else {
+            const v2Reason = await reasonOf(verifyWebhook(tampered, bothHeaders, secret));
+            expect(REJECT_REASONS).toContain(v2Reason);
+          }
         },
       ),
       { numRuns: 80 },
     );
+  });
+
+  it("INV-W2b: canonical-preserving bit flips (e.g. 5e-324 -> 5E-324, \\u001a -> \\u001A) fail X-Signature and pass only X-Signature-V2", async () => {
+    const cases: [Record<string, unknown>, string, string][] = [
+      [
+        { n: 5e-324, timestamp: NOW, webhook_type: "status.updated" },
+        "5e-324",
+        "5E-324", // single-bit flip (bit 5: 'e' -> 'E')
+      ],
+      [
+        { n: 5e-324, timestamp: NOW, webhook_type: "status.updated" },
+        "5e-324",
+        "4e-324", // single-bit flip (bit 0: '5' -> '4', same IEEE-754 subnormal)
+      ],
+      [
+        { s: "\u001a", timestamp: NOW, webhook_type: "status.updated" },
+        "\\u001a",
+        "\\u001A", // single-bit flip (bit 5: 'a' -> 'A')
+      ],
+    ];
+    for (const [data, from, to] of cases) {
+      const canonical = canonicalJson(data);
+      expect(canonical).toContain(from);
+      const flipped = canonical.replace(from, to);
+      expect(flipped).not.toBe(canonical);
+
+      const rawSig = sign(SECRET, canonical);
+      const v2Sig = sign(SECRET, canonical);
+
+      expect(
+        await reasonOf(
+          verifyWebhook(flipped, { "X-Timestamp": String(NOW), "X-Signature": rawSig }, SECRET),
+        ),
+      ).toBe("invalid_signature");
+
+      const event = await verifyWebhook(
+        flipped,
+        { "X-Timestamp": String(NOW), "X-Signature": rawSig, "X-Signature-V2": v2Sig },
+        SECRET,
+      );
+      expect(event.verifiedBy).toBe("signature_v2");
+      expect(event.bodyAuthenticated).toBe(true);
+    }
+
+    // Whereas a bit flip that changes the canonical value (5e-324 -> 5e-325 -> 0) rejects both.
+    const canonical = canonicalJson({ n: 5e-324, timestamp: NOW, webhook_type: "status.updated" });
+    const semanticFlip = canonical.replace("5e-324", "5e-325");
+    expect(
+      await reasonOf(
+        verifyWebhook(
+          semanticFlip,
+          {
+            "X-Timestamp": String(NOW),
+            "X-Signature": sign(SECRET, canonical),
+            "X-Signature-V2": sign(SECRET, canonical),
+          },
+          SECRET,
+        ),
+      ),
+    ).toBe("invalid_signature");
   });
 
   it("INV-W3: 100% rejection of any single-bit signature tamper & non-canonical hex", async () => {
@@ -317,13 +406,19 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
       { numRuns: 40 },
     );
 
+    const pySpaces = new Set([
+      0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x85, 0xa0, 0x1680, 0x2000,
+      0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x2028,
+      0x2029, 0x202f, 0x205f, 0x3000,
+    ]);
     await fc.assert(
       fc.asyncProperty(
         fc.string({ maxLength: 30 }).filter((s) => {
-          const stripped = s
-            .trim()
-            .replace(/^[\u0085]+|[\u0085]+$/g, "")
-            .replace(/^\s+|\s+$/g, "");
+          let start = 0;
+          let end = s.length;
+          while (start < end && pySpaces.has(s.charCodeAt(start))) start++;
+          while (end > start && pySpaces.has(s.charCodeAt(end - 1))) end--;
+          const stripped = s.slice(start, end);
           return !/^[0-9]{1,20}$/.test(stripped) || BigInt(stripped) !== BigInt(NOW);
         }),
         async (badHeader) => {
