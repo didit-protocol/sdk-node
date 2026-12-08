@@ -55,7 +55,7 @@ function escapeChar(c: number): string {
  * else `\u00xx` in lowercase); everything else, including `/`, U+007F, U+2028
  * and U+2029, stays literal.
  */
-export function quoteString(s: string): string {
+function quoteString(s: string): string {
   let out = "";
   let runStart = 0;
   for (let i = 0; i < s.length; i++) {
@@ -103,7 +103,7 @@ export function pyFloatRepr(value: number): string {
 }
 
 /** The exact integer value of an integral double, as Python's `int(f)` prints it (`-0.0` is `0`). */
-export function integralFloatString(value: number): string {
+function integralFloatString(value: number): string {
   return BigInt(value).toString();
 }
 

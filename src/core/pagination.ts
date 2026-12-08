@@ -112,5 +112,3 @@ export class PagePromise<R, Item> extends APIPromise<Page<R, Item>> implements A
     yield* page;
   }
 }
-
-export type { RawResponse };

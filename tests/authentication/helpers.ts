@@ -69,7 +69,7 @@ export function advance(seconds: number): void {
   vi.setSystemTime(Date.now() + seconds * 1000);
 }
 
-export function nowSeconds(): number {
+function nowSeconds(): number {
   return Math.floor(Date.now() / 1000);
 }
 

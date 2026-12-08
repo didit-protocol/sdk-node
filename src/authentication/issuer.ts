@@ -27,7 +27,7 @@ export interface PublishableKey {
 }
 
 /** Hosts that may use plain http: what Didit allows for local sandbox development. */
-export function isLoopbackHost(hostname: string): boolean {
+function isLoopbackHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
   return LOOPBACK_HOSTS.has(host) || host.endsWith(".localhost");
 }

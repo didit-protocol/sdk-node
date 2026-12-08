@@ -31,7 +31,7 @@ import { WebhookVerificationError } from "../core/errors.js";
 export const MAX_DEPTH = 1000;
 
 /** Python refuses to convert integers with more digits than this (3.11+ default). */
-export const MAX_INT_DIGITS = 4300;
+const MAX_INT_DIGITS = 4300;
 
 /** A JSON number, kept as the exact text it had in the body. */
 export class LosslessNumber {
