@@ -36,6 +36,7 @@ import type {
   UnknownEvent,
   UserDataUpdatedEvent,
   UserStatusUpdatedEvent,
+  WalletAlertTriggeredEvent,
   WebhookEvent,
   WebhookHeaders,
   WorkflowComplianceChangedEvent,
@@ -81,6 +82,16 @@ function describeEvent(event: WebhookEvent): string {
     case "travel_rule.status.updated":
       expectTypeOf(event).toEqualTypeOf<TravelRuleStatusUpdatedEvent>();
       return `travel rule ${event.travel_rule_status ?? ""}`;
+    case "wallet.alert.triggered":
+      expectTypeOf(event).toEqualTypeOf<WalletAlertTriggeredEvent>();
+      expectTypeOf(event.alert_event).toEqualTypeOf<
+        "opened" | "reopened" | "worsened" | (string & {})
+      >();
+      expectTypeOf(event.risk_score).toEqualTypeOf<number>();
+      expectTypeOf(event.triggered_at).toEqualTypeOf<string | null>();
+      expectTypeOf(event.dominant_risk_category).toEqualTypeOf<string | null>();
+      expectTypeOf(event.transaction_id).toEqualTypeOf<string | null>();
+      return `wallet alert ${event.alert_event}`;
     case "workflow.compliance_changed":
       expectTypeOf(event).toEqualTypeOf<WorkflowComplianceChangedEvent>();
       return "workflow";
@@ -243,6 +254,7 @@ describe("WebhookEvent", () => {
       | "transaction.created"
       | "transaction.status.updated"
       | "travel_rule.status.updated"
+      | "wallet.alert.triggered"
       | "workflow.compliance_changed"
       | "kyb.registry_search.resolved"
       | "bank.link.completed"

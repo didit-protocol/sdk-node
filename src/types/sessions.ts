@@ -36,11 +36,11 @@ export interface SessionsBatchDeleteParams {
   session_numbers?: string[];
   /** When `true`, every remaining KYC session in the calling application is deleted and `session_numbers` is ignored, unless you narrow the selection with `filter_*` keys. More than 20 matching sessions run as a deletion job (`202`) that covers only the sessions created before the request. Defaults to `false`. Irreversible; there is no confirmation step. */
   delete_all?: boolean;
-  /** Override the application's `face_retention_policy` for this deletion. `true` keeps one image-free face biometric template anchored to the session's User after the session is deleted; `false` deletes the face embedding with the session; omit or `null` to follow the application policy. Ignored for KYB sessions and for sessions without a face embedding. */
+  /** Override the application's `face_retention_policy` for this deletion. `true` keeps one image-free face biometric template anchored to the session's User after the session is deleted; `false` deletes the face embedding with the session; omit or `null` to follow the application policy. Ignored for KYB sessions. Retention is requested when this is `true`, or when it is omitted or `null` and the application policy is `retain_until_user_deleted`. A KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed never keeps a template: it reports `deleted` if it had a face record and `none` if it had none, even without a linked User. Otherwise, when retention is requested for a KYC session with no linked User the outcome is `ineligible_no_vendor_user`, even if no face was indexed; when retention is not requested a KYC session reports `deleted` if it had a face record and `none` if it had none. With a linked User and no indexed face the outcome is `none` and nothing is retained. */
   retain_face_embeddings?: boolean | null;
-  /** Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets `face_retention_days`. The template's `expires_at` is the earliest of this duration, the application's general data-retention window, and `face_retention_deadline`. */
+  /** Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets `face_retention_days`. The template's `expires_at` is the earliest of this duration, the application's general data-retention window, `face_retention_deadline`, and the session's `biometric_retention.deletes_at` when US state biometric rules cover the session. */
   face_retention_days?: number;
-  /** Optional hard expiry for a retained template. Must be in the future. */
+  /** Optional hard expiry for a retained template. Must be in the future. The template expires at the earliest of `face_retention_days`, the application's data-retention window, this deadline, and the session's `biometric_retention.deletes_at` when US state biometric rules cover the session. */
   face_retention_deadline?: string | Date;
   /** The class of instruction you are giving. `operational_session_delete` deletes the session and retains a template only when the policy or `retain_face_embeddings` says so. `privacy_erasure` purges every retained biometric template anchored to the session's User before deleting the session, cannot be overridden by the application policy, and cannot be combined with `retain_face_embeddings: true` (`400`). */
   deletion_instruction?: "operational_session_delete" | "privacy_erasure" | (string & {});
@@ -93,7 +93,7 @@ export interface SessionsBatchDeleteResponseResults {
   session_id?: string;
   /** The deleted session's number. */
   session_number?: number | null;
-  /** What happened to the session's face biometric data. `deleted`: the face embedding was deleted with the session (default). `retained_with_user`: the session is deleted and one image-free biometric template stays anchored to the User; see `biometric_template_uuid`. `none`: the session had no face embedding (for example a document-only KYC session without a liveness selfie; KYB sessions are never selected by this endpoint). `ineligible_no_vendor_user`: retention was requested but the session has no linked User, so the embedding was deleted with the session. `failed_retryable` (batch endpoint only): the group this session was deleted with could not be deleted (a storage service, a biometric store, or a monitoring provider was unavailable); this session is still in place, repeat the request for it. */
+  /** What happened to the session's face biometric data. `deleted`: the face embedding was deleted with the session (default). `retained_with_user`: the session is deleted and one image-free biometric template stays anchored to the User; see `biometric_template_uuid`. `none`: there was no face embedding to delete or retain. When retention is requested for a session with a linked User, this covers faces that were never indexed, such as in sandbox or with Face Search off on the live Liveness step. `ineligible_no_vendor_user`: retention was requested (`retain_face_embeddings: true`, or omitted with a retaining application policy) for a KYC session with no linked User. This outcome takes precedence even if the session had no indexed face, except for a KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed, which keeps no template and reports `deleted` or `none`. Any face embedding is deleted with the session. `failed_retryable` (batch endpoint only): the group this session was deleted with could not be deleted (a storage service, a biometric store, or a monitoring provider was unavailable); this session is still in place, repeat the request for it. */
   face_retention_outcome?:
     | "retained_with_user"
     | "deleted"
@@ -527,11 +527,11 @@ export interface SessionsDeleteKybPartyDraftParams {
 }
 
 export interface SessionsDeleteParams {
-  /** Override the application's `face_retention_policy` for this deletion. `true` keeps one image-free face biometric template anchored to the session's User after the session is deleted; `false` deletes the face embedding with the session; omit or `null` to follow the application policy. Ignored for KYB sessions and for sessions without a face embedding. */
+  /** Override the application's `face_retention_policy` for this deletion. `true` keeps one image-free face biometric template anchored to the session's User after the session is deleted; `false` deletes the face embedding with the session; omit or `null` to follow the application policy. Ignored for KYB sessions. Retention is requested when this is `true`, or when it is omitted or `null` and the application policy is `retain_until_user_deleted`. A KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed never keeps a template: it reports `deleted` if it had a face record and `none` if it had none, even without a linked User. Otherwise, when retention is requested for a KYC session with no linked User the outcome is `ineligible_no_vendor_user`, even if no face was indexed; when retention is not requested a KYC session reports `deleted` if it had a face record and `none` if it had none. With a linked User and no indexed face the outcome is `none` and nothing is retained. */
   retain_face_embeddings?: boolean | null;
-  /** Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets `face_retention_days`. The template's `expires_at` is the earliest of this duration, the application's general data-retention window, and `face_retention_deadline`. */
+  /** Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets `face_retention_days`. The template's `expires_at` is the earliest of this duration, the application's general data-retention window, `face_retention_deadline`, and the session's `biometric_retention.deletes_at` when US state biometric rules cover the session. */
   face_retention_days?: number;
-  /** Optional hard expiry for a retained template. Must be in the future. */
+  /** Optional hard expiry for a retained template. Must be in the future. The template expires at the earliest of `face_retention_days`, the application's data-retention window, this deadline, and the session's `biometric_retention.deletes_at` when US state biometric rules cover the session. */
   face_retention_deadline?: string | Date;
   /** The class of instruction you are giving. `operational_session_delete` deletes the session and retains a template only when the policy or `retain_face_embeddings` says so. `privacy_erasure` purges every retained biometric template anchored to the session's User before deleting the session, cannot be overridden by the application policy, and cannot be combined with `retain_face_embeddings: true` (`400`). */
   deletion_instruction?: "operational_session_delete" | "privacy_erasure" | (string & {});
@@ -544,7 +544,7 @@ export interface SessionsDeleteResponse {
   session_id?: string;
   /** The deleted session's number. */
   session_number?: number | null;
-  /** What happened to the session's face biometric data. `deleted`: the face embedding was deleted with the session (default). `retained_with_user`: the session is deleted and one image-free biometric template stays anchored to the User; see `biometric_template_uuid`. `none`: the session had no face embedding (for example a KYB session, or a KYC session without a liveness selfie). `ineligible_no_vendor_user`: retention was requested but the session has no linked User, so the embedding was deleted with the session. A biometric-store failure is never reported through this field on this endpoint: it returns `503` and the session is not deleted. */
+  /** What happened to the session's face biometric data. `deleted`: the face embedding was deleted with the session (default). `retained_with_user`: the session is deleted and one image-free biometric template stays anchored to the User; see `biometric_template_uuid`. `none`: there was no face embedding to delete or retain. When retention is requested for a KYC session with a linked User, this covers faces that were never indexed, such as in sandbox or with Face Search off on the live Liveness step. `ineligible_no_vendor_user`: retention was requested (`retain_face_embeddings: true`, or omitted with a retaining application policy) for a KYC session with no linked User. This outcome takes precedence even if the session had no indexed face, except for a KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed, which keeps no template and reports `deleted` or `none`. Any face embedding is deleted with the session. A biometric-store failure is never reported through this field on this endpoint: it returns `503` and the session is not deleted. */
   face_retention_outcome?:
     "retained_with_user" | "deleted" | "none" | "ineligible_no_vendor_user" | (string & {});
   /** Id of the retained biometric template when `face_retention_outcome` is `retained_with_user`; `null` otherwise. Manage it through `/v3/biometric-templates/{template_uuid}/`. */
@@ -986,7 +986,7 @@ export interface SessionsListParams {
   decided_from?: string | Date;
   /** ISO 8601 datetime. Returns the sessions whose status last changed before it. Combine with `decided_from` for a half-open window. */
   decided_to?: string | Date;
-  /** Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes of the ID document's issuing state (e.g. `ESP,USA`), which may differ from nationality. For KYB rows: the registry company's country code. */
+  /** Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes (e.g. `ESP,USA`) matched against the ID document's issuing state, the database-validation issuing state and, for a standalone AML screening, the screened nationality. It does not match the proof-of-address, expected-details or phone country that a row's `country` can show, and an issuing state may differ from nationality. For KYB rows: the registry company's country code. */
   country?: string;
   /** Comma-separated ID-document type codes verified in the session (KYC rows only): `P` (Passport), `ID` (Identity Card), `DL` (Driver's License), `RP` (Residence Permit), `SSC` (Social Security Card), `HIC` (Health Insurance Card), `WP` (Work Permit), `TC` (Tax Card), `VISA`, `PSC` (Public Service Card), `BC` (Birth Certificate), `OTHER`. Note the response field `document_type` contains the display name, not the code. */
   document_type?: string;
@@ -1908,7 +1908,7 @@ export interface SessionsUpdateKybPartyResponse {
 
 /** All fields optional - send only what you want to change. */
 export interface SessionsUpdatePoaDataParams {
-  /** Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`. */
+  /** Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`. Correcting only the issuing state keeps the holder's address country (`poa_parsed_address.country`) unchanged. */
   issuing_state?: string | null;
   /** POA document category. Values are uppercase - lowercase variants like `utility_bill` return `400`. */
   document_type?:
@@ -1951,7 +1951,7 @@ export interface SessionsUpdatePoaDataParamsPoaParsedAddress {
 }
 
 export interface SessionsUpdatePoaDataResponse {
-  /** Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`. */
+  /** Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`. Correcting only the issuing state keeps the holder's address country (`poa_parsed_address.country`) unchanged. */
   issuing_state?: string | null;
   /** POA document category. Values are uppercase - lowercase variants like `utility_bill` return `400`. */
   document_type?:
