@@ -9,7 +9,7 @@
 // - Retry/backoff bounds and method safety rules
 // - Webhook verification contract & 28 known event types
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -66,8 +66,8 @@ function walkFiles(dir: string, ext: string): string[] {
 describe("agent instruction deduplication & drift check", () => {
   it("keeps AGENTS.md concise (<= 1.5 KiB) with toolchain, commands and boundaries", () => {
     const path = join(ROOT, "AGENTS.md");
-    const size = statSync(path).size;
     const text = readFileSync(path, "utf8");
+    const size = Buffer.byteLength(text.replace(/\r\n/g, "\n"), "utf8");
     expect(size).toBeLessThanOrEqual(1536);
     expect(text).toContain("## Toolchain");
     expect(text).toContain("## Commands");
@@ -77,9 +77,9 @@ describe("agent instruction deduplication & drift check", () => {
 
   it("keeps CLAUDE.md as a short pointer to AGENTS.md so they never diverge", () => {
     const path = join(ROOT, "CLAUDE.md");
-    const size = statSync(path).size;
     const text = readFileSync(path, "utf8");
-    const nonEmptyLines = text.split("\n").filter((l) => l.trim().length > 0);
+    const size = Buffer.byteLength(text.replace(/\r\n/g, "\n"), "utf8");
+    const nonEmptyLines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
     expect(size).toBeLessThanOrEqual(160);
     expect(nonEmptyLines.length).toBeLessThanOrEqual(2);
     expect(text).toContain("AGENTS.md");
@@ -120,11 +120,11 @@ describe("package & runtime boundaries (DESIGN.md sections 5, 12, 14)", () => {
       const files = walkFiles(join(ROOT, dir), ".ts");
       expect(files.length, `${dir} must have generated files`).toBeGreaterThan(0);
       for (const file of files) {
-        const firstLine = readFileSync(file, "utf8").split("\n", 1)[0];
+        const firstLine = readFileSync(file, "utf8").split(/\r?\n/, 1)[0];
         expect(firstLine, file).toBe(GENERATED_TS_HEADER);
       }
     }
-    const apiFirstLine = readFileSync(join(ROOT, "api.md"), "utf8").split("\n", 1)[0];
+    const apiFirstLine = readFileSync(join(ROOT, "api.md"), "utf8").split(/\r?\n/, 1)[0];
     expect(apiFirstLine).toBe(GENERATED_MD_HEADER);
   });
 
