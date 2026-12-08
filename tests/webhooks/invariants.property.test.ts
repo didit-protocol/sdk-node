@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { constantTimeEqual } from "../../src/authentication/encoding.js";
 import { ConfigurationError, WebhookVerificationError } from "../../src/core/errors.js";
 import { canonicalJson, compareCodePoints } from "../../src/webhooks/canonical.js";
+import { decodeUtf8, isJsonObject, parseJson } from "../../src/webhooks/json.js";
 import { verifyWebhook, verifyWebhookParsed } from "../../src/webhooks/verify.js";
 import { NOW, reasonOf, SECRET, sign } from "./helpers.js";
 
