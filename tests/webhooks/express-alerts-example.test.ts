@@ -25,7 +25,9 @@ async function start(handled: AlertEvent[]): Promise<string> {
     handled.push(alert);
   });
   server = await new Promise<Server>((resolve) => {
-    const s = app.listen(0, "127.0.0.1", () => resolve(s));
+    const s = app.listen(0, "127.0.0.1", () => {
+      resolve(s);
+    });
   });
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}${PATH}`;
 }
