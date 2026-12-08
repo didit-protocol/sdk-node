@@ -8451,7 +8451,7 @@ export interface PhoneVerificationAttempt {
   network?: string | null;
   /** The route Didit picked. */
   route?: string | null;
-  /** The reason for a failed attempt, when available. Possible reasons include `undelivered`, `unreachable`, `unsupported_network`, `channel_closed`, `silent_mismatch` and `silent_retryable`. Other reasons can occur. */
+  /** The reason for a failed attempt, when available. Possible reasons include `undelivered`, `unreachable`, `unsupported_network`, `channel_closed`, `silent_mismatch`, `silent_retryable` and `blocked_by_list` (the number was on your block list: the send was refused, or the message that would have followed an undelivered one was not sent; nothing is charged for a message that was not sent). Other reasons can occur. */
   error?: string | null;
   /** match, mismatch or failed, for a silent attempt. */
   silent_result?: "match" | "mismatch" | "failed" | (string & {}) | null;
@@ -8651,7 +8651,7 @@ export interface PhoneVerificationNextResponse {
     | (string & {});
   /** A successful send remains pending. A blocked send ends the verification. */
   status: "pending" | "blocked" | (string & {});
-  /** Returned on a blocked send. May be null when no reason is available. */
+  /** Returned on a blocked send, for example `suspicious` or `blocked_by_list`. May be null when no reason is available. */
   reason?: string | null;
 }
 
@@ -8696,18 +8696,18 @@ export interface PhoneVerificationRetryResponse {
   expires_at?: Date;
   /** True when the channel accepts the retry and returns a send ID. Delivery confirmation can arrive later. Check the verification's attempt history for the delivery status and price. */
   charged?: boolean;
-  /** Returned on a blocked send. May be null when no reason is available. */
+  /** Returned on a blocked send, for example `suspicious` or `blocked_by_list`. May be null when no reason is available. */
   reason?: string | null;
 }
 
 export interface PhoneVerificationSendResponse {
   /** Session id of the verification. A `Retry` send returns the same `request_id` as the original send. This id appears in the Business Console, is returned again by a finalized `POST /v3/phone/check/`, and can be passed to `GET /v3/session/{sessionId}/decision/`. */
   request_id?: string;
-  /** `Success` - OTP sent to a new verification. `Retry` - OTP re-sent for the pending verification created by a previous send. `Blocked` - the anti-fraud layer refused to send; the verification is immediately finalized as `Declined` and nothing is billed. */
+  /** `Success` - OTP sent to a new verification. `Retry` - OTP re-sent for the pending verification created by a previous send. `Blocked` - the send was refused, by the anti-fraud layer or because the number is on your block list; the verification is immediately finalized as `Declined` and nothing is billed. */
   status?: "Success" | "Retry" | "Blocked" | (string & {});
   /** The channel the code went out on, `voice` when a call reads it, or `null` when the delivery channel is not confirmed, for example when the carrier delivers the message without saying which channel carried it. A `Blocked` send returns the channel you asked for. A send that reuses the pending code returns the channel that code went out on. */
   channel?: string | null;
-  /** Why a send was `Blocked` (e.g., `repeated_attempts`, `suspicious`, `spam`). `null` on `Success` and `Retry`. */
+  /** Why a send was `Blocked` (e.g., `repeated_attempts`, `suspicious`, `spam`, `blocked_by_list`). `null` on `Success` and `Retry`. */
   reason?: string | null;
   /** Echo of the `vendor_data` stored on the session (from the first send). */
   vendor_data?: string | null;
@@ -11587,7 +11587,7 @@ export interface SessionDecisionPhoneVerificationsLifecycle {
 /** Event-specific payload. Send events carry `status`, `reason`, `channel`, `actual_channel`, `attempt` (the send's 0-based index, matching the order of the send events) and `delivery_status` (`delivered`, `undeliverable`, or `unknown` once no report can still arrive; absent while one can); delivery events carry `channel`, `status`, `attempt` and, on `PHONE_DELIVERY_UNDELIVERABLE`, `reason` (`expired`, `rejected`, `unreachable`, `blocked` or `unknown` for a message; `unreachable_number`, `no_answer`, `busy` or `undeliverable` for a call - always a fixed word, never a provider status or error code); code-check events carry `code_tried`, `status`; final status events carry `reason` - or `null` when there is no reason to report (e.g. `PHONE_VERIFICATION_APPROVED`). */
 export interface SessionDecisionPhoneVerificationsLifecycleDetails {
   status?: string;
-  /** Send events: why the send was blocked (`invalid_phone_number`, `repeated_attempts`, `suspicious`, `spam`, `unknown`), `null` otherwise. Delivery events on `PHONE_DELIVERY_UNDELIVERABLE`: `expired`, `rejected`, `unreachable`, `blocked` or `unknown` for a message, and `unreachable_number`, `no_answer`, `busy` or `undeliverable` for a call - a fixed customer-safe word, never the provider's status or error code. */
+  /** Send events: why the send was blocked (`invalid_phone_number`, `repeated_attempts`, `suspicious`, `spam`, `blocked_by_list`, `unknown`), `null` otherwise. Delivery events on `PHONE_DELIVERY_UNDELIVERABLE`: `expired`, `rejected`, `unreachable`, `blocked` or `unknown` for a message, and `unreachable_number`, `no_answer`, `busy` or `undeliverable` for a call - a fixed customer-safe word, never the provider's status or error code. */
   reason?: string | null;
   channel?: string | null;
   actual_channel?: string | null;
