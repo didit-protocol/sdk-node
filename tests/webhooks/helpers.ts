@@ -33,7 +33,7 @@ export function sign(secret: string, message: string | Uint8Array): string {
 }
 
 /** Python's json.dumps default ensure_ascii=True applied to canonical text. */
-export function ensureAscii(text: string): string {
+function ensureAscii(text: string): string {
   let out = "";
   for (let i = 0; i < text.length; i++) {
     const c = text.charCodeAt(i);

@@ -17,9 +17,9 @@ import {
 } from "./encoding.js";
 
 /** The one algorithm Didit issuers sign with. */
-export const ALGORITHM = "ES256";
+const ALGORITHM = "ES256";
 /** Bounds the work done on an untrusted token. */
-export const MAX_TOKEN_LENGTH = 16384;
+const MAX_TOKEN_LENGTH = 16384;
 
 /** Which kind of token is being verified. */
 export type TokenKind = "access" | "id";

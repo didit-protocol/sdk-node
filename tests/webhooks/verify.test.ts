@@ -590,6 +590,22 @@ describe("verifyWebhookParsed", () => {
     );
   });
 
+  it("accounts for JSON string escaping in the parsed canonical size budget", async () => {
+    const controlValue = "\u0001".repeat(20_000);
+    const escapedKey = "\u0002".repeat(20_000);
+    const shortEscapes = '"\\\b\f\n\r\t'.repeat(5_000);
+    const data = payload({
+      data: controlValue,
+      shortEscapes,
+      [escapedKey]: "ok",
+    });
+    const { headers } = delivery(data);
+    const event = await verifyWebhookParsed(data, only(headers, "X-Signature-V2"), SECRET);
+    expect(event.verifiedBy).toBe("signature_v2");
+    expect(event.data).toBe(controlValue);
+    expect(event[escapedKey]).toBe("ok");
+  });
+
   it("needs X-Signature-V2", async () => {
     const data = payload();
     const { headers } = delivery(data);
@@ -648,7 +664,16 @@ describe("verifyWebhookParsed", () => {
       node.push(child);
       node = child;
     }
-    for (const extra of [{ x: deep }, { x: NaN }, { x: new Date(0) }, { x: undefined }]) {
+    const cyclic: Record<string, unknown> = {};
+    cyclic.a = cyclic;
+    cyclic.b = cyclic;
+    for (const extra of [
+      { x: deep },
+      { x: cyclic },
+      { x: NaN },
+      { x: new Date(0) },
+      { x: undefined },
+    ]) {
       expect(await reasonOf(verifyWebhookParsed({ ...data, ...extra }, headers, SECRET))).toBe(
         "invalid_payload",
       );

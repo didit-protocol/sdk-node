@@ -13,13 +13,13 @@ import { isRecord } from "./encoding.js";
 import { p256Jwk } from "./jwt.js";
 
 /** Seconds a response without `max-age` is kept. */
-export const DEFAULT_MAX_AGE = 300;
+const DEFAULT_MAX_AGE = 300;
 /** The shortest time anything is kept, so no response makes the SDK fetch on every token. */
-export const MIN_MAX_AGE = 60;
+const MIN_MAX_AGE = 60;
 /** The longest time anything is kept, so a rotated key is always picked up within a day. */
-export const MAX_MAX_AGE = 86_400;
+const MAX_MAX_AGE = 86_400;
 /** The least time between two key set fetches caused by unknown `kid`s. */
-export const REFETCH_INTERVAL = 60;
+const REFETCH_INTERVAL = 60;
 
 const INTEGER = /^[+-]?\d+$/;
 

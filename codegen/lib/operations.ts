@@ -26,7 +26,7 @@ const BINARY_TYPES = [
   "application/zip",
 ];
 
-export interface PathArg {
+interface PathArg {
   wire: string;
   name: string;
   description: string | undefined;
@@ -44,9 +44,9 @@ export interface Field {
   hasExample: boolean;
 }
 
-export type BodyMode = "none" | "json" | "multipart" | "auto";
+type BodyMode = "none" | "json" | "multipart" | "auto";
 
-export interface ResponseInfo {
+interface ResponseInfo {
   kind: "json" | "binary" | "none" | "page";
   type: TypeRef;
   item: TypeRef | undefined;

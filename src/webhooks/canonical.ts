@@ -18,8 +18,14 @@ export function compareCodePoints(a: string, b: string): number {
   const length = Math.min(a.length, b.length);
   let i = 0;
   while (i < length) {
-    // Equal code points take the same number of code units, so one index
-    // walks both strings.
+    const u1 = a.charCodeAt(i);
+    const u2 = b.charCodeAt(i);
+    // Fast path for non-surrogate BMP characters (identical in UTF-16 and Unicode code points).
+    if (u1 < 0xd800 && u2 < 0xd800) {
+      if (u1 !== u2) return u1 - u2;
+      i++;
+      continue;
+    }
     const ca = a.codePointAt(i) ?? 0;
     const cb = b.codePointAt(i) ?? 0;
     if (ca !== cb) return ca - cb;
@@ -55,7 +61,7 @@ function escapeChar(c: number): string {
  * else `\u00xx` in lowercase); everything else, including `/`, U+007F, U+2028
  * and U+2029, stays literal.
  */
-export function quoteString(s: string): string {
+function quoteString(s: string): string {
   let out = "";
   let runStart = 0;
   for (let i = 0; i < s.length; i++) {
@@ -103,7 +109,7 @@ export function pyFloatRepr(value: number): string {
 }
 
 /** The exact integer value of an integral double, as Python's `int(f)` prints it (`-0.0` is `0`). */
-export function integralFloatString(value: number): string {
+function integralFloatString(value: number): string {
   return BigInt(value).toString();
 }
 
@@ -140,56 +146,78 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 /** Thrown by {@link canonicalJsonWithin} when the text would pass its length limit. */
 class TooLong extends Error {}
 
-/** Writes canonical JSON and stops once the text passes `limit` UTF-16 code units. */
+/** Writes canonical JSON into a flat chunk buffer and stops once the text passes `limit` UTF-16 code units. */
 class Writer {
   private length = 0;
+  private readonly chunks: string[] = [];
 
   constructor(private readonly limit: number) {}
 
-  private count(text: string): string {
+  private pushCounted(text: string): void {
     // Separators add at most one code unit per value or key; the limits that
     // callers pass leave room for them.
     this.length += text.length + 1;
     if (this.length > this.limit) throw new TooLong();
-    return text;
+    this.chunks.push(text);
   }
 
-  write(value: unknown, depth: number): string {
+  write(value: unknown, depth: number): void {
     switch (typeof value) {
       case "string":
-        return this.count(quoteString(value));
+        this.pushCounted(quoteString(value));
+        return;
       case "boolean":
-        return value ? "true" : "false";
+        this.chunks.push(value ? "true" : "false");
+        return;
       case "number":
-        return this.count(writeFloat(value));
+        this.pushCounted(writeFloat(value));
+        return;
       case "bigint":
-        return this.count(value.toString());
+        this.pushCounted(value.toString());
+        return;
       case "object": {
-        if (value === null) return "null";
+        if (value === null) {
+          this.chunks.push("null");
+          return;
+        }
         if (value instanceof LosslessNumber) {
-          return this.count(
+          this.pushCounted(
             value.isInteger ? integerLiteralString(value.raw) : writeFloat(Number(value.raw)),
           );
+          return;
         }
         // Python's RecursionError, which also stops a self-referencing payload.
         if (depth >= MAX_DEPTH) throw notJson(`nesting deeper than ${MAX_DEPTH} levels`);
         if (Array.isArray(value)) {
-          const parts: string[] = [];
+          this.chunks.push("[");
           // A hole in a sparse array reads as undefined, which is refused.
-          for (const item of value as unknown[]) parts.push(this.write(item, depth + 1));
-          return `[${parts.join(",")}]`;
+          for (let i = 0; i < value.length; i++) {
+            if (i > 0) this.chunks.push(",");
+            this.write(value[i], depth + 1);
+          }
+          this.chunks.push("]");
+          return;
         }
         if (!isPlainObject(value)) throw notJson("an object that is not a plain object");
         const keys = Object.keys(value).sort(compareCodePoints);
-        const parts: string[] = [];
-        for (const key of keys) {
-          parts.push(`${this.count(quoteString(key))}:${this.write(value[key], depth + 1)}`);
+        this.chunks.push("{");
+        for (let i = 0; i < keys.length; i++) {
+          if (i > 0) this.chunks.push(",");
+          const key = keys[i] ?? "";
+          this.pushCounted(quoteString(key));
+          this.chunks.push(":");
+          this.write(value[key], depth + 1);
         }
-        return `{${parts.join(",")}}`;
+        this.chunks.push("}");
+        return;
       }
       default:
         throw notJson(`a value of type ${typeof value}`);
     }
+  }
+
+  finish(): string {
+    return this.chunks.join("");
   }
 }
 
@@ -212,7 +240,9 @@ class Writer {
  * levels (which includes a payload that contains itself).
  */
 export function canonicalJson(value: unknown): string {
-  return new Writer(Infinity).write(value, 0);
+  const writer = new Writer(Infinity);
+  writer.write(value, 0);
+  return writer.finish();
 }
 
 /**
@@ -224,18 +254,30 @@ export function canonicalJson(value: unknown): string {
  */
 export function canonicalJsonWithin(value: unknown, limit: number): string | undefined {
   try {
-    return new Writer(limit).write(value, 0);
+    const writer = new Writer(limit);
+    writer.write(value, 0);
+    return writer.finish();
   } catch (error) {
     if (error instanceof TooLong) return undefined;
     throw error;
   }
 }
 
-const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
-
 /** True when `s` contains a surrogate code unit that is not half of a pair. */
 export function hasLoneSurrogate(s: string): boolean {
-  return LONE_SURROGATE.test(s);
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0xd800 || c > 0xdfff) continue;
+    if (c <= 0xdbff) {
+      const next = i + 1 < s.length ? s.charCodeAt(i + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        i++;
+        continue;
+      }
+    }
+    return true;
+  }
+  return false;
 }
 
 const encoder = new TextEncoder();

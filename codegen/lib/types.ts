@@ -18,7 +18,7 @@ export interface TypeRef {
   deps: ReadonlySet<string>;
 }
 
-export interface FieldDecl {
+interface FieldDecl {
   wire: string;
   type: TypeRef;
   optional: boolean;
@@ -46,7 +46,7 @@ export interface Decl {
  */
 export type DatePlan = 1 | string | PlanNode;
 
-export interface PlanNode {
+interface PlanNode {
   s?: 1;
   p?: Record<string, DatePlan>;
   i?: DatePlan;
