@@ -376,13 +376,7 @@ function quotedStringLength(s: string): number {
     const c = s.charCodeAt(i);
     if (c >= 0x20 && c !== 0x22 && c !== 0x5c) continue;
     len +=
-      c === 0x22 ||
-      c === 0x5c ||
-      c === 0x08 ||
-      c === 0x09 ||
-      c === 0x0a ||
-      c === 0x0c ||
-      c === 0x0d
+      c === 0x22 || c === 0x5c || c === 0x08 || c === 0x09 || c === 0x0a || c === 0x0c || c === 0x0d
         ? 1
         : 5;
   }
