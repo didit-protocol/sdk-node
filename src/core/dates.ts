@@ -16,11 +16,16 @@ const DATE_TIME =
   /^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?([Zz]|[+-]\d{2}:?\d{2})?$/;
 
 function toDate(value: string): Date | string {
+  // Fast reject non-ISO strings before running regex (YYYY-MM-DDTHH:MM is at least 16 chars).
+  if (value.length < 16 || value.charCodeAt(4) !== 0x2d || value.charCodeAt(7) !== 0x2d) {
+    return value;
+  }
   const match = DATE_TIME.exec(value);
   if (!match) return value;
   // A date-time without a zone is read as UTC, the zone the API works in
   // (JavaScript would otherwise read it in the host's local time zone).
-  const date = new Date(value.replace(" ", "T") + (match[1] ? "" : "Z"));
+  const normalized = value.charCodeAt(10) === 0x20 ? `${value.slice(0, 10)}T${value.slice(11)}` : value;
+  const date = new Date(match[1] ? normalized : `${normalized}Z`);
   return Number.isNaN(date.getTime()) ? value : date;
 }
 
@@ -55,16 +60,19 @@ export function decodeDates(
   }
   if (typeof value === "object") {
     const record = value as Record<string, unknown>;
-    if (node.p) {
-      for (const [key, child] of Object.entries(node.p)) {
+    const props = node.p;
+    if (props) {
+      for (const key in props) {
         if (Object.prototype.hasOwnProperty.call(record, key)) {
-          record[key] = decodeDates(record[key], child, named, depth + 1);
+          record[key] = decodeDates(record[key], props[key], named, depth + 1);
         }
       }
     }
     if (node.a !== undefined) {
-      for (const key of Object.keys(record)) {
-        record[key] = decodeDates(record[key], node.a, named, depth + 1);
+      for (const key in record) {
+        if (Object.prototype.hasOwnProperty.call(record, key)) {
+          record[key] = decodeDates(record[key], node.a, named, depth + 1);
+        }
       }
     }
   }
