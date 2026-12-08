@@ -8451,7 +8451,7 @@ export interface PhoneVerificationAttempt {
   network?: string | null;
   /** The route Didit picked. */
   route?: string | null;
-  /** The reason for a failed attempt, when available. Possible reasons include `undelivered`, `unreachable`, `unsupported_network`, `channel_closed`, `silent_mismatch` and `silent_retryable`. Other reasons can occur. */
+  /** The reason for a failed attempt, when available. Possible reasons include `undelivered`, `unreachable`, `unsupported_network`, `channel_closed`, `silent_mismatch`, `silent_retryable` and `blocked_by_list` (the number was on your block list: the send was refused, or the message that would have followed an undelivered one was not sent; nothing is charged for a message that was not sent). Other reasons can occur. */
   error?: string | null;
   /** match, mismatch or failed, for a silent attempt. */
   silent_result?: "match" | "mismatch" | "failed" | (string & {}) | null;
@@ -8651,7 +8651,7 @@ export interface PhoneVerificationNextResponse {
     | (string & {});
   /** A successful send remains pending. A blocked send ends the verification. */
   status: "pending" | "blocked" | (string & {});
-  /** Returned on a blocked send. May be null when no reason is available. */
+  /** Returned on a blocked send, for example `suspicious` or `blocked_by_list`. May be null when no reason is available. */
   reason?: string | null;
 }
 
@@ -8696,18 +8696,18 @@ export interface PhoneVerificationRetryResponse {
   expires_at?: Date;
   /** True when the channel accepts the retry and returns a send ID. Delivery confirmation can arrive later. Check the verification's attempt history for the delivery status and price. */
   charged?: boolean;
-  /** Returned on a blocked send. May be null when no reason is available. */
+  /** Returned on a blocked send, for example `suspicious` or `blocked_by_list`. May be null when no reason is available. */
   reason?: string | null;
 }
 
 export interface PhoneVerificationSendResponse {
   /** Session id of the verification. A `Retry` send returns the same `request_id` as the original send. This id appears in the Business Console, is returned again by a finalized `POST /v3/phone/check/`, and can be passed to `GET /v3/session/{sessionId}/decision/`. */
   request_id?: string;
-  /** `Success` - OTP sent to a new verification. `Retry` - OTP re-sent for the pending verification created by a previous send. `Blocked` - the anti-fraud layer refused to send; the verification is immediately finalized as `Declined` and nothing is billed. */
+  /** `Success` - OTP sent to a new verification. `Retry` - OTP re-sent for the pending verification created by a previous send. `Blocked` - the send was refused, by the anti-fraud layer or because the number is on your block list; the verification is immediately finalized as `Declined` and nothing is billed. */
   status?: "Success" | "Retry" | "Blocked" | (string & {});
   /** The channel the code went out on, `voice` when a call reads it, or `null` when the delivery channel is not confirmed, for example when the carrier delivers the message without saying which channel carried it. A `Blocked` send returns the channel you asked for. A send that reuses the pending code returns the channel that code went out on. */
   channel?: string | null;
-  /** Why a send was `Blocked` (e.g., `repeated_attempts`, `suspicious`, `spam`). `null` on `Success` and `Retry`. */
+  /** Why a send was `Blocked` (e.g., `repeated_attempts`, `suspicious`, `spam`, `blocked_by_list`). `null` on `Success` and `Retry`. */
   reason?: string | null;
   /** Echo of the `vendor_data` stored on the session (from the first send). */
   vendor_data?: string | null;
@@ -8756,7 +8756,7 @@ export interface PublicPriceBook {
   plans: PublicPriceBookPlan[];
   /** The white label price per finished session. */
   white_label_usd: string | null;
-  /** Didit's fee per SMS segment, excluding the carrier's price. A WhatsApp message's own, lower fee is in `message_fee_usd_by_channel`. */
+  /** Didit's standard fee per SMS segment, excluding the carrier's price; SMS to a few countries carries a lower fee (0.006 to the United States). A WhatsApp message's own, lower fee is in `message_fee_usd_by_channel`. */
   messages_fee_usd: string | null;
   /** Didit's fee on each carrier-priced Messages channel, excluding the carrier's or WhatsApp's price, which is passed on at cost. Null where the fee is not published. */
   message_fee_usd_by_channel: PublicPriceBookMessageFees;
@@ -10732,7 +10732,7 @@ export interface SessionDecisionIpAnalyses {
   session_age_ms?: number | null;
   /** Accuracy radius, in metres, of the coordinates the device reported. */
   coords_accuracy?: number | null;
-  /** Raw device signals collected for the step. */
+  /** The device object the session's client sent for the step. Its keys depend on the client. A device fingerprint inside it (`fingerprint_v2` or `fingerprintV2`, or an object that is itself a fingerprint) is returned without its `evidence` member, which Didit reads to decide whether a tool is driving the device. A fingerprint that is not a JSON object, or the JSON text of one, cannot be read and is left out. The object is not a complete copy of the request: the attestation token a native SDK sends inside `integrity` is not part of it. */
   raw_device_data?: Record<string, unknown> | null;
 }
 
@@ -11587,7 +11587,7 @@ export interface SessionDecisionPhoneVerificationsLifecycle {
 /** Event-specific payload. Send events carry `status`, `reason`, `channel`, `actual_channel`, `attempt` (the send's 0-based index, matching the order of the send events) and `delivery_status` (`delivered`, `undeliverable`, or `unknown` once no report can still arrive; absent while one can); delivery events carry `channel`, `status`, `attempt` and, on `PHONE_DELIVERY_UNDELIVERABLE`, `reason` (`expired`, `rejected`, `unreachable`, `blocked` or `unknown` for a message; `unreachable_number`, `no_answer`, `busy` or `undeliverable` for a call - always a fixed word, never a provider status or error code); code-check events carry `code_tried`, `status`; final status events carry `reason` - or `null` when there is no reason to report (e.g. `PHONE_VERIFICATION_APPROVED`). */
 export interface SessionDecisionPhoneVerificationsLifecycleDetails {
   status?: string;
-  /** Send events: why the send was blocked (`invalid_phone_number`, `repeated_attempts`, `suspicious`, `spam`, `unknown`), `null` otherwise. Delivery events on `PHONE_DELIVERY_UNDELIVERABLE`: `expired`, `rejected`, `unreachable`, `blocked` or `unknown` for a message, and `unreachable_number`, `no_answer`, `busy` or `undeliverable` for a call - a fixed customer-safe word, never the provider's status or error code. */
+  /** Send events: why the send was blocked (`invalid_phone_number`, `repeated_attempts`, `suspicious`, `spam`, `blocked_by_list`, `unknown`), `null` otherwise. Delivery events on `PHONE_DELIVERY_UNDELIVERABLE`: `expired`, `rejected`, `unreachable`, `blocked` or `unknown` for a message, and `unreachable_number`, `no_answer`, `busy` or `undeliverable` for a call - a fixed customer-safe word, never the provider's status or error code. */
   reason?: string | null;
   channel?: string | null;
   actual_channel?: string | null;
@@ -11649,7 +11649,7 @@ export interface SessionDecisionPoaVerifications {
     "Not Finished" | "Approved" | "Declined" | "In Review" | "Resub Requested" | (string & {});
   /** URL of the proof of address document */
   document_file?: string;
-  /** Two-letter country code of the issuing state */
+  /** Country that issued the document, ISO 3166-1 alpha-3 (e.g. `TUR`). For a government-issued document whose issuer names a single country's government, it is that country even when the holder's address is abroad. Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is `poa_parsed_address.country`. */
   issuing_state?: string;
   /** Type of proof of address document */
   document_type?: string;
@@ -12151,11 +12151,11 @@ export interface SessionDeletionJob {
 export interface SessionDeletionJobOutcomes {
   /** Sessions deleted together with their face embedding. */
   deleted?: number;
-  /** Sessions deleted that had no face embedding. */
+  /** Sessions deleted that had no face embedding, including, when retention was requested for a session with a linked User, a face that was never indexed (sandbox, or Face Search off). */
   none?: number;
   /** Sessions deleted while one image-free biometric template was retained for their User, as the request or the application policy asked. */
   retained_with_user?: number;
-  /** Sessions deleted, with their face embedding, because retention was requested but they had no linked User. */
+  /** Sessions deleted, with their face embedding, because retention was requested but they had no linked User. This takes precedence even if the session had no indexed face, except for a KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed, which keeps no template and reports `deleted` or `none`. */
   ineligible_no_vendor_user?: number;
   /** Sessions reported as not deleted. A job retries a group it could not delete by itself instead of counting it here. */
   failed_retryable?: number;
@@ -12221,7 +12221,7 @@ export interface SessionEvent {
   ip_address: string | null;
   /** User agent of the device. `null` for server-recorded events. */
   user_agent: string | null;
-  /** Device details the SDK or browser reported. */
+  /** Device details the SDK or browser reported. A device fingerprint inside it (`fingerprint_v2` or `fingerprintV2`, or an object that is itself a fingerprint) is returned without its `evidence` member, as in a decision's `raw_device_data`. */
   device_info: Record<string, unknown> | null;
   /** Short-lived presigned link to a file attached to the event (for example a captured image). `null` when there is none, and always `null` for a scoped API key without `media: read`. */
   file_url: string | null;
@@ -15737,7 +15737,7 @@ export interface UserSessionListItem {
     | null;
   /** Best available full name for the session, resolved in order: ID document OCR, AML screened data, database-validation screened data, proof-of-address document, then the expected details provided at session creation. `null` when none is available yet. */
   full_name: string | null;
-  /** ISO 3166-1 alpha-3 country associated with the session, resolved in order: ID document issuing state, database-validation issuing state, proof-of-address issuing state, expected details, then the verified phone's country. May differ from nationality. */
+  /** ISO 3166-1 alpha-3 country associated with the session, resolved in order: ID document issuing state, database-validation issuing state, the proof-of-address holder's address country (`poa_parsed_address.country`, not the proof of address `issuing_state`), expected details, then the verified phone's country. Each source except expected details is used only when the workflow's response attributes expose it; the proof-of-address source needs `poa_parsed_address` exposed. `null` when no source applies, for example a proof-of-address-only session whose workflow exposes `issuing_state` but hides `poa_parsed_address`. May differ from nationality. */
   country: string | null;
   /** Overall session status. See the [Verification Statuses](/integration/verification-statuses) page for the lifecycle. */
   status:

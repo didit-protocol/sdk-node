@@ -5132,7 +5132,7 @@
     "/v3/session/{sessionId}/delete/": {
       "delete": {
         "summary": "Delete a verification session (KYC or KYB)",
-        "description": "Delete a single verification session, User Verification (KYC) or Business Verification (KYB), by its `session_id`. The id is resolved against KYC sessions first, then KYB sessions, so both kinds are deleted through this one URL.\n\n**What is deleted:**\n- The session and every verification attempt it holds, including results that a resubmission replaced: the decision, extracted data, all related feature records (ID verification, face, liveness, face match, AML, registry checks, IP analysis, and so on), its reviews and its activity log.\n- All stored files owned by the session: document front/back photos (full, cropped, and privacy-blurred variants), document-capture videos, portrait crops, NFC chip portrait and signature images, face reference images, liveness videos, face-match source/target images, Proof of Address documents, and any extra uploaded files (KYC); uploaded company documents and extra files (KYB). E-signature documents, signed PDFs, evidence PDFs and signature images (KYC and KYB): their download paths stop working. Previously issued media URLs (`https://<media-host>/...`) stop resolving.\n- The session's face data. Its face embedding is deleted too, unless you choose to keep an image-free template (see **Face biometric data**).\n- Webhook deliveries still queued for the session, and their retries. Webhooks already delivered are not affected.\n- For a Business Verification (KYB) session: the verifications it created for its key people (KYC) and its corporate owners (KYB), recursively, reported as `deleted_child_verifications`. A verification it only links to, such as an existing approved KYC it reused, is not deleted.\n\nThe session disappears from every read endpoint immediately: `GET /v3/session/{sessionId}/decision/` returns `404` and `GET /v3/sessions/` stops listing it. Ongoing AML monitoring and KYB registry monitoring started by the deleted verifications stop.\n\n**What is not affected:** blocklist entries created from this session (face or document) are **not** removed; manage those with the blocklist endpoints. Share tokens issued for the session are not revoked, but there is nothing left for them to import: an import with one returns `400` with `{\"share_token\": [\"Original session does not exist.\"]}`. Credits already consumed are **not** refunded. The parent User or Business entity is **not** deleted; use `POST /v3/users/delete/` or `POST /v3/businesses/delete/` for those. If the User's profile portrait came from this session, the portrait is removed with it.\n\n**Face biometric data:** by default the session's face embedding is deleted with the session (`face_retention_outcome: deleted`). An application that opted in to biometric-template retention (`face_retention_policy: retain_until_user_deleted` on `PATCH /v3/webhook/`), or a request with `retain_face_embeddings: true`, keeps one separately managed, image-free face biometric template anchored to the session's User (`retained_with_user`) so that duplicate detection, Face Search, and biometric authentication keep working. The template never contains the face image, media, identity fields, the decision, or the deleted session's id; it is biometric data deleted at `biometric_template_expires_at`, or earlier on User deletion, privacy erasure, or an explicit purge through `/v3/biometric-templates/`. A session without a linked User cannot retain a template (`ineligible_no_vendor_user`). Send `deletion_instruction: privacy_erasure` for data-subject requests: it purges every retained template for that User and never retains a new one.\n\n**Irreversible:** deletion is permanent and there is no restore endpoint. Export anything you need (for example a decision PDF) before you call it.\n\n**Side effects:** no webhook is emitted for deletions.\n\n**Response:** `200 OK` once the deletion has completed, with a JSON body reporting the `face_retention_outcome`, the retained template's expiry and, for a KYB session, `deleted_child_verifications`. Earlier versions of this endpoint returned `204 No Content`; update clients that assert on `204`. Keep your `instruction_id` in your own erasure log.\n\n**Idempotency:** without an `Idempotency-Key`, repeating a delete returns `404` because the session no longer resolves; with the same key, a repeat of a successful delete returns the first `200` response. After a `503` the session is still in place; repeat the same request to finish deleting it.\n\n**Authentication:** send your application's API key in the `x-api-key` header; the session must belong to that application. Console user access tokens (`Authorization: Bearer ...`) may also call this endpoint when they carry the `delete:sessions` permission. Authentication and permission failures both return `403`; this API never returns `401`.\n\n**Rate limit:** shared write budget of 300 requests/min per API key across all POST/PATCH/DELETE endpoints; exceeding it returns `429`.\n\nTo bulk-delete KYC sessions by their numeric `session_number`, use `POST /v3/sessions/delete/` instead.\n\n**Filed regulatory reports:** if the selected data is in a finalized regulatory report, the whole request is refused with `409` and nothing is deleted. The body uses `code: in_filed_report` and names each report with `uuid`, `report_number`, `report_type` and `case_uuid`. Delete the reports, then repeat the request.",
+        "description": "Delete a single verification session, User Verification (KYC) or Business Verification (KYB), by its `session_id`. The id is resolved against KYC sessions first, then KYB sessions, so both kinds are deleted through this one URL.\n\n**What is deleted:**\n- The session and every verification attempt it holds, including results that a resubmission replaced: the decision, extracted data, all related feature records (ID verification, face, liveness, face match, AML, registry checks, IP analysis, and so on), its reviews and its activity log.\n- All stored files owned by the session: document front/back photos (full, cropped, and privacy-blurred variants), document-capture videos, portrait crops, NFC chip portrait and signature images, face reference images, liveness videos, face-match source/target images, Proof of Address documents, and any extra uploaded files (KYC); uploaded company documents and extra files (KYB). E-signature documents, signed PDFs, evidence PDFs and signature images (KYC and KYB): their download paths stop working. Previously issued media URLs (`https://<media-host>/...`) stop resolving.\n- The session's face data. Its face embedding is deleted too, unless you choose to keep an image-free template (see **Face biometric data**).\n- Webhook deliveries still queued for the session, and their retries. Webhooks already delivered are not affected.\n- For a Business Verification (KYB) session: the verifications it created for its key people (KYC) and its corporate owners (KYB), recursively, reported as `deleted_child_verifications`. A verification it only links to, such as an existing approved KYC it reused, is not deleted.\n\nThe session disappears from every read endpoint immediately: `GET /v3/session/{sessionId}/decision/` returns `404` and `GET /v3/sessions/` stops listing it. Ongoing AML monitoring and KYB registry monitoring started by the deleted verifications stop.\n\n**What is not affected:** blocklist entries created from this session (face or document) are **not** removed; manage those with the blocklist endpoints. Share tokens issued for the session are not revoked, but there is nothing left for them to import: an import with one returns `400` with `{\"share_token\": [\"Original session does not exist.\"]}`. Credits already consumed are **not** refunded. The parent User or Business entity is **not** deleted; use `POST /v3/users/delete/` or `POST /v3/businesses/delete/` for those. If the User's profile portrait came from this session, the portrait is removed with it.\n\n**Face biometric data:** by default the session's face embedding is deleted with the session (`face_retention_outcome: deleted`). An application that opted in to biometric-template retention (`face_retention_policy: retain_until_user_deleted` on `PATCH /v3/webhook/`), or a request with `retain_face_embeddings: true`, can keep one separately managed, image-free face biometric template anchored to the session's User (`retained_with_user`) so that duplicate detection, Face Search, and biometric authentication keep working. The template never contains the face image, media, identity fields, the decision, or the deleted session's id; it is biometric data deleted at `biometric_template_expires_at`, or earlier on User deletion, privacy erasure, or an explicit purge through `/v3/biometric-templates/`. Every plan can enable retention; the application's data retention window still caps how long a template is kept, so the earliest of the requested days, that window, the optional per-request `face_retention_deadline`, and the session's `biometric_retention.deletes_at` when US state biometric rules cover the session applies. Didit applies no other legal deadline for you, so send a shorter `face_retention_deadline` when one applies. A KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed never keeps a template, whatever the request or the application policy asks: it reports `deleted` if it had a face record and `none` if it had none, even without a linked User. Otherwise, when retention is requested for a KYC session, a missing linked User takes precedence (`ineligible_no_vendor_user`). With a linked User, a face that was never indexed yields `none`, as in sandbox or with Face Search disabled on the Liveness step. Send `deletion_instruction: privacy_erasure` for data-subject requests: it purges every retained template for that User and never retains a new one.\n\n**Irreversible:** deletion is permanent and there is no restore endpoint. Export anything you need (for example a decision PDF) before you call it.\n\n**Side effects:** no webhook is emitted for deletions.\n\n**Response:** `200 OK` once the deletion has completed, with a JSON body reporting the `face_retention_outcome`, the retained template's expiry and, for a KYB session, `deleted_child_verifications`. Earlier versions of this endpoint returned `204 No Content`; update clients that assert on `204`. Keep your `instruction_id` in your own erasure log.\n\n**Idempotency:** without an `Idempotency-Key`, repeating a delete returns `404` because the session no longer resolves; with the same key, a repeat of a successful delete returns the first `200` response. After a `503` the session is still in place; repeat the same request to finish deleting it.\n\n**Authentication:** send your application's API key in the `x-api-key` header; the session must belong to that application. Console user access tokens (`Authorization: Bearer ...`) may also call this endpoint when they carry the `delete:sessions` permission. Authentication and permission failures both return `403`; this API never returns `401`.\n\n**Rate limit:** shared write budget of 300 requests/min per API key across all POST/PATCH/DELETE endpoints; exceeding it returns `429`.\n\nTo bulk-delete KYC sessions by their numeric `session_number`, use `POST /v3/sessions/delete/` instead.\n\n**Filed regulatory reports:** if the selected data is in a finalized regulatory report, the whole request is refused with `409` and nothing is deleted. The body uses `code: in_filed_report` and names each report with `uuid`, `report_number`, `report_type` and `case_uuid`. Delete the reports, then repeat the request.",
         "operationId": "delete_v3_session_by_id",
         "x-didit-sdk": {
           "resource": "sessions",
@@ -5185,7 +5185,7 @@
                         "none",
                         "ineligible_no_vendor_user"
                       ],
-                      "description": "What happened to the session's face biometric data. `deleted`: the face embedding was deleted with the session (default). `retained_with_user`: the session is deleted and one image-free biometric template stays anchored to the User; see `biometric_template_uuid`. `none`: the session had no face embedding (for example a KYB session, or a KYC session without a liveness selfie). `ineligible_no_vendor_user`: retention was requested but the session has no linked User, so the embedding was deleted with the session. A biometric-store failure is never reported through this field on this endpoint: it returns `503` and the session is not deleted."
+                      "description": "What happened to the session's face biometric data. `deleted`: the face embedding was deleted with the session (default). `retained_with_user`: the session is deleted and one image-free biometric template stays anchored to the User; see `biometric_template_uuid`. `none`: there was no face embedding to delete or retain. When retention is requested for a KYC session with a linked User, this covers faces that were never indexed, such as in sandbox or with Face Search off on the live Liveness step. `ineligible_no_vendor_user`: retention was requested (`retain_face_embeddings: true`, or omitted with a retaining application policy) for a KYC session with no linked User. This outcome takes precedence even if the session had no indexed face, except for a KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed, which keeps no template and reports `deleted` or `none`. Any face embedding is deleted with the session. A biometric-store failure is never reported through this field on this endpoint: it returns `503` and the session is not deleted."
                     },
                     "biometric_template_uuid": {
                       "type": "string",
@@ -5474,20 +5474,20 @@
                   "retain_face_embeddings": {
                     "type": "boolean",
                     "nullable": true,
-                    "description": "Override the application's `face_retention_policy` for this deletion. `true` keeps one image-free face biometric template anchored to the session's User after the session is deleted; `false` deletes the face embedding with the session; omit or `null` to follow the application policy. Ignored for KYB sessions and for sessions without a face embedding.",
+                    "description": "Override the application's `face_retention_policy` for this deletion. `true` keeps one image-free face biometric template anchored to the session's User after the session is deleted; `false` deletes the face embedding with the session; omit or `null` to follow the application policy. Ignored for KYB sessions. Retention is requested when this is `true`, or when it is omitted or `null` and the application policy is `retain_until_user_deleted`. A KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed never keeps a template: it reports `deleted` if it had a face record and `none` if it had none, even without a linked User. Otherwise, when retention is requested for a KYC session with no linked User the outcome is `ineligible_no_vendor_user`, even if no face was indexed; when retention is not requested a KYC session reports `deleted` if it had a face record and `none` if it had none. With a linked User and no indexed face the outcome is `none` and nothing is retained.",
                     "example": true
                   },
                   "face_retention_days": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 3650,
-                    "description": "Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets `face_retention_days`. The template's `expires_at` is the earliest of this duration, the application's general data-retention window, and `face_retention_deadline`.",
+                    "description": "Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets `face_retention_days`. The template's `expires_at` is the earliest of this duration, the application's general data-retention window, `face_retention_deadline`, and the session's `biometric_retention.deletes_at` when US state biometric rules cover the session.",
                     "example": 365
                   },
                   "face_retention_deadline": {
                     "type": "string",
                     "format": "date-time",
-                    "description": "Optional hard expiry for a retained template. Must be in the future.",
+                    "description": "Optional hard expiry for a retained template. Must be in the future. The template expires at the earliest of `face_retention_days`, the application's data-retention window, this deadline, and the session's `biometric_retention.deletes_at` when US state biometric rules cover the session.",
                     "example": "2027-08-28T00:00:00Z"
                   },
                   "deletion_instruction": {
@@ -8711,7 +8711,7 @@
                   },
                   "expected_country": {
                     "type": "string",
-                    "description": "Country to verify against the document (ISO 3166-1 code, e.g. `ARG` or `AR`). A mismatch with the document's country adds `POA_COUNTRY_MISMATCH_WITH_PROVIDED`, governed by `poa_address_mismatch_action`.",
+                    "description": "Country of the holder's address to verify against the document (ISO 3166-1 code, e.g. `ARG` or `AR`). It is compared with the country of the address printed on the document (`poa_parsed_address.country`), not with `issuing_state`: a different readable address country adds `POA_COUNTRY_MISMATCH_WITH_PROVIDED`, governed by `poa_address_mismatch_action`. When the address country cannot be read, no mismatch is raised.",
                     "example": "ARG"
                   },
                   "expected_first_name": {
@@ -9090,7 +9090,7 @@
                         "issuing_state": {
                           "type": "string",
                           "nullable": true,
-                          "description": "Country the document was issued in, as extracted from the document — usually ISO 3166-1 alpha-3 (e.g. `ARG`).",
+                          "description": "Country that issued the document, ISO 3166-1 alpha-3 (e.g. `ARG`). For a government-issued document whose issuer names a single country's government, this is that country, even when the holder's address is abroad (a Turkish residence certificate for a holder living in Georgia returns `TUR`). Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is `poa_parsed_address.country`.",
                           "example": "ARG"
                         },
                         "document_type": {
@@ -12056,7 +12056,7 @@
             "name": "country",
             "in": "query",
             "required": false,
-            "description": "Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes of the ID document's issuing state (e.g. `ESP,USA`), which may differ from nationality. For KYB rows: the registry company's country code.",
+            "description": "Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes (e.g. `ESP,USA`) matched against the ID document's issuing state, the database-validation issuing state and, for a standalone AML screening, the screened nationality. It does not match the proof-of-address, expected-details or phone country that a row's `country` can show, and an issuing state may differ from nationality. For KYB rows: the registry company's country code.",
             "schema": {
               "type": "string"
             },
@@ -16540,7 +16540,7 @@
     "/v3/phone/send/": {
       "post": {
         "summary": "Send Phone Code",
-        "description": "Send a one-time passcode (OTP) to a phone number over WhatsApp, SMS, or another supported channel, then verify it with [`POST /v3/phone/check/`](/standalone-apis/phone-check).\n\n**How send and check pair up.** Send the same E.164 `phone_number` and the code to check the latest pending verification of that number in your application. Add the `verification_id` the send returned to check that specific verification: Didit then checks it and takes its number, so the `phone_number` of the request is not used. `phone_number` stays a required field of the request. An ID that is not one of your application's checkable verifications (unknown, cancelled, or of another application) is ignored, and the check falls back to the latest pending verification of `phone_number`. The verification window defaults to **5 minutes**. Calling send again for the same number while a verification is pending follows `on_conflict`: by default (`replace`) it starts a fresh verification with a new `request_id`; `retry` re-sends a code for the same verification (`status: \"Retry\"`, same `request_id` and `verification_id`), at most twice (three sends total, the first included, shared with `POST /v3/phone/verifications/{verification_id}/retry/`); `reuse` returns the pending verification without sending; `reject` answers `409 verification_in_progress`. For `reuse` and `retry`, if the pending verification does not meet the requested channel or challenge policy, the send starts a new verification. A retry also starts a new verification if the requested channel differs from the last delivery channel. Both `reuse` and `retry` start a new verification if the caller supplies a different code. A same-window retry keeps the expiry from the first send.\n\n**Conflict, challenge and code options.** `on_conflict` picks what happens while a code is still valid: `replace` (default) sends a new one, `reuse` returns it without sending, `retry` sends the same code again in the same window, up to two retries (three sends total, the first included), and `reject` answers `409 verification_in_progress`. `force_challenge` restricts the send to `fraud.channels_allowed` and records the challenge as yours, not as fraud. `trusted_user` needs a `fraud_override` signed for this number with your application's webhook signing secret; an unsigned or wrongly signed one returns `403 invalid_fraud_override`. `code` sets your own 4 to 10 letter-and-digit code and `code_length` the length of a Didit-made numeric code; `code` wins over `code_length`, and `code_length` wins over `options.code_size`.\n\n**Delivery channels.** `options.preferred_channel` selects the channel (`whatsapp` by default; `sms`, `telegram`, `voice`, `rcs`, `viber`, and `zalo` are also supported). When the preferred channel is unavailable for the destination country or number, delivery automatically falls back to SMS — the send still reports `Success`, and the channel actually used is reported by the check response (`phone.verification_method` and the `lifecycle` events).\n\n**Fixed lines.** A fixed line takes no SMS. When `options.preferred_channel` is `sms` and the number is a fixed line (not a mobile, VoIP, toll-free or premium-rate number) in a destination where Didit delivers codes by voice, a new send places a call that reads the code aloud instead of sending an SMS, and the send is priced and checked against your balance as a voice code (one minute of call at the carrier's voice rate for the country plus the Didit fee; see [Phone Verification Pricing](/getting-started/phone-verification-pricing)). The call goes through the same abuse protections as other voice codes, so Didit may not place it: for a number an earlier call found unallocated, or for a destination where your recent landline calls rarely reach a line. The code then goes out the way it would have without the conversion. Nothing is converted for a send that repeats or reuses the pending code, when your routing settings do not allow voice, or in a sandbox application. The response `channel` is `voice` when the call is placed.\n\n**Branding.** SMS codes carry your application's SMS sender name, set in the Business Console, at no extra cost. Pass `options.sms_sender_name` to sign one code with another name, or `options.use_white_label_customization: true` to fall back to your white-label public name when no sender name is set. WhatsApp codes use a fixed message; connect your own WhatsApp Business number in the Business Console to send them from your business name and number, billed at the Didit fee only.\n\n**Send statuses.** `Success` — OTP sent for a new verification; `Retry` — OTP re-sent for the pending verification; `Blocked` — the anti-fraud layer refused to send (see `reason`, e.g. `repeated_attempts`, `suspicious`, `spam`). A `Blocked` send immediately finalizes the verification as `Declined` with a high-risk warning, so a follow-up check returns `Expired or Not Found`. A sandbox test number registered as `blocked` is the exception: its send answers `Blocked` and its check answers `Declined`.\n\n**Billing.** The price depends on the destination country and the channel that actually delivers the message — see [Phone Verification Pricing](/getting-started/phone-verification-pricing). A `Blocked` send is never charged. A send whose every message was reported undeliverable is not charged either, unless a later delivery report shows one of its messages was delivered: that report charges it. Any other send is charged once, even if its delivery was never confirmed: when its delivery report arrives, or else at billing close, a few minutes after the code's 5-minute validity ends. Checks are always free. As an anti-abuse measure, phone verification is disabled until your organization has a paid plan or makes its first top-up (`403`).\n\n**Session persistence.** Every new verification is persisted as an API-type session: `request_id` is a real session id you can pass to `GET /v3/session/{sessionId}/decision/`, the verification appears in the Business Console, and `status.updated` webhooks fire as it progresses.\n\n**Sandbox.** A sandbox application's send takes the same path as a live one: the same validation, `on_conflict` handling, channel policy and refusals (an unsupported destination included) and the same answer, with a `verification_id` you can read, cancel or approve. Only the delivery is simulated: no message is sent and nothing is charged. A number you registered with `POST /v3/phone/sandbox/numbers/` plays the outcome it was registered with: `blocked` answers `Blocked`, every other outcome answers `Success`, and the outcomes that end the verification at send time (`not_delivered`, `silent_match`, `silent_mismatch`) settle it. For any other number, check with `123456`, or with the `code` your send set.\n\n**Authentication.** Send your application's API key in the `x-api-key` header. A missing `x-api-key` header, or a key that is scoped and does not carry write access to `sessions`, returns `403`; a wrong, revoked or expired key returns `401`.\n\n**Rate limits.** Shared write budget of 300 requests/min per API key across all POST/PATCH/DELETE endpoints, plus an anti-abuse cap of 4 send attempts per phone number per hour; exceeding either returns `429`.",
+        "description": "Send a one-time passcode (OTP) to a phone number over WhatsApp, SMS, or another supported channel, then verify it with [`POST /v3/phone/check/`](/standalone-apis/phone-check).\n\n**How send and check pair up.** Send the same E.164 `phone_number` and the code to check the latest pending verification of that number in your application. Add the `verification_id` the send returned to check that specific verification: Didit then checks it and takes its number, so the `phone_number` of the request is not used. `phone_number` stays a required field of the request. An ID that is not one of your application's checkable verifications (unknown, cancelled, or of another application) is ignored, and the check falls back to the latest pending verification of `phone_number`. The verification window defaults to **5 minutes**. Calling send again for the same number while a verification is pending follows `on_conflict`: by default (`replace`) it starts a fresh verification with a new `request_id`; `retry` re-sends a code for the same verification (`status: \"Retry\"`, same `request_id` and `verification_id`), at most twice (three sends total, the first included, shared with `POST /v3/phone/verifications/{verification_id}/retry/`); `reuse` returns the pending verification without sending; `reject` answers `409 verification_in_progress`. For `reuse` and `retry`, if the pending verification does not meet the requested channel or challenge policy, the send starts a new verification. A retry also starts a new verification if the requested channel differs from the last delivery channel. Both `reuse` and `retry` start a new verification if the caller supplies a different code. A same-window retry keeps the expiry from the first send.\n\n**Conflict, challenge and code options.** `on_conflict` picks what happens while a code is still valid: `replace` (default) sends a new one, `reuse` returns it without sending, `retry` sends the same code again in the same window, up to two retries (three sends total, the first included), and `reject` answers `409 verification_in_progress`. `force_challenge` restricts the send to `fraud.channels_allowed` and records the challenge as yours, not as fraud. `trusted_user` needs a `fraud_override` signed for this number with your application's webhook signing secret; an unsigned or wrongly signed one returns `403 invalid_fraud_override`. `code` sets your own 4 to 10 letter-and-digit code and `code_length` the length of a Didit-made numeric code; `code` wins over `code_length`, and `code_length` wins over `options.code_size`.\n\n**Delivery channels.** `options.preferred_channel` selects the channel (`whatsapp` by default; `sms`, `telegram`, `voice`, `rcs`, `viber`, and `zalo` are also supported). When the preferred channel is unavailable for the destination country or number, delivery automatically falls back to SMS — the send still reports `Success`, and the channel actually used is reported by the check response (`phone.verification_method` and the `lifecycle` events).\n\n**Fixed lines.** A fixed line takes no SMS. When `options.preferred_channel` is `sms` and the number is a fixed line (not a mobile, VoIP, toll-free or premium-rate number) in a destination where Didit delivers codes by voice, a new send places a call that reads the code aloud instead of sending an SMS, and the send is priced and checked against your balance as a voice code (one minute of call at the carrier's voice rate for the country plus the Didit fee; see [Phone Verification Pricing](/getting-started/phone-verification-pricing)). The call goes through the same abuse protections as other voice codes, so Didit may not place it: for a number an earlier call found unallocated, or for a destination where your recent landline calls rarely reach a line. The code then goes out the way it would have without the conversion. Nothing is converted for a send that repeats or reuses the pending code, when your routing settings do not allow voice, or in a sandbox application. The response `channel` is `voice` when the call is placed.\n\n**Branding.** SMS codes carry your application's SMS sender name, set in the Business Console, at no extra cost. Pass `options.sms_sender_name` to sign one code with another name, or `options.use_white_label_customization: true` to fall back to your white-label public name when no sender name is set. WhatsApp codes use a fixed message; connect your own WhatsApp Business number in the Business Console to send them from your business name and number, billed at the Didit fee only.\n\n**Send statuses.** `Success` — OTP sent for a new verification; `Retry` — OTP re-sent for the pending verification; `Blocked` — the send was refused: by the anti-fraud layer (see `reason`, e.g. `repeated_attempts`, `suspicious`, `spam`) or because the number is on your block list, by its number, prefix, network or country (`blocked_by_list`). A `Blocked` send immediately finalizes the verification as `Declined` with a high-risk warning, so a follow-up check returns `Expired or Not Found`. A sandbox test number registered as `blocked` is the exception: its send answers `Blocked` and its check answers `Declined`.\n\n**Billing.** The price depends on the destination country and the channel that actually delivers the message — see [Phone Verification Pricing](/getting-started/phone-verification-pricing). A send your block list refuses reaches no delivery provider. A `Blocked` send is never charged. A send whose every message was reported undeliverable is not charged either, unless a later delivery report shows one of its messages was delivered: that report charges it. Any other send is charged once, even if its delivery was never confirmed: when its delivery report arrives, or else at billing close, a few minutes after the code's 5-minute validity ends. Checks are always free. As an anti-abuse measure, phone verification is disabled until your organization has a paid plan or makes its first top-up (`403`).\n\n**Session persistence.** Every new verification is persisted as an API-type session: `request_id` is a real session id you can pass to `GET /v3/session/{sessionId}/decision/`, the verification appears in the Business Console, and `status.updated` webhooks fire as it progresses.\n\n**Sandbox.** A sandbox application's send takes the same path as a live one: the same validation, `on_conflict` handling, channel policy and refusals (an unsupported destination included) and the same answer, with a `verification_id` you can read, cancel or approve. Only the delivery is simulated: no message is sent and nothing is charged. A number you registered with `POST /v3/phone/sandbox/numbers/` plays the outcome it was registered with: `blocked` answers `Blocked`, every other outcome answers `Success`, and the outcomes that end the verification at send time (`not_delivered`, `silent_match`, `silent_mismatch`) settle it. For any other number, check with `123456`, or with the `code` your send set.\n\n**Authentication.** Send your application's API key in the `x-api-key` header. A missing `x-api-key` header, or a key that is scoped and does not carry write access to `sessions`, returns `403`; a wrong, revoked or expired key returns `401`.\n\n**Rate limits.** Shared write budget of 300 requests/min per API key across all POST/PATCH/DELETE endpoints, plus an anti-abuse cap of 4 send attempts per phone number per hour; exceeding either returns `429`.",
         "operationId": "post_v3phone_send",
         "x-didit-sdk": {
           "resource": "phone",
@@ -19734,7 +19734,7 @@
     "/v3/phone/lists/{list_id}/entries/": {
       "post": {
         "summary": "Add an entry to an allow or block list",
-        "description": "Add an entry to one of the application's phone lists. `list_id` is `allow` or `block`, and `value` is a number, a prefix, a country code or a network, which `type` names (`number`, `prefix`, `country` or `network`).\n\nAn `expires_at` makes a temporary entry that ends on its own; `note` records why it was listed. `POST /v3/phone/lists/check/` answers with the entries that match a number, and the fraud rules read both lists.\n\n**Authentication.** Send your application's API key in `x-api-key`.",
+        "description": "Add an entry to one of the application's phone lists. `list_id` is `allow` or `block`, and `value` is a number, a prefix, a country code or a network, which `type` names (`number`, `prefix`, `country` or `network`).\n\nAn `expires_at` makes a temporary entry that ends on its own; `note` records why it was listed. `POST /v3/phone/lists/check/` answers with the entries that match a number, and the fraud rules read both lists. A phone verification send to a number on the block list (by its number, prefix, network or country) is refused: it answers `Blocked` with the reason `blocked_by_list` and costs nothing.\n\n**Authentication.** Send your application's API key in `x-api-key`.",
         "operationId": "create_phone_list_entry",
         "x-didit-sdk": {
           "resource": "phone.lists",
@@ -25372,7 +25372,7 @@
       },
       "delete": {
         "summary": "Delete workflow",
-        "description": "Permanently delete one workflow version (no undo). Existing sessions keep their verification results but their workflow reference is cleared; other versions in the same `workflow_id` group are not deleted.",
+        "description": "Permanently delete one unused workflow version (no undo). A version that an import job, a bulk session creation job or a verification session uses cannot be deleted: the request returns `409` with code `workflow_in_use`, nothing changes, and you archive the workflow in the Business Console instead. Other versions in the same `workflow_id` group are not deleted.",
         "operationId": "delete_workflow",
         "x-didit-sdk": {
           "resource": "workflows",
@@ -25424,6 +25424,36 @@
                   "Not found": {
                     "value": {
                       "detail": "Not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workflow version is in use and was not deleted. Archive the workflow in the Business Console instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowInUseError"
+                },
+                "examples": {
+                  "Used by an import job": {
+                    "value": {
+                      "detail": "An import job uses this version. Archive the workflow instead.",
+                      "code": "workflow_in_use"
+                    }
+                  },
+                  "Used by a bulk session creation job": {
+                    "value": {
+                      "detail": "A bulk session creation job uses this version. Archive the workflow instead.",
+                      "code": "workflow_in_use"
+                    }
+                  },
+                  "Used by a verification session": {
+                    "value": {
+                      "detail": "A verification session uses this version. Archive the workflow instead.",
+                      "code": "workflow_in_use"
                     }
                   }
                 }
@@ -28577,20 +28607,20 @@
                   "retain_face_embeddings": {
                     "type": "boolean",
                     "nullable": true,
-                    "description": "Override the application's `face_retention_policy` for this deletion. `true` keeps one image-free face biometric template anchored to the session's User after the session is deleted; `false` deletes the face embedding with the session; omit or `null` to follow the application policy. Ignored for KYB sessions and for sessions without a face embedding.",
+                    "description": "Override the application's `face_retention_policy` for this deletion. `true` keeps one image-free face biometric template anchored to the session's User after the session is deleted; `false` deletes the face embedding with the session; omit or `null` to follow the application policy. Ignored for KYB sessions. Retention is requested when this is `true`, or when it is omitted or `null` and the application policy is `retain_until_user_deleted`. A KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed never keeps a template: it reports `deleted` if it had a face record and `none` if it had none, even without a linked User. Otherwise, when retention is requested for a KYC session with no linked User the outcome is `ineligible_no_vendor_user`, even if no face was indexed; when retention is not requested a KYC session reports `deleted` if it had a face record and `none` if it had none. With a linked User and no indexed face the outcome is `none` and nothing is retained.",
                     "example": true
                   },
                   "face_retention_days": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 3650,
-                    "description": "Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets `face_retention_days`. The template's `expires_at` is the earliest of this duration, the application's general data-retention window, and `face_retention_deadline`.",
+                    "description": "Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets `face_retention_days`. The template's `expires_at` is the earliest of this duration, the application's general data-retention window, `face_retention_deadline`, and the session's `biometric_retention.deletes_at` when US state biometric rules cover the session.",
                     "example": 365
                   },
                   "face_retention_deadline": {
                     "type": "string",
                     "format": "date-time",
-                    "description": "Optional hard expiry for a retained template. Must be in the future.",
+                    "description": "Optional hard expiry for a retained template. Must be in the future. The template expires at the earliest of `face_retention_days`, the application's data-retention window, this deadline, and the session's `biometric_retention.deletes_at` when US state biometric rules cover the session.",
                     "example": "2027-08-28T00:00:00Z"
                   },
                   "deletion_instruction": {
@@ -28854,7 +28884,7 @@
                               "ineligible_no_vendor_user",
                               "failed_retryable"
                             ],
-                            "description": "What happened to the session's face biometric data. `deleted`: the face embedding was deleted with the session (default). `retained_with_user`: the session is deleted and one image-free biometric template stays anchored to the User; see `biometric_template_uuid`. `none`: the session had no face embedding (for example a document-only KYC session without a liveness selfie; KYB sessions are never selected by this endpoint). `ineligible_no_vendor_user`: retention was requested but the session has no linked User, so the embedding was deleted with the session. `failed_retryable` (batch endpoint only): the group this session was deleted with could not be deleted (a storage service, a biometric store, or a monitoring provider was unavailable); this session is still in place, repeat the request for it."
+                            "description": "What happened to the session's face biometric data. `deleted`: the face embedding was deleted with the session (default). `retained_with_user`: the session is deleted and one image-free biometric template stays anchored to the User; see `biometric_template_uuid`. `none`: there was no face embedding to delete or retain. When retention is requested for a session with a linked User, this covers faces that were never indexed, such as in sandbox or with Face Search off on the live Liveness step. `ineligible_no_vendor_user`: retention was requested (`retain_face_embeddings: true`, or omitted with a retaining application policy) for a KYC session with no linked User. This outcome takes precedence even if the session had no indexed face, except for a KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed, which keeps no template and reports `deleted` or `none`. Any face embedding is deleted with the session. `failed_retryable` (batch endpoint only): the group this session was deleted with could not be deleted (a storage service, a biometric store, or a monitoring provider was unavailable); this session is still in place, repeat the request for it."
                           },
                           "biometric_template_uuid": {
                             "type": "string",
@@ -40951,7 +40981,7 @@
                   "issuing_state": {
                     "type": "string",
                     "nullable": true,
-                    "description": "Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`.",
+                    "description": "Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`. Correcting only the issuing state keeps the holder's address country (`poa_parsed_address.country`) unchanged.",
                     "example": "ESP"
                   },
                   "document_type": {
@@ -41097,7 +41127,7 @@
                     "issuing_state": {
                       "type": "string",
                       "nullable": true,
-                      "description": "Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`.",
+                      "description": "Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`. Correcting only the issuing state keeps the holder's address country (`poa_parsed_address.country`) unchanged.",
                       "example": "ESP"
                     },
                     "document_type": {
@@ -111765,7 +111795,7 @@
     "/v3/organization/price-book/": {
       "get": {
         "summary": "Get the price book (public, unauthenticated)",
-        "description": "Returns Didit's public list prices: every plan with its monthly and yearly price and its discount, the white label price, Didit's fee on each Messages channel, and every flat usage price. Use it to quote Didit's prices in your own product or to check a price before you build a workflow.\n\nPublic: send no auth header. The response contains no organization data and is the same for every caller. It carries an `ETag`, so send `If-None-Match` to get a `304 Not Modified` when nothing changed.\n\n**Messages fees.** An SMS costs the carrier's price per segment plus Didit's fee per segment (`message_fee_usd_by_channel.sms`, also `messages_fee_usd`). A WhatsApp message sent from Didit's number costs WhatsApp's rate plus Didit's own WhatsApp fee (`message_fee_usd_by_channel.whatsapp`); sent from your own WhatsApp Business account, WhatsApp bills you directly and Didit charges only its fee. The carrier's and WhatsApp's parts are passed on at cost.\n\nThese are list prices before your plan discount, which applies to Didit's fee only on carrier-priced items and to the whole price everywhere else. A negotiated or contract price replaces the list price for your organization. Per-item prices are on their own feeds, such as [phone verification prices](/getting-started/phone-verification-pricing) and [bank verification prices](/getting-started/bank-verification-pricing).",
+        "description": "Returns Didit's public list prices: every plan with its monthly and yearly price and its discount, the white label price, Didit's fee on each Messages channel, and every flat usage price. Use it to quote Didit's prices in your own product or to check a price before you build a workflow.\n\nPublic: send no auth header. The response contains no organization data and is the same for every caller. It carries an `ETag`, so send `If-None-Match` to get a `304 Not Modified` when nothing changed.\n\n**Messages fees.** An SMS costs the carrier's price per segment plus Didit's fee per segment (`message_fee_usd_by_channel.sms`, also `messages_fee_usd`). That is the standard fee: SMS to a few countries carries a lower one (0.006 per segment to the United States). A WhatsApp message sent from Didit's number costs WhatsApp's rate plus Didit's own WhatsApp fee (`message_fee_usd_by_channel.whatsapp`); sent from your own WhatsApp Business account, WhatsApp bills you directly and Didit charges only its fee. The carrier's and WhatsApp's parts are passed on at cost.\n\nThese are list prices before your plan discount, which applies to Didit's fee only on carrier-priced items and to the whole price everywhere else. A negotiated or contract price replaces the list price for your organization. Per-item prices are on their own feeds, such as [phone verification prices](/getting-started/phone-verification-pricing) and [bank verification prices](/getting-started/bank-verification-pricing).",
         "operationId": "get_v3_price_book",
         "tags": [
           "Pricing"
@@ -118779,7 +118809,7 @@
               "Retry",
               "Blocked"
             ],
-            "description": "`Success` — OTP sent to a new verification. `Retry` — OTP re-sent for the pending verification created by a previous send. `Blocked` — the anti-fraud layer refused to send; the verification is immediately finalized as `Declined` and nothing is billed."
+            "description": "`Success` — OTP sent to a new verification. `Retry` — OTP re-sent for the pending verification created by a previous send. `Blocked` — the send was refused, by the anti-fraud layer or because the number is on your block list; the verification is immediately finalized as `Declined` and nothing is billed."
           },
           "channel": {
             "type": "string",
@@ -118790,7 +118820,7 @@
           "reason": {
             "type": "string",
             "nullable": true,
-            "description": "Why a send was `Blocked` (e.g., `repeated_attempts`, `suspicious`, `spam`). `null` on `Success` and `Retry`."
+            "description": "Why a send was `Blocked` (e.g., `repeated_attempts`, `suspicious`, `spam`, `blocked_by_list`). `null` on `Success` and `Retry`."
           },
           "vendor_data": {
             "type": "string",
@@ -135069,7 +135099,7 @@
               },
               "none": {
                 "type": "integer",
-                "description": "Sessions deleted that had no face embedding."
+                "description": "Sessions deleted that had no face embedding, including, when retention was requested for a session with a linked User, a face that was never indexed (sandbox, or Face Search off)."
               },
               "retained_with_user": {
                 "type": "integer",
@@ -135077,7 +135107,7 @@
               },
               "ineligible_no_vendor_user": {
                 "type": "integer",
-                "description": "Sessions deleted, with their face embedding, because retention was requested but they had no linked User."
+                "description": "Sessions deleted, with their face embedding, because retention was requested but they had no linked User. This takes precedence even if the session had no indexed face, except for a KYC session that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed, which keeps no template and reports `deleted` or `none`."
               },
               "failed_retryable": {
                 "type": "integer",
@@ -138241,7 +138271,7 @@
                           "reason": {
                             "type": "string",
                             "nullable": true,
-                            "description": "Send events: why the send was blocked (`invalid_phone_number`, `repeated_attempts`, `suspicious`, `spam`, `unknown`), `null` otherwise. Delivery events on `PHONE_DELIVERY_UNDELIVERABLE`: `expired`, `rejected`, `unreachable`, `blocked` or `unknown` for a message, and `unreachable_number`, `no_answer`, `busy` or `undeliverable` for a call — a fixed customer-safe word, never the provider's status or error code."
+                            "description": "Send events: why the send was blocked (`invalid_phone_number`, `repeated_attempts`, `suspicious`, `spam`, `blocked_by_list`, `unknown`), `null` otherwise. Delivery events on `PHONE_DELIVERY_UNDELIVERABLE`: `expired`, `rejected`, `unreachable`, `blocked` or `unknown` for a message, and `unreachable_number`, `no_answer`, `busy` or `undeliverable` for a call — a fixed customer-safe word, never the provider's status or error code."
                           },
                           "channel": {
                             "type": "string",
@@ -138675,7 +138705,7 @@
                 },
                 "issuing_state": {
                   "type": "string",
-                  "description": "Two-letter country code of the issuing state"
+                  "description": "Country that issued the document, ISO 3166-1 alpha-3 (e.g. `TUR`). For a government-issued document whose issuer names a single country's government, it is that country even when the holder's address is abroad. Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is `poa_parsed_address.country`."
                 },
                 "document_type": {
                   "type": "string",
@@ -139851,7 +139881,7 @@
                   "type": "object",
                   "nullable": true,
                   "additionalProperties": true,
-                  "description": "Raw device signals collected for the step."
+                  "description": "The device object the session's client sent for the step. Its keys depend on the client. A device fingerprint inside it (`fingerprint_v2` or `fingerprintV2`, or an object that is itself a fingerprint) is returned without its `evidence` member, which Didit reads to decide whether a tool is driving the device. A fingerprint that is not a JSON object, or the JSON text of one, cannot be read and is left out. The object is not a complete copy of the request: the attestation token a native SDK sends inside `integrity` is not part of it."
                 }
               }
             }
@@ -142333,7 +142363,7 @@
           "country": {
             "type": "string",
             "nullable": true,
-            "description": "ISO 3166-1 alpha-3 country associated with the session, resolved in order: ID document issuing state, database-validation issuing state, proof-of-address issuing state, expected details, then the verified phone's country. May differ from nationality.",
+            "description": "ISO 3166-1 alpha-3 country associated with the session, resolved in order: ID document issuing state, database-validation issuing state, the proof-of-address holder's address country (`poa_parsed_address.country`, not the proof of address `issuing_state`), expected details, then the verified phone's country. Each source except expected details is used only when the workflow's response attributes expose it; the proof-of-address source needs `poa_parsed_address` exposed. `null` when no source applies, for example a proof-of-address-only session whose workflow exposes `issuing_state` but hides `poa_parsed_address`. May differ from nationality.",
             "example": "ESP"
           },
           "status": {
@@ -148192,7 +148222,7 @@
             "type": "object",
             "nullable": true,
             "additionalProperties": true,
-            "description": "Device details the SDK or browser reported."
+            "description": "Device details the SDK or browser reported. A device fingerprint inside it (`fingerprint_v2` or `fingerprintV2`, or an object that is itself a fingerprint) is returned without its `evidence` member, as in a decision's `raw_device_data`."
           },
           "file_url": {
             "type": "string",
@@ -162248,7 +162278,7 @@
           "messages_fee_usd": {
             "type": "string",
             "pattern": "^\\d+\\.\\d+$",
-            "description": "Didit's fee per SMS segment, excluding the carrier's price. A WhatsApp message's own, lower fee is in `message_fee_usd_by_channel`.",
+            "description": "Didit's standard fee per SMS segment, excluding the carrier's price; SMS to a few countries carries a lower fee (0.006 to the United States). A WhatsApp message's own, lower fee is in `message_fee_usd_by_channel`.",
             "nullable": true
           },
           "message_fee_usd_by_channel": {
@@ -166224,7 +166254,7 @@
           },
           "error": {
             "type": "string",
-            "description": "The reason for a failed attempt, when available. Possible reasons include `undelivered`, `unreachable`, `unsupported_network`, `channel_closed`, `silent_mismatch` and `silent_retryable`. Other reasons can occur.",
+            "description": "The reason for a failed attempt, when available. Possible reasons include `undelivered`, `unreachable`, `unsupported_network`, `channel_closed`, `silent_mismatch`, `silent_retryable` and `blocked_by_list` (the number was on your block list: the send was refused, or the message that would have followed an undelivered one was not sent; nothing is charged for a message that was not sent). Other reasons can occur.",
             "example": "undelivered",
             "nullable": true
           },
@@ -166436,7 +166466,7 @@
           "reason": {
             "type": "string",
             "nullable": true,
-            "description": "Returned on a blocked send. May be null when no reason is available.",
+            "description": "Returned on a blocked send, for example `suspicious` or `blocked_by_list`. May be null when no reason is available.",
             "example": "suspicious"
           }
         },
@@ -166583,7 +166613,7 @@
           "reason": {
             "type": "string",
             "nullable": true,
-            "description": "Returned on a blocked send. May be null when no reason is available.",
+            "description": "Returned on a blocked send, for example `suspicious` or `blocked_by_list`. May be null when no reason is available.",
             "example": "suspicious"
           }
         },
@@ -168722,6 +168752,27 @@
             "items": {
               "$ref": "#/components/schemas/MessageSender"
             }
+          }
+        }
+      },
+      "WorkflowInUseError": {
+        "type": "object",
+        "description": "The deletion is refused because an import job, a bulk session creation job or a verification session uses this workflow version. Nothing is deleted. Archive the workflow in the Business Console instead.",
+        "required": [
+          "detail",
+          "code"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "Which kind of record uses the version, and what to do instead."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "workflow_in_use"
+            ],
+            "description": "Stable error code for a deletion blocked by a record that uses the workflow version."
           }
         }
       },

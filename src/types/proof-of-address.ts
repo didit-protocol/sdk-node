@@ -10,7 +10,7 @@ export interface ProofOfAddressVerifyParams {
   document_password?: string;
   /** Address to verify against the document. It is geocoded and compared with the extracted address; a mismatch (or an expected address that cannot be geocoded/verified) adds `ADDRESS_MISMATCH_WITH_PROVIDED`, governed by `poa_address_mismatch_action`. The geocoded form is echoed back in `expected_details_formatted_address` / `expected_details_parsed_address`. */
   expected_address?: string;
-  /** Country to verify against the document (ISO 3166-1 code, e.g. `ARG` or `AR`). A mismatch with the document's country adds `POA_COUNTRY_MISMATCH_WITH_PROVIDED`, governed by `poa_address_mismatch_action`. */
+  /** Country of the holder's address to verify against the document (ISO 3166-1 code, e.g. `ARG` or `AR`). It is compared with the country of the address printed on the document (`poa_parsed_address.country`), not with `issuing_state`: a different readable address country adds `POA_COUNTRY_MISMATCH_WITH_PROVIDED`, governed by `poa_address_mismatch_action`. When the address country cannot be read, no mismatch is raised. */
   expected_country?: string;
   /** First name to verify against `name_on_document` (fuzzy match, transliteration-aware). A score below the match threshold adds `NAME_MISMATCH_WITH_PROVIDED`, governed by `poa_address_mismatch_action`. */
   expected_first_name?: string;
@@ -55,7 +55,7 @@ export interface ProofOfAddressVerifyResponse {
 export interface ProofOfAddressVerifyResponsePoa {
   /** `Approved` when no warning resolves to a decline; `Declined` otherwise - the `warnings` list explains why. */
   status?: "Approved" | "Declined" | (string & {});
-  /** Country the document was issued in, as extracted from the document - usually ISO 3166-1 alpha-3 (e.g. `ARG`). */
+  /** Country that issued the document, ISO 3166-1 alpha-3 (e.g. `ARG`). For a government-issued document whose issuer names a single country's government, this is that country, even when the holder's address is abroad (a Turkish residence certificate for a holder living in Georgia returns `TUR`). Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is `poa_parsed_address.country`. */
   issuing_state?: string | null;
   /** Detected document category. `UNKNOWN` means the document could not be classified as an acceptable Proof of Address and auto-declines with `INVALID_DOCUMENT_TYPE`. Never null - classification failures fall back to `UNKNOWN`. */
   document_type?:
