@@ -234,16 +234,26 @@ const SIGNATURE_HEADER = "x-signature-v2";
 const TIMESTAMP_HEADER = /^[0-9]{1,20}$/;
 const SIGNATURE = /^[0-9a-f]{64}$/;
 const encoder = new TextEncoder();
+const USAGE =
+  "verifyAlertWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer.";
+
+function invalidSignature(): WebhookVerificationError {
+  return new WebhookVerificationError(
+    "invalid_signature",
+    "The alert signature does not match the secret.",
+  );
+}
 
 /**
  * Verify an alert webhook delivery and return its typed alert.
  *
  * Pass the exact request body (a string, `Uint8Array` or `ArrayBuffer`), the
  * request headers and the Alert webhook destination's full signing secret,
- * including its `whsec_` prefix. In this order: `X-Timestamp` must be unix
+ * including its `whsec_` prefix. Both headers are checked exactly as received,
+ * with no trimming, before the body is read. In this order: `X-Timestamp` must be unix
  * seconds (`missing_timestamp`) within `tolerance` seconds of now
  * (`timestamp_out_of_tolerance`); `X-Signature-V2` must be present
- * (`missing_signature`) and equal, compared in constant time, to the hex
+ * (`missing_signature`) and equal, compared in constant time, to the lowercase hex
  * HMAC-SHA256 of `X-Timestamp + "." + raw body` (`invalid_signature`). Only
  * then is the body parsed; it must be a JSON object with a string
  * `webhook_type` (`invalid_payload`).
@@ -256,16 +266,6 @@ const encoder = new TextEncoder();
  * request carries, and a `ConfigurationError` for a missing or empty secret or
  * an invalid tolerance.
  */
-const USAGE =
-  "verifyAlertWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer.";
-
-function invalidSignature(): WebhookVerificationError {
-  return new WebhookVerificationError(
-    "invalid_signature",
-    "The alert signature does not match the secret.",
-  );
-}
-
 export async function verifyAlertWebhook(
   rawBody: string | Uint8Array | ArrayBuffer,
   headers: WebhookHeaders,
@@ -274,7 +274,11 @@ export async function verifyAlertWebhook(
 ): Promise<AlertEvent> {
   const keys = new Keys(normaliseSecrets(secret));
   const tolerance = checkTolerance(options.tolerance);
-  if (typeof rawBody !== "string" && !(rawBody instanceof ArrayBuffer) && !ArrayBuffer.isView(rawBody)) {
+  if (
+    typeof rawBody !== "string" &&
+    !(rawBody instanceof ArrayBuffer) &&
+    !ArrayBuffer.isView(rawBody)
+  ) {
     throw new TypeError(USAGE);
   }
   // The headers exactly as received: no trimming, so " 1795594511" is malformed.
