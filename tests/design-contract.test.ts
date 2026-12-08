@@ -9,6 +9,7 @@
 // - Retry/backoff bounds and method safety rules
 // - Webhook verification contract & 28 known event types
 
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
