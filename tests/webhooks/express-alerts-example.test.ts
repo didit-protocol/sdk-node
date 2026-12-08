@@ -25,7 +25,9 @@ function streamPair(): [Duplex, Duplex] {
   const sides: Duplex[] = [];
   const make = (other: () => Duplex) =>
     new Duplex({
-      read() {},
+      read() {
+        // Data arrives through push() from the other side.
+      },
       write(chunk, _encoding, done) {
         other().push(chunk);
         done();
@@ -35,7 +37,10 @@ function streamPair(): [Duplex, Duplex] {
         done();
       },
     });
-  sides.push(make(() => sides[1]!), make(() => sides[0]!));
+  sides.push(
+    make(() => sides[1]!),
+    make(() => sides[0]!),
+  );
   return [sides[0]!, sides[1]!];
 }
 
@@ -53,7 +58,12 @@ function start(handled: AlertEvent[]): Send {
       const [client, serverSide] = streamPair();
       server.emit("connection", serverSide);
       const req = request(
-        { method, path: PATH, headers: { ...headers, Connection: "close" }, createConnection: () => client },
+        {
+          method,
+          path: PATH,
+          headers: { ...headers, Connection: "close" },
+          createConnection: () => client,
+        },
         (res) => {
           let text = "";
           res.setEncoding("utf8");
