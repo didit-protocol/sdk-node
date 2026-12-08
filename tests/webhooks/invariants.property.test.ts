@@ -320,7 +320,10 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
     await fc.assert(
       fc.asyncProperty(
         fc.string({ maxLength: 30 }).filter((s) => {
-          const stripped = s.replace(/^[\s\u001c-\u001f\u0085]+|[\s\u001c-\u001f\u0085]+$/g, "");
+          const stripped = s
+            .trim()
+            .replace(/^[\u0085]+|[\u0085]+$/g, "")
+            .replace(/^\s+|\s+$/g, "");
           return !/^[0-9]{1,20}$/.test(stripped) || BigInt(stripped) !== BigInt(NOW);
         }),
         async (badHeader) => {
