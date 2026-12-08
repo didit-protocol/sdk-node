@@ -17,6 +17,7 @@ import {
   decodeUtf8,
   isJsonObject,
   LosslessNumber,
+  MAX_DEPTH,
   parseJson,
   type JsonObject,
   type JsonValue,
@@ -368,39 +369,63 @@ async function matchesCanonical(
   );
 }
 
-/** Estimate the JSON length of `value` without allocating serialized strings. */
-function estimateJsonLength(value: unknown, depth = 0): number {
-  if (depth > 1000) return 0;
-  switch (typeof value) {
-    case "string":
-      return value.length + 2;
-    case "number":
-      return String(value).length;
-    case "bigint":
-      return value.toString().length;
-    case "boolean":
-      return value ? 4 : 5;
-    case "object": {
-      if (value === null) return 4;
-      if (Array.isArray(value)) {
+/** Exact UTF-16 length of `s` as canonical JSON (`quoteString`), without allocating a string. */
+function quotedStringLength(s: string): number {
+  let len = s.length + 2;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0x20 && c !== 0x22 && c !== 0x5c) continue;
+    len +=
+      c === 0x22 || c === 0x5c || c === 0x08 || c === 0x09 || c === 0x0a || c === 0x0c || c === 0x0d
+        ? 1
+        : 5;
+  }
+  return len;
+}
+
+/** Estimate the escape-aware JSON length of `value` without allocating serialized strings. */
+function estimateJsonLength(value: unknown): number {
+  const seen = new Set<object>();
+  const measure = (item: unknown, depth: number): number => {
+    switch (typeof item) {
+      case "string":
+        return quotedStringLength(item);
+      case "number":
+        return String(item).length;
+      case "bigint":
+        return item.toString().length;
+      case "boolean":
+        return item ? 4 : 5;
+      case "object": {
+        if (item === null) return 4;
+        if (depth >= MAX_DEPTH || seen.has(item)) return -1;
+        seen.add(item);
         let total = 2;
-        for (const item of value as unknown[]) {
-          total += estimateJsonLength(item, depth + 1) + 1;
+        if (Array.isArray(item)) {
+          for (const entry of item as unknown[]) {
+            const sub = measure(entry, depth + 1);
+            if (sub < 0) return -1;
+            total += sub + 1;
+          }
+        } else {
+          const record = item as Record<string, unknown>;
+          for (const key in record) {
+            if (Object.prototype.hasOwnProperty.call(record, key)) {
+              const sub = measure(record[key], depth + 1);
+              if (sub < 0) return -1;
+              total += quotedStringLength(key) + 2 + sub;
+            }
+          }
         }
+        seen.delete(item);
         return total;
       }
-      let total = 2;
-      const record = value as Record<string, unknown>;
-      for (const key in record) {
-        if (Object.prototype.hasOwnProperty.call(record, key)) {
-          total += key.length + 4 + estimateJsonLength(record[key], depth + 1);
-        }
-      }
-      return total;
+      default:
+        return 0;
     }
-    default:
-      return 0;
-  }
+  };
+  const length = measure(value, 0);
+  return length < 0 ? 0 : length;
 }
 
 /** Exact UTF-8 byte length of a valid UTF-16 string without allocating a Uint8Array. */
