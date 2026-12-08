@@ -605,7 +605,7 @@ export class APIClient {
       let built = compiled.pathParts[0] ?? "";
       let argIndex = 0;
       for (let i = 0; i < compiled.pathParams.length; i++) {
-        const name = compiled.pathParams[i]!;
+        const name = compiled.pathParams[i] ?? "";
         let value: unknown;
         if (appScoped && name === "organization_id") value = this.organizationId;
         else if (appScoped && name === "application_id") value = this.applicationId;
@@ -691,7 +691,8 @@ export class APIClient {
     for (const [name, value] of this.#defaultHeaders()) headers.set(name, value);
 
     // Body serialization: synchronous for JSON/empty, async only for multipart uploads.
-    let body: string | FormData | Promise<FormData> | undefined;
+    let body: string | undefined;
+    let multipartFiles: ReadonlySet<string> | undefined;
     if (op.body === "whole") {
       if (params !== undefined) {
         body = jsonBody(params);
@@ -710,7 +711,7 @@ export class APIClient {
         }
       }
       if (multipart) {
-        body = multipartBody(fields, files);
+        multipartFiles = files;
       } else {
         body = jsonBody(fields);
         headers.set("Content-Type", "application/json");
@@ -778,13 +779,13 @@ export class APIClient {
       signals = list;
     }
 
-    if (body instanceof Promise) {
-      return body.then((resolvedBody) => ({
+    if (multipartFiles !== undefined) {
+      return multipartBody(fields, multipartFiles).then((formData) => ({
         method: op.method,
         url,
         origin,
         headers,
-        body: resolvedBody,
+        body: formData,
         timeout,
         maxRetries,
         keyed,

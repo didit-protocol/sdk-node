@@ -269,7 +269,14 @@ export function redact<T>(value: T, secrets: readonly string[]): T {
     if (Array.isArray(input)) return input.map(scrub);
     if (isRecord(input)) {
       const out: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(input)) out[text(k)] = scrub(v);
+      for (const [k, v] of Object.entries(input)) {
+        Object.defineProperty(out, text(k), {
+          value: scrub(v),
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      }
       return out;
     }
     return input;
