@@ -285,9 +285,11 @@ describe("error & deserialization formal invariants", () => {
         fc.integer({ min: 400, max: 599 }),
         apiKeyArb,
         fc.oneof(
-          // Raw text / truncated JSON / HTML echoing raw, URL-encoded, and form-encoded secrets
+          // Raw text / truncated JSON / JSON / URL-encoded / empty echoing raw, JSON-escaped,
+          // percent-encoded, and form-encoded secrets
           fc.constant("raw"),
-          fc.constant("truncated_json"),
+          fc.constant("truncated_json_raw"),
+          fc.constant("truncated_json_escaped"),
           fc.constant("json_detail"),
           fc.constant("json_nested_key"),
           fc.constant("url_encoded"),
@@ -296,8 +298,13 @@ describe("error & deserialization formal invariants", () => {
         async (status, apiKey, mode) => {
           let body: string;
           if (mode === "raw") body = `Error for key ${apiKey} in upstream gateway`;
-          else if (mode === "truncated_json") body = `{"detail":"bad ${apiKey}`;
-          else if (mode === "json_detail") {
+          else if (mode === "truncated_json_raw") {
+            // Trailing `{` guarantees invalid JSON even when `apiKey` contains `"}`.
+            body = `{"detail":"bad ${apiKey} {`;
+          } else if (mode === "truncated_json_escaped") {
+            // Slicing off the closing `}` guarantees invalid JSON with a JSON-escaped secret.
+            body = JSON.stringify({ detail: `bad ${apiKey}` }).slice(0, -1);
+          } else if (mode === "json_detail") {
             body = JSON.stringify({ detail: `Rejected ${apiKey}`, request_id: `req_${apiKey}` });
           } else if (mode === "json_nested_key") {
             body = JSON.stringify({ [apiKey]: [`nested ${apiKey}`], extra: { k: apiKey } });
@@ -385,7 +392,8 @@ describe("error & deserialization formal invariants", () => {
       fc.asyncProperty(nonJsonArb, apiKeyArb, async (badBody, apiKey) => {
         const { fetch } = fakeFetch(() => ({
           status: 200,
-          body: `${badBody} ${apiKey}`,
+          // Trailing `{` guarantees invalid JSON even when `badBody` is `"` and `apiKey` ends with `"`.
+          body: `${badBody} ${apiKey} {`,
           contentType: "text/html",
         }));
         const didit = new Didit({ apiKey, maxRetries: 0, fetch });
