@@ -1,1 +1,1 @@
-{"source_head":"ebf03464abe516cf08605201fdfb1d042da091b2","incomplete":0,"base":"ebf03464abe516cf08605201fdfb1d042da091b2","before":{},"deleted":null,"source_changed":[]}
+{"source_head":"ebf03464abe516cf08605201fdfb1d042da091b2","incomplete":0,"base":"ebf03464abe516cf08605201fdfb1d042da091b2","before":{".github/workflows/ci.yml":"100644 blob 6a741b52c364d918e85490b08791fb4fc7a5be9a","tests/design-contract.test.ts":"100644 blob b56045e56027c372579a8e99ababff282350023e"},"deleted":null,"source_changed":[]}
