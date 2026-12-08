@@ -90,7 +90,7 @@ async function record(
   return out;
 }
 
-export function replyResponse(reply: Reply): Response {
+function replyResponse(reply: Reply): Response {
   const status = reply.status ?? 200;
   const headers = new Headers(reply.headers);
   let body: BodyInit | null = null;
