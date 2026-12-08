@@ -8711,7 +8711,7 @@
                   },
                   "expected_country": {
                     "type": "string",
-                    "description": "Country to verify against the document (ISO 3166-1 code, e.g. `ARG` or `AR`). A mismatch with the document's country adds `POA_COUNTRY_MISMATCH_WITH_PROVIDED`, governed by `poa_address_mismatch_action`.",
+                    "description": "Country of the holder's address to verify against the document (ISO 3166-1 code, e.g. `ARG` or `AR`). It is compared with the country of the address printed on the document (`poa_parsed_address.country`), not with `issuing_state`: a different readable address country adds `POA_COUNTRY_MISMATCH_WITH_PROVIDED`, governed by `poa_address_mismatch_action`. When the address country cannot be read, no mismatch is raised.",
                     "example": "ARG"
                   },
                   "expected_first_name": {
@@ -9090,7 +9090,7 @@
                         "issuing_state": {
                           "type": "string",
                           "nullable": true,
-                          "description": "Country the document was issued in, as extracted from the document — usually ISO 3166-1 alpha-3 (e.g. `ARG`).",
+                          "description": "Country that issued the document, ISO 3166-1 alpha-3 (e.g. `ARG`). For a government-issued document whose issuer names a single country's government, this is that country, even when the holder's address is abroad (a Turkish residence certificate for a holder living in Georgia returns `TUR`). Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is `poa_parsed_address.country`.",
                           "example": "ARG"
                         },
                         "document_type": {
@@ -12056,7 +12056,7 @@
             "name": "country",
             "in": "query",
             "required": false,
-            "description": "Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes of the ID document's issuing state (e.g. `ESP,USA`), which may differ from nationality. For KYB rows: the registry company's country code.",
+            "description": "Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes (e.g. `ESP,USA`) matched against the ID document's issuing state, the database-validation issuing state and, for a standalone AML screening, the screened nationality. It does not match the proof-of-address, expected-details or phone country that a row's `country` can show, and an issuing state may differ from nationality. For KYB rows: the registry company's country code.",
             "schema": {
               "type": "string"
             },
@@ -25372,7 +25372,7 @@
       },
       "delete": {
         "summary": "Delete workflow",
-        "description": "Permanently delete one workflow version (no undo). Existing sessions keep their verification results but their workflow reference is cleared; other versions in the same `workflow_id` group are not deleted.",
+        "description": "Permanently delete one unused workflow version (no undo). A version that an import job, a bulk session creation job or a verification session uses cannot be deleted: the request returns `409` with code `workflow_in_use`, nothing changes, and you archive the workflow in the Business Console instead. Other versions in the same `workflow_id` group are not deleted.",
         "operationId": "delete_workflow",
         "x-didit-sdk": {
           "resource": "workflows",
@@ -25424,6 +25424,36 @@
                   "Not found": {
                     "value": {
                       "detail": "Not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workflow version is in use and was not deleted. Archive the workflow in the Business Console instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowInUseError"
+                },
+                "examples": {
+                  "Used by an import job": {
+                    "value": {
+                      "detail": "An import job uses this version. Archive the workflow instead.",
+                      "code": "workflow_in_use"
+                    }
+                  },
+                  "Used by a bulk session creation job": {
+                    "value": {
+                      "detail": "A bulk session creation job uses this version. Archive the workflow instead.",
+                      "code": "workflow_in_use"
+                    }
+                  },
+                  "Used by a verification session": {
+                    "value": {
+                      "detail": "A verification session uses this version. Archive the workflow instead.",
+                      "code": "workflow_in_use"
                     }
                   }
                 }
@@ -40951,7 +40981,7 @@
                   "issuing_state": {
                     "type": "string",
                     "nullable": true,
-                    "description": "Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`.",
+                    "description": "Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`. Correcting only the issuing state keeps the holder's address country (`poa_parsed_address.country`) unchanged.",
                     "example": "ESP"
                   },
                   "document_type": {
@@ -41097,7 +41127,7 @@
                     "issuing_state": {
                       "type": "string",
                       "nullable": true,
-                      "description": "Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`.",
+                      "description": "Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return `400`. Correcting only the issuing state keeps the holder's address country (`poa_parsed_address.country`) unchanged.",
                       "example": "ESP"
                     },
                     "document_type": {
@@ -138675,7 +138705,7 @@
                 },
                 "issuing_state": {
                   "type": "string",
-                  "description": "Two-letter country code of the issuing state"
+                  "description": "Country that issued the document, ISO 3166-1 alpha-3 (e.g. `TUR`). For a government-issued document whose issuer names a single country's government, it is that country even when the holder's address is abroad. Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is `poa_parsed_address.country`."
                 },
                 "document_type": {
                   "type": "string",
@@ -142333,7 +142363,7 @@
           "country": {
             "type": "string",
             "nullable": true,
-            "description": "ISO 3166-1 alpha-3 country associated with the session, resolved in order: ID document issuing state, database-validation issuing state, proof-of-address issuing state, expected details, then the verified phone's country. May differ from nationality.",
+            "description": "ISO 3166-1 alpha-3 country associated with the session, resolved in order: ID document issuing state, database-validation issuing state, the proof-of-address holder's address country (`poa_parsed_address.country`, not the proof of address `issuing_state`), expected details, then the verified phone's country. Each source except expected details is used only when the workflow's response attributes expose it; the proof-of-address source needs `poa_parsed_address` exposed. `null` when no source applies, for example a proof-of-address-only session whose workflow exposes `issuing_state` but hides `poa_parsed_address`. May differ from nationality.",
             "example": "ESP"
           },
           "status": {
@@ -168722,6 +168752,27 @@
             "items": {
               "$ref": "#/components/schemas/MessageSender"
             }
+          }
+        }
+      },
+      "WorkflowInUseError": {
+        "type": "object",
+        "description": "The deletion is refused because an import job, a bulk session creation job or a verification session uses this workflow version. Nothing is deleted. Archive the workflow in the Business Console instead.",
+        "required": [
+          "detail",
+          "code"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "Which kind of record uses the version, and what to do instead."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "workflow_in_use"
+            ],
+            "description": "Stable error code for a deletion blocked by a record that uses the workflow version."
           }
         }
       },

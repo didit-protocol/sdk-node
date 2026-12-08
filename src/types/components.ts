@@ -11649,7 +11649,7 @@ export interface SessionDecisionPoaVerifications {
     "Not Finished" | "Approved" | "Declined" | "In Review" | "Resub Requested" | (string & {});
   /** URL of the proof of address document */
   document_file?: string;
-  /** Two-letter country code of the issuing state */
+  /** Country that issued the document, ISO 3166-1 alpha-3 (e.g. `TUR`). For a government-issued document whose issuer names a single country's government, it is that country even when the holder's address is abroad. Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is `poa_parsed_address.country`. */
   issuing_state?: string;
   /** Type of proof of address document */
   document_type?: string;
@@ -15737,7 +15737,7 @@ export interface UserSessionListItem {
     | null;
   /** Best available full name for the session, resolved in order: ID document OCR, AML screened data, database-validation screened data, proof-of-address document, then the expected details provided at session creation. `null` when none is available yet. */
   full_name: string | null;
-  /** ISO 3166-1 alpha-3 country associated with the session, resolved in order: ID document issuing state, database-validation issuing state, proof-of-address issuing state, expected details, then the verified phone's country. May differ from nationality. */
+  /** ISO 3166-1 alpha-3 country associated with the session, resolved in order: ID document issuing state, database-validation issuing state, the proof-of-address holder's address country (`poa_parsed_address.country`, not the proof of address `issuing_state`), expected details, then the verified phone's country. Each source except expected details is used only when the workflow's response attributes expose it; the proof-of-address source needs `poa_parsed_address` exposed. `null` when no source applies, for example a proof-of-address-only session whose workflow exposes `issuing_state` but hides `poa_parsed_address`. May differ from nationality. */
   country: string | null;
   /** Overall session status. See the [Verification Statuses](/integration/verification-statuses) page for the lifecycle. */
   status:
