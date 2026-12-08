@@ -24,12 +24,13 @@ export class SeenAlerts {
 
   /** Records `id`; false when it was already recorded and has not expired. */
   add(id: string, now = Date.now()): boolean {
+    // A live duplicate changes nothing: check it before making room.
+    if ((this.expires.get(id) ?? 0) > now) return false;
+    this.expires.delete(id);
     for (const [key, at] of this.expires) {
       if (at > now && this.expires.size < SEEN_MAX) break;
       this.expires.delete(key);
     }
-    if ((this.expires.get(id) ?? 0) > now) return false;
-    this.expires.delete(id);
     this.expires.set(id, now + SEEN_TTL_MS);
     return true;
   }
