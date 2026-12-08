@@ -395,10 +395,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function queryKeys(op: OperationSpec): [string, string][] {
-  return (op.query ?? []).map((q) => (typeof q === "string" ? [q, q] : [q[0], q[1]]));
-}
-
 /**
  * Sends the requests of every generated resource method. Use {@link Didit},
  * which adds the resources.
@@ -425,6 +421,8 @@ export class APIClient {
   readonly #fetch: Fetch;
   readonly #logLevel: LogLevel;
   readonly #logger: Logger;
+  readonly #secrets: readonly string[];
+  #validatedDefaultHeaders: readonly (readonly [string, string])[] | undefined;
 
   constructor(options: ClientOptions = {}) {
     this.#options = { ...options };
@@ -463,6 +461,10 @@ export class APIClient {
         console.debug(message);
       },
     };
+    const secrets: string[] = [];
+    if (this.#apiKey) secrets.push(this.#apiKey);
+    if (this.#accountToken) secrets.push(this.#accountToken);
+    this.#secrets = secrets;
   }
 
   /** The options this client was created with, merged with `overrides` (for `withOptions`). */
@@ -479,9 +481,7 @@ export class APIClient {
     params: unknown,
     options?: RequestOptions,
   ): APIPromise<T> {
-    const raw = this.#prepare(op, pathArgs, params, options).then((prepared) =>
-      this.#send(prepared),
-    );
+    const raw = this.#prepareAndSend(op, pathArgs, params, options);
     return new APIPromise<T>(raw, (r) => this.#parse<T>(op, r));
   }
 
@@ -492,9 +492,19 @@ export class APIClient {
     params: unknown,
     options?: RequestOptions,
   ): PagePromise<R, Item> {
-    const prepared = this.#prepare(op, pathArgs, params, options);
+    const prepared = Promise.resolve().then(() => this.#prepare(op, pathArgs, params, options));
     const raw = prepared.then((p) => this.#send(p));
     return new PagePromise<R, Item>(raw, async (r) => this.#page<R, Item>(op, await prepared, r));
+  }
+
+  async #prepareAndSend(
+    op: OperationSpec,
+    pathArgs: readonly string[],
+    params: unknown,
+    options?: RequestOptions,
+  ): Promise<RawResponse> {
+    const prepared = await this.#prepare(op, pathArgs, params, options);
+    return this.#send(prepared);
   }
 
   async #page<R, Item>(
@@ -548,115 +558,151 @@ export class APIClient {
     return build(prepared.url, raw);
   }
 
-  async #prepare(
+  #defaultHeaders(): readonly (readonly [string, string])[] {
+    if (this.#validatedDefaultHeaders !== undefined) return this.#validatedDefaultHeaders;
+    const raw = this.#options.defaultHeaders;
+    if (!raw) {
+      this.#validatedDefaultHeaders = [];
+      return this.#validatedDefaultHeaders;
+    }
+    const probe = new Headers();
+    const out: [string, string][] = [];
+    for (const [name, value] of Object.entries(raw)) {
+      setHeader(probe, name, value);
+      const lower = name.toLowerCase();
+      // A client-wide default never counts as an idempotency key or credential.
+      if (lower !== "idempotency-key" && lower !== "x-api-key" && lower !== "authorization") {
+        out.push([name, value]);
+      }
+    }
+    this.#validatedDefaultHeaders = out;
+    return out;
+  }
+
+  #prepare(
     op: OperationSpec,
     pathArgs: readonly string[],
     params: unknown,
-    options: RequestOptions = {},
-  ): Promise<PreparedRequest> {
+    options?: RequestOptions,
+  ): PreparedRequest | Promise<PreparedRequest> {
+    const compiled = compileOperation(op);
     const account = op.api === "account";
     const base = account ? this.accountBaseURL : this.baseURL;
     const origin = account ? this.#accountOrigin : this.#origin;
 
     // Path: application scope first, then the positional ids in template order.
-    const values: Record<string, unknown> = {};
-    const names = [...op.path.matchAll(/\{([^}]+)\}/g)].map((m) => m[1] ?? "");
-    let positional = names;
-    if (op.scope === "application") {
-      if (!this.organizationId || !this.applicationId) {
+    let encodedPath: string;
+    if (compiled.pathParams.length === 0) {
+      encodedPath = op.path;
+    } else {
+      const appScoped = op.scope === "application";
+      if (appScoped && (!this.organizationId || !this.applicationId)) {
         throw new ConfigurationError(
           "This method is application scoped: pass organizationId and applicationId to the client " +
             "(or set DIDIT_ORGANIZATION_ID and DIDIT_APPLICATION_ID).",
         );
       }
-      values.organization_id = this.organizationId;
-      values.application_id = this.applicationId;
-      positional = names.filter((n) => n !== "organization_id" && n !== "application_id");
+      let built = compiled.pathParts[0] ?? "";
+      let argIndex = 0;
+      for (let i = 0; i < compiled.pathParams.length; i++) {
+        const name = compiled.pathParams[i]!;
+        let value: unknown;
+        if (appScoped && name === "organization_id") value = this.organizationId;
+        else if (appScoped && name === "application_id") value = this.applicationId;
+        else value = pathArgs[argIndex++];
+        built += encodePathSegment(name, value) + (compiled.pathParts[i + 1] ?? "");
+      }
+      encodedPath = built;
     }
-    positional.forEach((name, i) => {
-      values[name] = pathArgs[i];
-    });
-    const url = new URL(base + encodePath(op.path, values));
 
     // Credentials, checked before anything is sent.
     const auth = op.auth ?? "api_key";
     const apiKey = this.#apiKey;
     const accountToken = this.#accountToken;
-    if (auth === "api_key" && !apiKey) {
-      throw new ConfigurationError(
-        "No API key: pass apiKey to the client or set the DIDIT_API_KEY environment variable.",
-      );
-    }
-    if (auth === "account_token" && !accountToken) {
-      throw new ConfigurationError(
-        "This account method needs an account token: call didit.account.login(...) and pass its " +
-          "access_token as accountToken (didit.withOptions({ accountToken })).",
-      );
-    }
-    if (auth === "api_key" && !HEADER_TOKEN.test(apiKey ?? "")) {
-      throw new ConfigurationError(
-        "The API key has characters an API key cannot have (spaces, line breaks or non-ASCII); copy it again from the console.",
-      );
-    }
-    if (auth === "account_token" && !HEADER_TOKEN.test(accountToken ?? "")) {
-      throw new ConfigurationError(
-        "The account token has characters a token cannot have (spaces, line breaks or non-ASCII).",
-      );
+    if (auth === "api_key") {
+      if (!apiKey) {
+        throw new ConfigurationError(
+          "No API key: pass apiKey to the client or set the DIDIT_API_KEY environment variable.",
+        );
+      }
+      if (!HEADER_TOKEN.test(apiKey)) {
+        throw new ConfigurationError(
+          "The API key has characters an API key cannot have (spaces, line breaks or non-ASCII); copy it again from the console.",
+        );
+      }
+    } else if (auth === "account_token") {
+      if (!accountToken) {
+        throw new ConfigurationError(
+          "This account method needs an account token: call didit.account.login(...) and pass its " +
+            "access_token as accountToken (didit.withOptions({ accountToken })).",
+        );
+      }
+      if (!HEADER_TOKEN.test(accountToken)) {
+        throw new ConfigurationError(
+          "The account token has characters a token cannot have (spaces, line breaks or non-ASCII).",
+        );
+      }
     }
 
     // Query string and body fields.
-    const fields: Record<string, unknown> =
-      isRecord(params) && op.body !== "whole" ? { ...params } : {};
-    for (const [key, wire] of queryKeys(op)) {
-      const value = fields[key];
-      Reflect.deleteProperty(fields, key);
-      if (value === undefined || value === null) continue;
-      for (const item of Array.isArray(value) ? (value as unknown[]) : [value]) {
-        url.searchParams.append(wire, scalarText(item));
+    let searchParams: URLSearchParams | undefined;
+    const hasQueryEntries = compiled.queryEntries !== null;
+    const hasExtraBody = options?.body !== undefined;
+    const paramsIsRecord = isRecord(params);
+    const needsFieldsCopy =
+      op.body !== "whole" &&
+      (hasQueryEntries || hasExtraBody || (op.body !== undefined && !paramsIsRecord));
+    const fields: Record<string, unknown> = needsFieldsCopy
+      ? paramsIsRecord
+        ? { ...params }
+        : {}
+      : paramsIsRecord
+        ? params
+        : {};
+
+    if (compiled.queryEntries !== null) {
+      for (const [key, wire] of compiled.queryEntries) {
+        const value = fields[key];
+        if (value !== undefined) Reflect.deleteProperty(fields, key);
+        if (value === undefined || value === null) continue;
+        searchParams ??= new URLSearchParams();
+        if (Array.isArray(value)) {
+          for (const item of value as unknown[]) searchParams.append(wire, scalarText(item));
+        } else {
+          searchParams.append(wire, scalarText(value));
+        }
       }
     }
-    for (const [key, value] of Object.entries(options.query ?? {})) {
-      if (value !== undefined && value !== null) url.searchParams.append(key, scalarText(value));
+    if (options?.query) {
+      for (const [key, value] of Object.entries(options.query)) {
+        if (value !== undefined && value !== null) {
+          searchParams ??= new URLSearchParams();
+          searchParams.append(key, scalarText(value));
+        }
+      }
     }
+    const qs = searchParams?.toString();
+    const url = qs ? `${base}${encodedPath}?${qs}` : `${base}${encodedPath}`;
 
     const headers = new Headers();
     headers.set("Accept", op.accept ?? "application/json");
     headers.set("User-Agent", userAgent());
     headers.set("X-Didit-Client", clientHeader());
-    for (const [name, value] of Object.entries(this.#options.defaultHeaders ?? {}))
-      setHeader(headers, name, value);
-    // A client-wide default never counts as an idempotency key (per request only).
-    headers.delete("Idempotency-Key");
+    for (const [name, value] of this.#defaultHeaders()) headers.set(name, value);
 
-    let body: string | FormData | undefined;
-    if (op.body === "whole") {
-      if (params !== undefined) {
-        body = jsonBody(params);
-        headers.set("Content-Type", "application/json");
+    // Per-request headers and idempotency key.
+    let key: unknown = options?.idempotencyKey;
+    let hasPerRequestHeaders = false;
+    if (options?.headers) {
+      hasPerRequestHeaders = true;
+      for (const [name, value] of Object.entries(options.headers)) {
+        if (name.toLowerCase() === "idempotency-key") {
+          if (key === undefined && value !== undefined && value !== null) key = value;
+          continue;
+        }
+        if (value === null) headers.delete(name);
+        else if (value !== undefined) setHeader(headers, name, value);
       }
-    } else if (op.body !== undefined) {
-      Object.assign(fields, options.body ?? {});
-      const files = new Set(op.files ?? []);
-      const multipart =
-        op.body === "multipart" ||
-        (op.body === "auto" && [...files].some((name) => isUploadable(fields[name])));
-      if (multipart) {
-        body = await multipartBody(fields, files);
-      } else {
-        body = jsonBody(fields);
-        headers.set("Content-Type", "application/json");
-      }
-    }
-    // The effective key: the option, else a per-request raw header (any casing).
-    // Client defaults never count (they were stripped above).
-    let key: unknown = options.idempotencyKey;
-    for (const [name, value] of Object.entries(options.headers ?? {})) {
-      if (name.toLowerCase() === "idempotency-key") {
-        if (key === undefined && value !== undefined && value !== null) key = value;
-        continue;
-      }
-      if (value === null) headers.delete(name);
-      else if (value !== undefined) setHeader(headers, name, value);
     }
     // 1 to 255 printable ASCII characters (space to "~") that neither start nor end with a space: the key
     // travels as an HTTP header value that the server trims.
@@ -666,51 +712,122 @@ export class APIClient {
           "that neither start nor end with a space.",
       );
     }
-    // Carrying a key is decided on the final headers: only the allow-listed methods send it.
-    if (typeof key === "string" && KEY_METHODS.has(op.method)) {
-      setHeader(headers, "Idempotency-Key", key);
-    }
+    const keyed = typeof key === "string" && KEY_METHODS.has(op.method);
+    if (keyed) setHeader(headers, "Idempotency-Key", key);
+
     // Credentials last, so no default or per-request header can replace, remove
     // or redirect them: each only ever goes to the origin of the API it belongs to.
-    for (const name of CREDENTIAL_HEADERS) headers.delete(name);
+    if (hasPerRequestHeaders) {
+      for (const name of CREDENTIAL_HEADERS) headers.delete(name);
+    }
     if (auth === "api_key") headers.set("x-api-key", apiKey ?? "");
     else if (auth === "account_token") headers.set("Authorization", `Bearer ${accountToken ?? ""}`);
 
-    const timeout = options.timeout ?? this.timeout;
+    const timeout = options?.timeout ?? this.timeout;
     if (!Number.isFinite(timeout) || timeout <= 0) {
       throw new ConfigurationError("timeout must be a positive number of milliseconds.");
     }
-    const maxRetries = options.maxRetries ?? this.maxRetries;
+    const maxRetries = options?.maxRetries ?? this.maxRetries;
     if (!Number.isInteger(maxRetries) || maxRetries < 0) {
       throw new ConfigurationError("maxRetries must be an integer, 0 or more.");
     }
     const clientFetchOptions = this.#options.fetchOptions;
+    const reqFetchOptions = options?.fetchOptions;
     const fetchOptions =
-      clientFetchOptions || options.fetchOptions
-        ? { ...clientFetchOptions, ...options.fetchOptions }
-        : undefined;
+      clientFetchOptions && reqFetchOptions
+        ? { ...clientFetchOptions, ...reqFetchOptions }
+        : (reqFetchOptions ?? clientFetchOptions);
+
     // The fetch gets its own signal (timeouts), so each of these is listened to instead.
-    const signals = [options.signal, clientFetchOptions?.signal, options.fetchOptions?.signal]
-      .filter((s): s is AbortSignal => s !== undefined && s !== null)
-      .filter((s, i, all) => all.indexOf(s) === i);
+    let signals: readonly AbortSignal[] = EMPTY_SIGNALS;
+    const s1 = options?.signal;
+    const s2 = clientFetchOptions?.signal;
+    const s3 = reqFetchOptions?.signal;
+    if (s1 || s2 || s3) {
+      const list: AbortSignal[] = [];
+      if (s1) list.push(s1);
+      if (s2 && !list.includes(s2)) list.push(s2);
+      if (s3 && !list.includes(s3)) list.push(s3);
+      signals = list;
+    }
+
+    // Body serialization: synchronous for JSON/empty, async only for multipart uploads.
+    if (op.body === "whole") {
+      let body: string | undefined;
+      if (params !== undefined) {
+        body = jsonBody(params);
+        if (!hasPerRequestHeaders || !headers.has("content-type")) {
+          headers.set("Content-Type", "application/json");
+        }
+      }
+      return {
+        method: op.method,
+        url,
+        origin,
+        headers,
+        body,
+        timeout,
+        maxRetries,
+        keyed,
+        signals,
+        fetchOptions,
+      };
+    }
+    if (op.body !== undefined) {
+      if (options?.body) Object.assign(fields, options.body);
+      const files = compiled.fileSet ?? EMPTY_SET;
+      let multipart = op.body === "multipart";
+      if (!multipart && op.body === "auto" && files.size > 0) {
+        for (const name of files) {
+          if (isUploadable(fields[name])) {
+            multipart = true;
+            break;
+          }
+        }
+      }
+      if (multipart) {
+        return multipartBody(fields, files).then((body) => ({
+          method: op.method,
+          url,
+          origin,
+          headers,
+          body,
+          timeout,
+          maxRetries,
+          keyed,
+          signals,
+          fetchOptions,
+        }));
+      }
+      const body = jsonBody(fields);
+      if (!hasPerRequestHeaders || !headers.has("content-type")) {
+        headers.set("Content-Type", "application/json");
+      }
+      return {
+        method: op.method,
+        url,
+        origin,
+        headers,
+        body,
+        timeout,
+        maxRetries,
+        keyed,
+        signals,
+        fetchOptions,
+      };
+    }
     return {
       method: op.method,
-      url: url.href,
+      url,
       origin,
       headers,
-      body,
+      body: undefined,
       timeout,
       maxRetries,
-      keyed: headers.has("Idempotency-Key"),
+      keyed,
       signals,
       fetchOptions,
     };
-  }
-
-  #secrets(): string[] {
-    return [this.#apiKey, this.#accountToken].filter(
-      (s): s is string => typeof s === "string" && s !== "",
-    );
   }
 
   #log(
@@ -737,46 +854,54 @@ export class APIClient {
   /** Send with retries; resolves with a 2xx response whose body is not read yet. */
   async #send(prepared: PreparedRequest): Promise<RawResponse> {
     const { method, signals } = prepared;
-    const aborted = (): AbortSignal | undefined => signals.find((s) => s.aborted);
+    const hasSignals = signals.length > 0;
+    const debug = this.#logLevel === "debug";
     for (let attempt = 0; ; attempt++) {
-      const before = aborted();
-      if (before) throw abortError(before);
+      if (hasSignals) {
+        const before = signals.find((s) => s.aborted);
+        if (before) throw abortError(before);
+      }
       const controller = new AbortController();
-      const timedOut = { value: false };
+      let timedOut = false;
       const timer = setTimeout(() => {
-        timedOut.value = true;
+        timedOut = true;
         controller.abort();
       }, prepared.timeout);
-      const unlink = onAnyAbort(signals, () => {
-        controller.abort();
-      });
+      const unlink = hasSignals
+        ? onAnyAbort(signals, () => {
+            controller.abort();
+          })
+        : undefined;
       const done = (): void => {
         clearTimeout(timer);
-        unlink();
+        unlink?.();
       };
-      const started = Date.now();
+      const started = debug ? Date.now() : 0;
       let response: Response;
       try {
         response = await this.#fetchFollowingRedirects(prepared, controller.signal);
       } catch (error) {
         done();
-        const cancelled = aborted();
-        if (cancelled) throw abortError(cancelled);
-        const label = timedOut.value ? "timeout" : "connection error";
-        this.#log(method, prepared.url, started, attempt, undefined, label);
+        if (hasSignals) {
+          const cancelled = signals.find((s) => s.aborted);
+          if (cancelled) throw abortError(cancelled);
+        }
+        if (debug) {
+          this.#log(method, prepared.url, started, attempt, undefined, timedOut ? "timeout" : "connection error");
+        }
         const safe = IDEMPOTENT.has(method) || prepared.keyed;
-        const retry = timedOut.value ? safe : safe || failedBeforeSending(error);
+        const retry = timedOut ? safe : safe || failedBeforeSending(error);
         if (retry && attempt < prepared.maxRetries) {
           await sleep(retryDelay(attempt), signals);
           continue;
         }
-        if (timedOut.value) throw new APITimeoutError(undefined, { cause: error });
+        if (timedOut) throw new APITimeoutError(undefined, { cause: error });
         if (error instanceof DiditError) throw error;
         throw new APIConnectionError(undefined, { cause: error });
       }
-      this.#log(method, prepared.url, started, attempt, response);
+      if (debug) this.#log(method, prepared.url, started, attempt, response);
       if (response.status >= 200 && response.status < 300) {
-        return { response, done, timedOut: () => timedOut.value };
+        return { response, done, timedOut: () => timedOut };
       }
 
       // An error status: read the body (still under the timeout) for the error.
@@ -803,7 +928,7 @@ export class APIClient {
       } catch {
         // Not JSON: keep the text.
       }
-      throw makeStatusError(response.status, body, response.headers, this.#secrets());
+      throw makeStatusError(response.status, body, response.headers, this.#secrets);
     }
   }
 
@@ -817,19 +942,26 @@ export class APIClient {
   ): Promise<Response> {
     let url = prepared.url;
     for (let hop = 0; ; hop++) {
-      const init: RequestInit = {
-        ...prepared.fetchOptions,
-        method: prepared.method,
-        headers: prepared.headers,
-        signal,
-        redirect: "manual",
-      };
+      const init: RequestInit = prepared.fetchOptions
+        ? {
+            ...prepared.fetchOptions,
+            method: prepared.method,
+            headers: prepared.headers,
+            signal,
+            redirect: "manual",
+          }
+        : {
+            method: prepared.method,
+            headers: prepared.headers,
+            signal,
+            redirect: "manual",
+          };
       if (prepared.body !== undefined) init.body = prepared.body;
       const response = await this.#fetch(url, init);
+      if (!isRedirectStatus(response.status)) return response;
       const location = response.headers.get("location");
-      const redirect = [301, 302, 303, 307, 308].includes(response.status) && location !== null;
       if (
-        !redirect ||
+        location === null ||
         hop >= MAX_REDIRECTS ||
         (prepared.method !== "GET" && prepared.method !== "HEAD")
       ) {
@@ -855,7 +987,7 @@ export class APIClient {
         return (type && blob.type !== type ? new Blob([blob], { type }) : blob) as T;
       }
       const text = await response.text();
-      if (response.status === 204 || text.trim() === "") return null as T;
+      if (response.status === 204 || text.length === 0 || isBlank(text)) return null as T;
       let data: unknown;
       try {
         data = JSON.parse(text);
