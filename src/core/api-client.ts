@@ -226,7 +226,7 @@ function scalarText(value: unknown): string {
 }
 
 /** Fill `{name}` placeholders. Empty ids and the dot segments are refused so an id can never change the endpoint. */
-export function encodePath(template: string, values: Record<string, unknown>): string {
+function encodePath(template: string, values: Record<string, unknown>): string {
   return template.replace(/\{([^}]+)\}/g, (_, name: string) => {
     const value = values[name];
     if (value === undefined || value === null) {

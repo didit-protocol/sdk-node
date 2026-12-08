@@ -278,7 +278,7 @@ export function redact<T>(value: T, secrets: readonly string[]): T {
 }
 
 /** A copy of `headers` with every secret replaced (a server may echo a credential in a header). */
-export function redactHeaders(headers: Headers, secrets: readonly string[]): Headers {
+function redactHeaders(headers: Headers, secrets: readonly string[]): Headers {
   const out = new Headers();
   headers.forEach((value, name) => {
     out.append(name, redact(value, secrets));
@@ -312,7 +312,7 @@ const REDACTED = "[redacted]";
  * spelling of the raw text does not matter. A redacted key that collides with another key is
  * numbered (`[redacted]`, `[redacted]2`, ...).
  */
-export function redactStructured(value: unknown, secrets: readonly string[]): unknown {
+function redactStructured(value: unknown, secrets: readonly string[]): unknown {
   const active = secrets.filter((s) => s.length > 0);
   const text = (input: string): string =>
     active.some((secret) => input.includes(secret)) ? REDACTED : input;
