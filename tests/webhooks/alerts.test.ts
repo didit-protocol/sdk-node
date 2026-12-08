@@ -239,6 +239,68 @@ describe("timestamp", () => {
   });
 });
 
+describe("headers as received", () => {
+  it("does not trim X-Timestamp or X-Signature-V2", async () => {
+    const headers = signed(TEST_BODY);
+    for (const ts of [` ${NOW}`, `${NOW} `, `${NOW}\t`, `\u00a0${NOW}`]) {
+      expect(
+        await reasonOf(verifyAlertWebhook(TEST_BODY, { ...headers, "X-Timestamp": ts }, SECRET)),
+      ).toBe("missing_timestamp");
+    }
+    const sig = headers["X-Signature-V2"]!;
+    for (const bad of [` ${sig}`, `${sig} `, `${sig}\n`, " "]) {
+      expect(
+        await reasonOf(
+          verifyAlertWebhook(TEST_BODY, { ...headers, "X-Signature-V2": bad }, SECRET),
+        ),
+      ).toBe("invalid_signature");
+    }
+  });
+
+  it("refuses a malformed signature: uppercase, short, long or not hex", async () => {
+    const headers = signed(TEST_BODY);
+    const sig = headers["X-Signature-V2"]!;
+    for (const bad of [
+      sig.toUpperCase(),
+      sig.slice(1),
+      `${sig}0`,
+      `${sig.slice(1)}g`,
+      `sha256=${sig}`,
+    ]) {
+      expect(
+        await reasonOf(
+          verifyAlertWebhook(TEST_BODY, { ...headers, "X-Signature-V2": bad }, SECRET),
+        ),
+      ).toBe("invalid_signature");
+    }
+  });
+
+  it("checks the headers before it reads a body string that has no UTF-8 bytes", async () => {
+    const body = '{"webhook_type":"alert.test","title":"\ud800"}';
+    const sig = "0".repeat(64);
+    expect(await reasonOf(verifyAlertWebhook(body, { "X-Signature-V2": sig }, SECRET))).toBe(
+      "missing_timestamp",
+    );
+    expect(
+      await reasonOf(
+        verifyAlertWebhook(
+          body,
+          { "X-Timestamp": String(NOW - 301), "X-Signature-V2": sig },
+          SECRET,
+        ),
+      ),
+    ).toBe("timestamp_out_of_tolerance");
+    expect(await reasonOf(verifyAlertWebhook(body, { "X-Timestamp": String(NOW) }, SECRET))).toBe(
+      "missing_signature",
+    );
+    expect(
+      await reasonOf(
+        verifyAlertWebhook(body, { "X-Timestamp": String(NOW), "X-Signature-V2": sig }, SECRET),
+      ),
+    ).toBe("invalid_signature");
+  });
+});
+
 describe("payload", () => {
   it("refuses a signed body that is not a JSON object with a webhook_type", async () => {
     for (const body of [

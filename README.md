@@ -293,7 +293,7 @@ Team alerts sent to an Alert webhook destination (Organization settings > Team n
 Verify them with `webhooks.verifyAlert(rawBody, headers, secret, options?)`, also available as `didit.webhooks.verifyAlert(...)`; `webhooks.verify` refuses them, and `verifyAlert` refuses verification webhooks.
 
 - `secret`: the destination's full signing secret, including its `whsec_` prefix.
-- It checks that `X-Timestamp` is within `options.tolerance` seconds of now (default 300), then that `X-Signature-V2` is the HMAC-SHA256 of `X-Timestamp + "." + rawBody`, compared in constant time, and only then parses the body.
+- It checks that `X-Timestamp` is unix seconds within `options.tolerance` seconds of now (default 300), then that `X-Signature-V2` is the lowercase hex HMAC-SHA256 of `X-Timestamp + "." + rawBody`, compared in constant time, and only then parses the body. Both headers are read exactly as received, without trimming, and checked before the body is read.
 - Failures throw `WebhookVerificationError` with the same `reason` values as `verify`.
 
 ```ts
