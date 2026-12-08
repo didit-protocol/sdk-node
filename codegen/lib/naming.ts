@@ -2,7 +2,7 @@
 
 const WORD = /[A-Z]+(?=[A-Z][a-z0-9])|[A-Z]?[a-z0-9]+|[A-Z]+|[0-9]+/g;
 
-export function words(text: string): string[] {
+function words(text: string): string[] {
   return text.replace(/[^A-Za-z0-9]+/g, " ").match(WORD) ?? [];
 }
 

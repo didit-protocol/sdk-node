@@ -28,7 +28,7 @@ defaults:
 
 jobs:
   lint:
-    name: Lint (eslint, prettier)
+    name: Lint (eslint, prettier, knip, agent docs)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,6 +36,28 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Agent instructions & DESIGN.md byte-identity drift check
+        run: |
+          agents_bytes=$(wc -c < AGENTS.md)
+          if [ "$agents_bytes" -gt 1536 ]; then
+            echo "::error::AGENTS.md is ${agents_bytes} bytes (limit: 1536 bytes)."
+            exit 1
+          fi
+          claude_lines=$(grep -cve '^[[:space:]]*$' CLAUDE.md)
+          if [ "$claude_lines" -gt 2 ] || ! grep -q 'AGENTS.md' CLAUDE.md; then
+            echo "::error::CLAUDE.md must stay a <=2-line pointer to AGENTS.md."
+            exit 1
+          fi
+          # Cross-SDK byte-identity of docs/DESIGN.md across all 7 server SDKs is enforced
+          # by didit-protocol/product-automations/scripts/server-sdks/design_check.py
+          # (spec-sync.yml syncs only OpenAPI/generated artifacts). Pin the SHA-256 here
+          # so unilateral edits in this repository fail CI immediately.
+          expected_design_sha256="0a3294dc7154fa714cdff9558e9a4c987a8eb0eac61859941cc32f87a6fc3d88"
+          actual_design_sha256=$(sha256sum docs/DESIGN.md | awk '{print $1}')
+          if [ "$actual_design_sha256" != "$expected_design_sha256" ]; then
+            echo "::error::docs/DESIGN.md SHA-256 is ${actual_design_sha256} (expected ${expected_design_sha256}). Update docs/DESIGN.md across all 7 server SDKs with product-automations/scripts/server-sdks/design_check.py and update the pinned digest in .github/workflows/ci.yml and tests/design-contract.test.ts."
+            exit 1
+          fi
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - name: Set up Node.js
@@ -44,11 +66,30 @@ jobs:
           node-version: 22
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: eslint
-        run: pnpm exec eslint .
-      - name: prettier --check
-        run: pnpm exec prettier --check .
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: eslint, prettier & knip (parallel)
+        run: |
+          status=0
+          pnpm exec eslint . > "$RUNNER_TEMP/eslint.log" 2>&1 &
+          p_eslint=$!
+          pnpm exec prettier --check . > "$RUNNER_TEMP/prettier.log" 2>&1 &
+          p_prettier=$!
+          pnpm knip > "$RUNNER_TEMP/knip.log" 2>&1 &
+          p_knip=$!
+          for pair in "eslint:$p_eslint" "prettier:$p_prettier" "knip:$p_knip"; do
+            name="${pair%%:*}"
+            pid="${pair#*:}"
+            echo "::group::$name"
+            if wait "$pid"; then
+              cat "$RUNNER_TEMP/${name}.log"
+            else
+              cat "$RUNNER_TEMP/${name}.log"
+              echo "::error::${name} failed"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$status"
 
   typecheck:
     name: Type check (tsc strict)
@@ -67,9 +108,24 @@ jobs:
           node-version: 22
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: tsc (SDK, tests, generator, examples; and the package without Node.js types)
-        run: pnpm typecheck
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: tsc (SDK, tests, generator, examples; and the package without Node.js types — parallel)
+        run: |
+          status=0
+          pnpm exec tsc -p tsconfig.json > "$RUNNER_TEMP/tsc-full.log" 2>&1 &
+          p_full=$!
+          pnpm exec tsc -p tsconfig.build.json --noEmit > "$RUNNER_TEMP/tsc-build.log" 2>&1 &
+          p_build=$!
+          for pair in "tsc-full:$p_full" "tsc-build:$p_build"; do
+            name="${pair%%:*}"
+            pid="${pair#*:}"
+            if ! wait "$pid"; then
+              cat "$RUNNER_TEMP/${name}.log"
+              echo "::error::${name} failed"
+              status=1
+            fi
+          done
+          exit "$status"
 
   codegen:
     name: Generated code is up to date
@@ -88,7 +144,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
       - name: Regenerate and compare with the committed code
         # Fails when src/resources, src/types, tests/generated or api.md differ from
         # what codegen/ produces from openapi/. Fix: pnpm generate
@@ -106,11 +162,31 @@ jobs:
           pnpm spec-sync --from-dir "$upstream" --summary "$RUNNER_TEMP/spec-sync-summary.md"
           pnpm generate
           bash .github/scripts/scan-spec-sync.sh
-          pnpm exec eslint .
-          pnpm exec prettier --check .
-          pnpm typecheck
-          pnpm test
-          pnpm build
+          status=0
+          pnpm exec eslint . > "$RUNNER_TEMP/sim-eslint.log" 2>&1 &
+          p_eslint=$!
+          pnpm exec prettier --check . > "$RUNNER_TEMP/sim-prettier.log" 2>&1 &
+          p_prettier=$!
+          pnpm typecheck > "$RUNNER_TEMP/sim-typecheck.log" 2>&1 &
+          p_typecheck=$!
+          pnpm test > "$RUNNER_TEMP/sim-test.log" 2>&1 &
+          p_test=$!
+          pnpm build > "$RUNNER_TEMP/sim-build.log" 2>&1 &
+          p_build=$!
+          for pair in "sim-eslint:$p_eslint" "sim-prettier:$p_prettier" "sim-typecheck:$p_typecheck" "sim-test:$p_test" "sim-build:$p_build"; do
+            name="${pair%%:*}"
+            pid="${pair#*:}"
+            echo "::group::$name"
+            if wait "$pid"; then
+              cat "$RUNNER_TEMP/${name}.log"
+            else
+              cat "$RUNNER_TEMP/${name}.log"
+              echo "::error::${name} failed"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          [ "$status" -eq 0 ] || exit "$status"
           pnpm check:package
 
   test:
@@ -148,7 +224,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
       - name: vitest
         if: ${{ !matrix.coverage }}
         env:
@@ -175,7 +251,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
       - name: Build (tsup, ESM and CommonJS with declarations)
         run: pnpm build
       - name: publint and are-the-types-wrong
@@ -311,7 +387,7 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         if: steps.key.outputs.present == 'true'
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
       - name: vitest (live)
         if: steps.key.outputs.present == 'true'
         # The key reaches only this step, through the environment; it is never printed.

@@ -7,11 +7,10 @@ export type Json = unknown;
 export type JsonObject = Record<string, unknown>;
 
 export const HTTP_METHODS = ["get", "put", "post", "delete", "patch", "head"] as const;
-export type HttpMethod = (typeof HTTP_METHODS)[number];
+type HttpMethod = (typeof HTTP_METHODS)[number];
 const AUTH_VALUES = new Set(["api_key", "account_token", "none", "device_token", "public"]);
 const SDK_KEYS = new Set(["resource", "method", "auth", "server", "scope"]);
-export const APPLICATION_PREFIX =
-  "/v3/organization/{organization_id}/application/{application_id}/";
+const APPLICATION_PREFIX = "/v3/organization/{organization_id}/application/{application_id}/";
 const SNAKE = /^[a-z][a-z0-9_]*$/;
 
 /** The OpenAPI documents or the overlay cannot be turned into the SDK. */
@@ -23,9 +22,9 @@ export function isObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export type Auth = "api_key" | "account_token" | "none" | "device_token" | "public";
+type Auth = "api_key" | "account_token" | "none" | "device_token" | "public";
 
-export interface SdkNaming {
+interface SdkNaming {
   resource: string;
   method: string;
   auth: Auth;
@@ -33,7 +32,7 @@ export interface SdkNaming {
   scope?: "application";
 }
 
-export function parseNaming(where: string, raw: unknown): SdkNaming {
+function parseNaming(where: string, raw: unknown): SdkNaming {
   if (!isObject(raw)) throw new CodegenError(`${where}: x-didit-sdk must be an object.`);
   const unknown = Object.keys(raw).filter((k) => !SDK_KEYS.has(k));
   if (unknown.length) {
@@ -131,7 +130,7 @@ export interface Operation {
   parameters: JsonObject[];
 }
 
-export interface DeprecatedEntry {
+interface DeprecatedEntry {
   "x-didit-sdk": unknown;
   operation_key: string;
   reason: "removed" | "renamed";

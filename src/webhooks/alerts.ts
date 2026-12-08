@@ -16,11 +16,11 @@ import { hasLoneSurrogate } from "./canonical.js";
 import { decodeUtf8 } from "./json.js";
 import {
   checkTolerance,
-  Keys,
-  matches,
-  normaliseHeaders,
+  copyBodyBytes,
+  decodeHex64,
+  extractHeaders,
+  matchesSignatures,
   normaliseSecrets,
-  rawBodyBytes,
   type WebhookHeaders,
   type WebhookSecret,
 } from "./verify.js";
@@ -230,9 +230,7 @@ export interface VerifyAlertWebhookOptions {
   tolerance?: number;
 }
 
-const SIGNATURE_HEADER = "x-signature-v2";
 const TIMESTAMP_HEADER = /^[0-9]{1,20}$/;
-const SIGNATURE = /^[0-9a-f]{64}$/;
 const encoder = new TextEncoder();
 const USAGE =
   "verifyAlertWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer.";
@@ -272,7 +270,7 @@ export async function verifyAlertWebhook(
   secret: WebhookSecret,
   options: VerifyAlertWebhookOptions = {},
 ): Promise<AlertEvent> {
-  const keys = new Keys(normaliseSecrets(secret));
+  const secrets = normaliseSecrets(secret);
   const tolerance = checkTolerance(options.tolerance);
   if (
     typeof rawBody !== "string" &&
@@ -282,9 +280,7 @@ export async function verifyAlertWebhook(
     throw new TypeError(USAGE);
   }
   // The headers exactly as received: no trimming, so " 1795594511" is malformed.
-  const received = normaliseHeaders(headers, false);
-
-  const timestamp = received.get("x-timestamp");
+  const { timestamp, sigV2: signature } = extractHeaders(headers, false);
   if (timestamp === undefined || !TIMESTAMP_HEADER.test(timestamp)) {
     throw new WebhookVerificationError(
       "missing_timestamp",
@@ -297,7 +293,6 @@ export async function verifyAlertWebhook(
       `The alert timestamp is more than ${tolerance} seconds away from now; it may be a replay.`,
     );
   }
-  const signature = received.get(SIGNATURE_HEADER);
   if (!signature) {
     throw new WebhookVerificationError(
       "missing_signature",
@@ -306,15 +301,17 @@ export async function verifyAlertWebhook(
   }
   // Malformed signatures and text that has no UTF-8 bytes (a lone surrogate)
   // can match nothing: refuse them before the body is copied.
-  if (!SIGNATURE.test(signature) || (typeof rawBody === "string" && hasLoneSurrogate(rawBody))) {
+  const decoded = decodeHex64(signature);
+  if (!decoded || (typeof rawBody === "string" && hasLoneSurrogate(rawBody))) {
     throw invalidSignature();
   }
-  const bytes = rawBodyBytes(rawBody, USAGE);
+  const bytes =
+    typeof rawBody === "string" ? encoder.encode(rawBody) : copyBodyBytes(rawBody, USAGE);
   const prefix = encoder.encode(`${timestamp}.`);
   const message = new Uint8Array(prefix.length + bytes.length);
   message.set(prefix);
   message.set(bytes, prefix.length);
-  if (!(await matches(message, keys, [signature]))) throw invalidSignature();
+  if (!(await matchesSignatures(message, secrets, [decoded]))) throw invalidSignature();
 
   let body: unknown;
   try {
