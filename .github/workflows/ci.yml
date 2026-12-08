@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Agent instructions drift check (AGENTS.md <= 1.5 KiB, CLAUDE.md pointer)
+      - name: Agent instructions & DESIGN.md byte-identity drift check
         run: |
           agents_bytes=$(wc -c < AGENTS.md)
           if [ "$agents_bytes" -gt 1536 ]; then
@@ -46,6 +46,16 @@ jobs:
           claude_lines=$(grep -cve '^[[:space:]]*$' CLAUDE.md)
           if [ "$claude_lines" -gt 2 ] || ! grep -q 'AGENTS.md' CLAUDE.md; then
             echo "::error::CLAUDE.md must stay a <=2-line pointer to AGENTS.md."
+            exit 1
+          fi
+          # Cross-SDK byte-identity of docs/DESIGN.md across all 7 server SDKs is enforced
+          # by didit-protocol/product-automations/scripts/server-sdks/design_check.py
+          # (spec-sync.yml syncs only OpenAPI/generated artifacts). Pin the SHA-256 here
+          # so unilateral edits in this repository fail CI immediately.
+          expected_design_sha256="5fdd88cf6a65292048269dbffa03466f082f066bc1449afb573fa506d07e618c"
+          actual_design_sha256=$(sha256sum docs/DESIGN.md | awk '{print $1}')
+          if [ "$actual_design_sha256" != "$expected_design_sha256" ]; then
+            echo "::error::docs/DESIGN.md SHA-256 is ${actual_design_sha256} (expected ${expected_design_sha256}). Update docs/DESIGN.md across all 7 server SDKs with product-automations/scripts/server-sdks/design_check.py and update the pinned digest in .github/workflows/ci.yml and tests/design-contract.test.ts."
             exit 1
           fi
       - name: Set up pnpm
