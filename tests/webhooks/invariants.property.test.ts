@@ -172,7 +172,7 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
             const parsed = parseJson(decodeUtf8(tampered));
             sameCanonical = isJsonObject(parsed) && canonicalJson(parsed) === canonical;
           } catch {
-            sameCanonical = false;
+            // Invalid UTF-8 or JSON cannot share canonical form.
           }
 
           const bothHeaders = {
