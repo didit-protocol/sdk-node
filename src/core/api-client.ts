@@ -331,8 +331,8 @@ function canFastStringify(value: unknown, depth: number): boolean {
   if (depth > 64) return false;
   if (value instanceof Date) return true;
   if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i++) {
-      if (!canFastStringify(value[i], depth + 1)) return false;
+    for (const item of value as unknown[]) {
+      if (!canFastStringify(item, depth + 1)) return false;
     }
     return true;
   }
@@ -745,8 +745,11 @@ export class APIClient {
           "that neither start nor end with a space.",
       );
     }
-    const keyed = typeof key === "string" && KEY_METHODS.has(op.method);
-    if (keyed) setHeader(headers, "Idempotency-Key", key);
+    let keyed = false;
+    if (typeof key === "string" && KEY_METHODS.has(op.method)) {
+      keyed = true;
+      setHeader(headers, "Idempotency-Key", key);
+    }
 
     // Credentials last, so no default or per-request header can replace, remove
     // or redirect them: each only ever goes to the origin of the API it belongs to.
@@ -844,9 +847,9 @@ export class APIClient {
         if (before) throw abortError(before);
       }
       const controller = new AbortController();
-      let timedOut = false;
+      const timedOut = { value: false };
       const timer = setTimeout(() => {
-        timedOut = true;
+        timedOut.value = true;
         controller.abort();
       }, prepared.timeout);
       const unlink = hasSignals
@@ -875,22 +878,22 @@ export class APIClient {
             started,
             attempt,
             undefined,
-            timedOut ? "timeout" : "connection error",
+            timedOut.value ? "timeout" : "connection error",
           );
         }
         const safe = IDEMPOTENT.has(method) || prepared.keyed;
-        const retry = timedOut ? safe : safe || failedBeforeSending(error);
+        const retry = timedOut.value ? safe : safe || failedBeforeSending(error);
         if (retry && attempt < prepared.maxRetries) {
           await sleep(retryDelay(attempt), signals);
           continue;
         }
-        if (timedOut) throw new APITimeoutError(undefined, { cause: error });
+        if (timedOut.value) throw new APITimeoutError(undefined, { cause: error });
         if (error instanceof DiditError) throw error;
         throw new APIConnectionError(undefined, { cause: error });
       }
       if (debug) this.#log(method, prepared.url, started, attempt, response);
       if (response.status >= 200 && response.status < 300) {
-        return { response, done, timedOut: () => timedOut };
+        return { response, done, timedOut: () => timedOut.value };
       }
 
       // An error status: read the body (still under the timeout) for the error.
