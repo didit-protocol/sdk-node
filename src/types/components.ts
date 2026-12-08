@@ -8756,7 +8756,7 @@ export interface PublicPriceBook {
   plans: PublicPriceBookPlan[];
   /** The white label price per finished session. */
   white_label_usd: string | null;
-  /** Didit's fee per SMS segment, excluding the carrier's price. A WhatsApp message's own, lower fee is in `message_fee_usd_by_channel`. */
+  /** Didit's standard fee per SMS segment, excluding the carrier's price; SMS to a few countries carries a lower fee (0.006 to the United States). A WhatsApp message's own, lower fee is in `message_fee_usd_by_channel`. */
   messages_fee_usd: string | null;
   /** Didit's fee on each carrier-priced Messages channel, excluding the carrier's or WhatsApp's price, which is passed on at cost. Null where the fee is not published. */
   message_fee_usd_by_channel: PublicPriceBookMessageFees;
