@@ -1,13 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": [
-    "src/index.ts",
-    "examples/**/*.ts",
-    "codegen/generate.ts",
-    "codegen/spec-sync.ts",
-    "codegen/tests/simulate-upstream.ts",
-    "tests/smoke/*.{mjs,cjs}"
-  ],
+  "entry": ["examples/**/*.ts", "tests/smoke/*.{mjs,cjs}"],
   "project": ["src/**/*.ts", "codegen/**/*.ts", "tests/**/*.{ts,mjs,cjs}", "examples/**/*.ts"],
-  "ignoreDependencies": ["@vitest/coverage-v8", "release-please", "publint", "@arethetypeswrong/cli"]
+  "ignoreUnresolved": ["./sdk.js"]
 }

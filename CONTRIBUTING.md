@@ -12,20 +12,20 @@ pnpm install
 
 ## Commands
 
-| Command               | What it does                                                                           |
-| --------------------- | -------------------------------------------------------------------------------------- |
+| Command               | What it does                                                                            |
+| --------------------- | --------------------------------------------------------------------------------------- |
 | `pnpm generate`       | Regenerate `src/resources`, `src/types`, `tests/generated` and `api.md` from `openapi/` |
-| `pnpm generate:check` | Fail when generated files drift from `openapi/` (CI)                                   |
-| `pnpm test`           | Unit, generated, contract, property-based, webhook and Authentication tests            |
-| `pnpm test:coverage`  | Same with the 90 % core coverage gate                                                  |
-| `pnpm test:live`      | Live sandbox smoke tests (`DIDIT_SANDBOX_API_KEY`)                                     |
-| `pnpm lint`           | eslint and prettier                                                                    |
-| `pnpm knip`           | Dead-code, unused export and unused dependency check                                   |
-| `pnpm format`         | prettier, writing                                                                      |
-| `pnpm typecheck`      | `tsc` strict on everything and on `tsconfig.build.json` (no Node.js types)             |
-| `pnpm build`          | ESM, CommonJS and declarations into `dist/` (tsup)                                     |
-| `pnpm check:package`  | publint and are-the-types-wrong on the packed package                                  |
-| `pnpm spec-sync`      | Sync upstream OpenAPI documents into `openapi/`                                        |
+| `pnpm generate:check` | Fail when generated files drift from `openapi/` (CI)                                    |
+| `pnpm test`           | Unit, generated, contract, property-based, webhook and Authentication tests             |
+| `pnpm test:coverage`  | Same with the 90 % core coverage gate                                                   |
+| `pnpm test:live`      | Live sandbox smoke tests (`DIDIT_SANDBOX_API_KEY`)                                      |
+| `pnpm lint`           | eslint and prettier                                                                     |
+| `pnpm knip`           | Dead-code, unused export and unused dependency check                                    |
+| `pnpm format`         | prettier, writing                                                                       |
+| `pnpm typecheck`      | `tsc` strict on everything and on `tsconfig.build.json` (no Node.js types)              |
+| `pnpm build`          | ESM, CommonJS and declarations into `dist/` (tsup)                                      |
+| `pnpm check:package`  | publint and are-the-types-wrong on the packed package                                   |
+| `pnpm spec-sync`      | Sync upstream OpenAPI documents into `openapi/`                                         |
 
 ## Layout
 

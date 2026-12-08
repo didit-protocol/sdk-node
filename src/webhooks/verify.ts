@@ -62,10 +62,6 @@ export interface VerifyWebhookParsedOptions {
   tolerance?: number;
 }
 
-const RAW_HEADERS = ["x-signature", "x-signature-previous"];
-const V2_HEADERS = ["x-signature-v2", "x-signature-v2-previous"];
-const SIMPLE_HEADERS = ["x-signature-simple", "x-signature-simple-previous"];
-const SIGNATURE = /^[0-9a-f]{64}$/;
 const TIMESTAMP_HEADER = /^[0-9]{1,20}$/;
 // The characters Python's str.strip() removes (the code points where str.isspace() is true).
 const PY_WHITESPACE = new Set([
@@ -76,42 +72,114 @@ const PY_WHITESPACE = new Set([
 
 /** `s.strip()` in Python, which differs from String#trim (U+001C to U+001F, U+0085, U+FEFF). */
 function pyStrip(s: string): string {
+  const len = s.length;
+  if (len === 0) return s;
+  const first = s.charCodeAt(0);
+  const last = s.charCodeAt(len - 1);
+  // Fast path: printable ASCII without leading/trailing whitespace (almost all real headers).
+  if (first > 0x20 && first < 0x85 && last > 0x20 && last < 0x85) return s;
   let start = 0;
-  let end = s.length;
+  let end = len;
   while (start < end && PY_WHITESPACE.has(s.charCodeAt(start))) start++;
   while (end > start && PY_WHITESPACE.has(s.charCodeAt(end - 1))) end--;
-  return s.slice(start, end);
+  return start === 0 && end === len ? s : s.slice(start, end);
 }
 
 const encoder = new TextEncoder();
 
-function normaliseHeaders(headers: WebhookHeaders): Map<string, string> {
-  const out = new Map<string, string>();
-  const add = (name: unknown, value: unknown): void => {
-    if (typeof name !== "string") return;
-    const key = name.toLowerCase();
-    // The first occurrence of a name wins, as in the reference (dict.setdefault).
-    if (out.has(key)) return;
-    let first: unknown = value;
-    if (Array.isArray(first)) first = first.length ? (first[0] as unknown) : "";
-    if (first === undefined || first === null) return;
-    if (typeof first !== "string" && typeof first !== "number") return;
-    out.set(key, pyStrip(String(first)));
-  };
+interface ExtractedHeaders {
+  timestamp: string | undefined;
+  sig: string | undefined;
+  sigPrev: string | undefined;
+  sigV2: string | undefined;
+  sigV2Prev: string | undefined;
+  sigSimple: string | undefined;
+  sigSimplePrev: string | undefined;
+}
+
+function normaliseHeaderValue(value: unknown): string | undefined {
+  let first: unknown = value;
+  if (Array.isArray(first)) first = first.length ? (first[0] as unknown) : "";
+  if (first === undefined || first === null) return undefined;
+  if (typeof first !== "string" && typeof first !== "number") return undefined;
+  return pyStrip(String(first));
+}
+
+function extractHeaders(headers: WebhookHeaders): ExtractedHeaders {
   if (typeof headers !== "object" || (headers as unknown) === null) {
     throw new TypeError(
       "headers must be a Headers object, a record of header values or an iterable of [name, value] pairs.",
     );
   }
+  if (headers instanceof Headers) {
+    const get = (name: string): string | undefined => {
+      const value = headers.get(name);
+      return value === null ? undefined : pyStrip(value);
+    };
+    return {
+      timestamp: get("x-timestamp"),
+      sig: get("x-signature"),
+      sigPrev: get("x-signature-previous"),
+      sigV2: get("x-signature-v2"),
+      sigV2Prev: get("x-signature-v2-previous"),
+      sigSimple: get("x-signature-simple"),
+      sigSimplePrev: get("x-signature-simple-previous"),
+    };
+  }
+  const out: ExtractedHeaders = {
+    timestamp: undefined,
+    sig: undefined,
+    sigPrev: undefined,
+    sigV2: undefined,
+    sigV2Prev: undefined,
+    sigSimple: undefined,
+    sigSimplePrev: undefined,
+  };
+  const assign = (name: unknown, value: unknown): void => {
+    if (typeof name !== "string" || name.length < 11) return;
+    // Every webhook header starts with "x-" / "X-".
+    const first = name.charCodeAt(0);
+    if (first !== 0x78 && first !== 0x58) return;
+    const key = name.toLowerCase();
+    // The first occurrence of a name wins, as in the reference (dict.setdefault).
+    switch (key) {
+      case "x-timestamp":
+        out.timestamp ??= normaliseHeaderValue(value);
+        return;
+      case "x-signature":
+        out.sig ??= normaliseHeaderValue(value);
+        return;
+      case "x-signature-previous":
+        out.sigPrev ??= normaliseHeaderValue(value);
+        return;
+      case "x-signature-v2":
+        out.sigV2 ??= normaliseHeaderValue(value);
+        return;
+      case "x-signature-v2-previous":
+        out.sigV2Prev ??= normaliseHeaderValue(value);
+        return;
+      case "x-signature-simple":
+        out.sigSimple ??= normaliseHeaderValue(value);
+        return;
+      case "x-signature-simple-previous":
+        out.sigSimplePrev ??= normaliseHeaderValue(value);
+        return;
+      default:
+        return;
+    }
+  };
   if (Symbol.iterator in headers) {
     for (const pair of headers as Iterable<unknown>) {
       if (!Array.isArray(pair)) {
         throw new TypeError("headers must be an iterable of [name, value] pairs.");
       }
-      add(pair[0], pair[1]);
+      assign(pair[0], pair[1]);
     }
   } else {
-    for (const [name, value] of Object.entries(headers)) add(name, value);
+    const record = headers as Record<string, unknown>;
+    for (const name in record) {
+      if (Object.prototype.hasOwnProperty.call(record, name)) assign(name, record[name]);
+    }
   }
   return out;
 }
@@ -165,7 +233,7 @@ interface Timestamp {
 
 function checkTimestamp(
   timestamp: Timestamp | null,
-  headers: Map<string, string>,
+  header: string | undefined,
   tolerance: number,
 ): void {
   // Didit writes the timestamp as a JSON integer (integral floats are
@@ -176,7 +244,6 @@ function checkTimestamp(
       "The webhook body has no integer timestamp.",
     );
   }
-  const header = headers.get("x-timestamp");
   // Present but empty is a mismatch, not absent, as in the reference.
   if (
     header !== undefined &&
@@ -196,18 +263,84 @@ function checkTimestamp(
   }
 }
 
-function present(headers: Map<string, string>, names: readonly string[]): string[] {
-  const values: string[] = [];
-  for (const name of names) {
-    const value = headers.get(name);
-    if (value) values.push(value);
-  }
-  return values;
+function hexNibble(code: number): number {
+  if (code >= 0x30 && code <= 0x39) return code - 0x30;
+  if (code >= 0x61 && code <= 0x66) return code - 0x61 + 10;
+  return -1;
 }
 
-/** The candidates that can be signatures at all: 64-character lowercase hex. */
-function wellFormed(candidates: readonly string[]): string[] {
-  return candidates.filter((c) => SIGNATURE.test(c));
+/** Decode a 64-char lowercase hex signature in one pass without substrings or regex, else `null`. */
+function decodeHex64(candidate: string | undefined): Uint8Array<ArrayBuffer> | null {
+  if (candidate?.length !== 64) return null;
+  const bytes = new Uint8Array(32);
+  for (let i = 0; i < 32; i++) {
+    const hi = hexNibble(candidate.charCodeAt(i * 2));
+    const lo = hexNibble(candidate.charCodeAt(i * 2 + 1));
+    if (hi < 0 || lo < 0) return null;
+    bytes[i] = (hi << 4) | lo;
+  }
+  return bytes;
+}
+
+function decodePair(
+  primary: string | undefined,
+  previous: string | undefined,
+): Uint8Array<ArrayBuffer>[] {
+  const out: Uint8Array<ArrayBuffer>[] = [];
+  const a = decodeHex64(primary);
+  if (a) out.push(a);
+  const b = decodeHex64(previous);
+  if (b) out.push(b);
+  return out;
+}
+
+// Bounded HMAC key cache per SubtleCrypto instance so repeated deliveries reuse
+// imported CryptoKeys while arbitrary secrets cannot grow memory unboundedly.
+const MAX_CACHED_KEYS = 64;
+const KEY_CACHE = new WeakMap<SubtleCrypto, Map<string, Promise<CryptoKey>>>();
+
+function importHmacKey(subtle: SubtleCrypto, secret: string): Promise<CryptoKey> {
+  let cache = KEY_CACHE.get(subtle);
+  if (!cache) {
+    cache = new Map();
+    KEY_CACHE.set(subtle, cache);
+  }
+  let entry = cache.get(secret);
+  if (entry) return entry;
+  if (cache.size >= MAX_CACHED_KEYS) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  const map = cache;
+  entry = subtle
+    .importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"])
+    .catch((error: unknown) => {
+      map.delete(secret);
+      throw error;
+    });
+  map.set(secret, entry);
+  return entry;
+}
+
+/**
+ * Whether one of `signatures` is the HMAC-SHA256 of `message` under one of
+ * `secrets`. Only well-formed 32-byte signatures reach this function, and
+ * `crypto.subtle.verify` compares in constant time.
+ */
+async function matchesSignatures(
+  message: Uint8Array<ArrayBuffer>,
+  secrets: readonly string[],
+  signatures: readonly Uint8Array<ArrayBuffer>[],
+): Promise<boolean> {
+  if (!signatures.length) return false;
+  const { subtle } = await webCrypto();
+  for (const secret of secrets) {
+    const key = await importHmacKey(subtle, secret);
+    for (const signature of signatures) {
+      if (await subtle.verify("HMAC", key, signature, message)) return true;
+    }
+  }
+  return false;
 }
 
 // Slack for the canonical JSON of a re-encoded body (a proxy that writes `1e-7`
@@ -224,81 +357,65 @@ const CANONICAL_SLACK = 64 * 1024;
 async function matchesCanonical(
   body: unknown,
   size: number,
-  keys: Keys,
-  candidates: readonly string[],
+  secrets: readonly string[],
+  signatures: readonly Uint8Array<ArrayBuffer>[],
 ): Promise<boolean> {
-  if (!wellFormed(candidates).length) return false;
-  const canonical = canonicalJsonWithin(body, 2 * size + CANONICAL_SLACK);
-  return canonical !== undefined && matches(encodeUtf8SurrogatePass(canonical), keys, candidates);
-}
-
-/** The length of `value` as JSON text, the size its canonical JSON is measured against. */
-function jsonLength(value: Record<string, unknown>): number {
-  try {
-    return JSON.stringify(value).length;
-  } catch {
-    // A bigint (or anything else JSON.stringify refuses): measure it as its digits.
-    try {
-      return JSON.stringify(value, (_key, item: unknown) =>
-        typeof item === "bigint" ? item.toString() : item,
-      ).length;
-    } catch {
-      // A cycle; canonicalJson refuses it as invalid_payload.
-      return 0;
-    }
-  }
-}
-
-function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
-  return bytes;
-}
-
-/** HMAC keys for the secrets, imported once and only when a well-formed signature needs them. */
-class Keys {
-  private keys: Promise<CryptoKey[]> | undefined;
-
-  constructor(private readonly secrets: readonly string[]) {}
-
-  get(): Promise<CryptoKey[]> {
-    this.keys ??= (async () => {
-      const { subtle } = await webCrypto();
-      return Promise.all(
-        this.secrets.map((secret) =>
-          subtle.importKey(
-            "raw",
-            encoder.encode(secret),
-            { name: "HMAC", hash: "SHA-256" },
-            false,
-            ["verify"],
-          ),
-        ),
-      );
-    })();
-    return this.keys;
-  }
-}
-
-/**
- * Whether one of `candidates` is the HMAC-SHA256 of `message` under one of the
- * keys. Only 64-character lowercase hex values are compared, and
- * `crypto.subtle.verify` compares in constant time.
- */
-async function matches(
-  message: Uint8Array<ArrayBuffer>,
-  keys: Keys,
-  candidates: readonly string[],
-): Promise<boolean> {
-  const signatures = wellFormed(candidates).map(hexToBytes);
   if (!signatures.length) return false;
-  const { subtle } = await webCrypto();
-  for (const key of await keys.get()) {
-    for (const signature of signatures) {
-      if (await subtle.verify("HMAC", key, signature, message)) return true;
+  const canonical = canonicalJsonWithin(body, 2 * size + CANONICAL_SLACK);
+  return (
+    canonical !== undefined &&
+    matchesSignatures(encodeUtf8SurrogatePass(canonical), secrets, signatures)
+  );
+}
+
+/** Estimate the JSON length of `value` without allocating serialized strings. */
+function estimateJsonLength(value: unknown, depth = 0): number {
+  if (depth > 1000) return 0;
+  switch (typeof value) {
+    case "string":
+      return value.length + 2;
+    case "number":
+      return String(value).length;
+    case "bigint":
+      return value.toString().length;
+    case "boolean":
+      return value ? 4 : 5;
+    case "object": {
+      if (value === null) return 4;
+      if (Array.isArray(value)) {
+        let total = 2;
+        for (const item of value as unknown[]) {
+          total += estimateJsonLength(item, depth + 1) + 1;
+        }
+        return total;
+      }
+      let total = 2;
+      const record = value as Record<string, unknown>;
+      for (const key in record) {
+        if (Object.prototype.hasOwnProperty.call(record, key)) {
+          total += key.length + 4 + estimateJsonLength(record[key], depth + 1);
+        }
+      }
+      return total;
     }
+    default:
+      return 0;
   }
-  return false;
+}
+
+/** Exact UTF-8 byte length of a valid UTF-16 string without allocating a Uint8Array. */
+function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) bytes += 1;
+    else if (c < 0x800) bytes += 2;
+    else if (c >= 0xd800 && c <= 0xdbff) {
+      bytes += 4;
+      i++;
+    } else bytes += 3;
+  }
+  return bytes;
 }
 
 /**
@@ -332,7 +449,11 @@ function simpleMessage(body: JsonObject): Uint8Array<ArrayBuffer> | undefined {
   return hasLoneSurrogate(message) ? undefined : encoder.encode(message);
 }
 
-function bodyBytes(rawBody: unknown): { bytes: Uint8Array<ArrayBuffer>; text: string } {
+function readRawBody(rawBody: unknown): {
+  bytes: Uint8Array<ArrayBuffer> | null;
+  byteLength: number;
+  text: string;
+} {
   if (typeof rawBody === "string") {
     // Python's str.encode("utf-8") refuses a lone surrogate.
     if (hasLoneSurrogate(rawBody)) {
@@ -341,7 +462,7 @@ function bodyBytes(rawBody: unknown): { bytes: Uint8Array<ArrayBuffer>; text: st
         "The webhook body is not valid UTF-8 text.",
       );
     }
-    return { bytes: encoder.encode(rawBody), text: rawBody };
+    return { bytes: null, byteLength: utf8ByteLength(rawBody), text: rawBody };
   }
   let bytes: Uint8Array<ArrayBuffer>;
   if (rawBody instanceof ArrayBuffer) {
@@ -355,7 +476,7 @@ function bodyBytes(rawBody: unknown): { bytes: Uint8Array<ArrayBuffer>; text: st
       "verifyWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer; for a body your framework already parsed, use verifyWebhookParsed.",
     );
   }
-  return { bytes, text: decodeUtf8(bytes) };
+  return { bytes, byteLength: bytes.length, text: decodeUtf8(bytes) };
 }
 
 /**
@@ -383,45 +504,62 @@ export async function verifyWebhook(
   secret: WebhookSecret,
   options: VerifyWebhookOptions = {},
 ): Promise<WebhookEvent> {
-  const keys = new Keys(normaliseSecrets(secret));
+  const secrets = normaliseSecrets(secret);
   const tolerance = checkTolerance(options.tolerance);
-  const { bytes, text } = bodyBytes(rawBody);
+  const rawInput = readRawBody(rawBody);
+  const { text } = rawInput;
   const body = parseJson(text);
   if (!isJsonObject(body)) {
     throw new WebhookVerificationError("invalid_payload", "The webhook body is not a JSON object.");
   }
-  const normalised = normaliseHeaders(headers);
+  const extracted = extractHeaders(headers);
   const timestamp = body.timestamp;
   checkTimestamp(
     timestamp instanceof LosslessNumber && timestamp.isInteger
       ? { exact: BigInt(timestamp.raw), approx: Number(timestamp.raw) }
       : null,
-    normalised,
+    extracted.timestamp,
     tolerance,
   );
 
-  const raw = present(normalised, RAW_HEADERS);
-  const v2 = present(normalised, V2_HEADERS);
-  const simple = present(normalised, SIMPLE_HEADERS);
-  if (!raw.length && !v2.length && !simple.length) {
+  const hasRaw = Boolean(extracted.sig || extracted.sigPrev);
+  const hasV2 = Boolean(extracted.sigV2 || extracted.sigV2Prev);
+  const hasSimple = Boolean(extracted.sigSimple || extracted.sigSimplePrev);
+  if (!hasRaw && !hasV2 && !hasSimple) {
     throw new WebhookVerificationError(
       "missing_signature",
       "The delivery has no X-Signature header.",
     );
   }
   let verifiedBy: WebhookVerifiedBy | undefined;
-  if (raw.length && (await matches(bytes, keys, raw))) {
-    verifiedBy = "signature";
-  } else if (v2.length && (await matchesCanonical(body, bytes.length, keys, v2))) {
-    verifiedBy = "signature_v2";
-  } else if (options.allowSimple === true && simple.length) {
-    const message = simpleMessage(body);
-    if (message && (await matches(message, keys, simple))) verifiedBy = "signature_simple";
+  if (hasRaw) {
+    const rawSigs = decodePair(extracted.sig, extracted.sigPrev);
+    if (
+      rawSigs.length &&
+      (await matchesSignatures(rawInput.bytes ?? encoder.encode(text), secrets, rawSigs))
+    ) {
+      verifiedBy = "signature";
+    }
+  }
+  if (!verifiedBy && hasV2) {
+    const v2Sigs = decodePair(extracted.sigV2, extracted.sigV2Prev);
+    if (v2Sigs.length && (await matchesCanonical(body, rawInput.byteLength, secrets, v2Sigs))) {
+      verifiedBy = "signature_v2";
+    }
+  }
+  if (!verifiedBy && options.allowSimple === true && hasSimple) {
+    const simpleSigs = decodePair(extracted.sigSimple, extracted.sigSimplePrev);
+    if (simpleSigs.length) {
+      const message = simpleMessage(body);
+      if (message && (await matchesSignatures(message, secrets, simpleSigs))) {
+        verifiedBy = "signature_simple";
+      }
+    }
   }
   if (!verifiedBy) {
     throw new WebhookVerificationError(
       "invalid_signature",
-      !raw.length && !v2.length && options.allowSimple !== true
+      !hasRaw && !hasV2 && options.allowSimple !== true
         ? "Only X-Signature-Simple is present, and it counts only with allowSimple."
         : "No webhook signature matches the secret.",
     );
@@ -447,7 +585,7 @@ export async function verifyWebhookParsed(
   secret: WebhookSecret,
   options: VerifyWebhookParsedOptions = {},
 ): Promise<WebhookEvent> {
-  const keys = new Keys(normaliseSecrets(secret));
+  const secrets = normaliseSecrets(secret);
   const tolerance = checkTolerance(options.tolerance);
   if (!isPlainObject(payload)) {
     throw new WebhookVerificationError(
@@ -458,23 +596,26 @@ export async function verifyWebhookParsed(
     );
   }
   const body = { ...payload };
-  const normalised = normaliseHeaders(headers);
+  const extracted = extractHeaders(headers);
   const timestamp = body.timestamp;
   checkTimestamp(
     (typeof timestamp === "number" && Number.isInteger(timestamp)) || typeof timestamp === "bigint"
       ? { exact: BigInt(timestamp), approx: Number(timestamp) }
       : null,
-    normalised,
+    extracted.timestamp,
     tolerance,
   );
-  const v2 = present(normalised, V2_HEADERS);
-  if (!v2.length) {
+  if (!extracted.sigV2 && !extracted.sigV2Prev) {
     throw new WebhookVerificationError(
       "missing_signature",
       "verifyWebhookParsed needs X-Signature-V2; pass the raw body to verifyWebhook to check X-Signature.",
     );
   }
-  if (!(await matchesCanonical(body, jsonLength(body), keys, v2))) {
+  const v2Sigs = decodePair(extracted.sigV2, extracted.sigV2Prev);
+  if (
+    !v2Sigs.length ||
+    !(await matchesCanonical(body, estimateJsonLength(body), secrets, v2Sigs))
+  ) {
     throw new WebhookVerificationError(
       "invalid_signature",
       "No webhook signature matches the secret.",
