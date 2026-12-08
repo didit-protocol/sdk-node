@@ -605,7 +605,7 @@ export class APIClient {
       let built = compiled.pathParts[0] ?? "";
       let argIndex = 0;
       for (let i = 0; i < compiled.pathParams.length; i++) {
-        const name = compiled.pathParams[i]!;
+        const name = compiled.pathParams[i] ?? "";
         let value: unknown;
         if (appScoped && name === "organization_id") value = this.organizationId;
         else if (appScoped && name === "application_id") value = this.applicationId;
@@ -690,7 +690,35 @@ export class APIClient {
     headers.set("X-Didit-Client", clientHeader());
     for (const [name, value] of this.#defaultHeaders()) headers.set(name, value);
 
-    // Per-request headers and idempotency key.
+    // Body serialization: synchronous for JSON/empty, async only for multipart uploads.
+    let body: string | undefined;
+    let multipartFiles: ReadonlySet<string> | undefined;
+    if (op.body === "whole") {
+      if (params !== undefined) {
+        body = jsonBody(params);
+        headers.set("Content-Type", "application/json");
+      }
+    } else if (op.body !== undefined) {
+      if (options?.body) Object.assign(fields, options.body);
+      const files = compiled.fileSet ?? EMPTY_SET;
+      let multipart = op.body === "multipart";
+      if (!multipart && op.body === "auto" && files.size > 0) {
+        for (const name of files) {
+          if (isUploadable(fields[name])) {
+            multipart = true;
+            break;
+          }
+        }
+      }
+      if (multipart) {
+        multipartFiles = files;
+      } else {
+        body = jsonBody(fields);
+        headers.set("Content-Type", "application/json");
+      }
+    }
+
+    // Per-request headers and idempotency key (applied after Content-Type so callers can override or clear it).
     let key: unknown = options?.idempotencyKey;
     let hasPerRequestHeaders = false;
     if (options?.headers) {
@@ -751,77 +779,26 @@ export class APIClient {
       signals = list;
     }
 
-    // Body serialization: synchronous for JSON/empty, async only for multipart uploads.
-    if (op.body === "whole") {
-      let body: string | undefined;
-      if (params !== undefined) {
-        body = jsonBody(params);
-        if (!hasPerRequestHeaders || !headers.has("content-type")) {
-          headers.set("Content-Type", "application/json");
-        }
-      }
-      return {
+    if (multipartFiles !== undefined) {
+      return multipartBody(fields, multipartFiles).then((formData) => ({
         method: op.method,
         url,
         origin,
         headers,
-        body,
+        body: formData,
         timeout,
         maxRetries,
         keyed,
         signals,
         fetchOptions,
-      };
-    }
-    if (op.body !== undefined) {
-      if (options?.body) Object.assign(fields, options.body);
-      const files = compiled.fileSet ?? EMPTY_SET;
-      let multipart = op.body === "multipart";
-      if (!multipart && op.body === "auto" && files.size > 0) {
-        for (const name of files) {
-          if (isUploadable(fields[name])) {
-            multipart = true;
-            break;
-          }
-        }
-      }
-      if (multipart) {
-        return multipartBody(fields, files).then((body) => ({
-          method: op.method,
-          url,
-          origin,
-          headers,
-          body,
-          timeout,
-          maxRetries,
-          keyed,
-          signals,
-          fetchOptions,
-        }));
-      }
-      const body = jsonBody(fields);
-      if (!hasPerRequestHeaders || !headers.has("content-type")) {
-        headers.set("Content-Type", "application/json");
-      }
-      return {
-        method: op.method,
-        url,
-        origin,
-        headers,
-        body,
-        timeout,
-        maxRetries,
-        keyed,
-        signals,
-        fetchOptions,
-      };
+      }));
     }
     return {
       method: op.method,
       url,
       origin,
       headers,
-      body: undefined,
+      body,
       timeout,
       maxRetries,
       keyed,
