@@ -144,25 +144,25 @@ function extractHeaders(headers: WebhookHeaders): ExtractedHeaders {
     // The first occurrence of a name wins, as in the reference (dict.setdefault).
     switch (key) {
       case "x-timestamp":
-        if (out.timestamp === undefined) out.timestamp = normaliseHeaderValue(value);
+        out.timestamp ??= normaliseHeaderValue(value);
         return;
       case "x-signature":
-        if (out.sig === undefined) out.sig = normaliseHeaderValue(value);
+        out.sig ??= normaliseHeaderValue(value);
         return;
       case "x-signature-previous":
-        if (out.sigPrev === undefined) out.sigPrev = normaliseHeaderValue(value);
+        out.sigPrev ??= normaliseHeaderValue(value);
         return;
       case "x-signature-v2":
-        if (out.sigV2 === undefined) out.sigV2 = normaliseHeaderValue(value);
+        out.sigV2 ??= normaliseHeaderValue(value);
         return;
       case "x-signature-v2-previous":
-        if (out.sigV2Prev === undefined) out.sigV2Prev = normaliseHeaderValue(value);
+        out.sigV2Prev ??= normaliseHeaderValue(value);
         return;
       case "x-signature-simple":
-        if (out.sigSimple === undefined) out.sigSimple = normaliseHeaderValue(value);
+        out.sigSimple ??= normaliseHeaderValue(value);
         return;
       case "x-signature-simple-previous":
-        if (out.sigSimplePrev === undefined) out.sigSimplePrev = normaliseHeaderValue(value);
+        out.sigSimplePrev ??= normaliseHeaderValue(value);
         return;
       default:
         return;
@@ -271,7 +271,7 @@ function hexNibble(code: number): number {
 
 /** Decode a 64-char lowercase hex signature in one pass without substrings or regex, else `null`. */
 function decodeHex64(candidate: string | undefined): Uint8Array<ArrayBuffer> | null {
-  if (!candidate || candidate.length !== 64) return null;
+  if (candidate?.length !== 64) return null;
   const bytes = new Uint8Array(32);
   for (let i = 0; i < 32; i++) {
     const hi = hexNibble(candidate.charCodeAt(i * 2));
@@ -384,8 +384,8 @@ function estimateJsonLength(value: unknown, depth = 0): number {
       if (value === null) return 4;
       if (Array.isArray(value)) {
         let total = 2;
-        for (let i = 0; i < value.length; i++) {
-          total += estimateJsonLength(value[i], depth + 1) + 1;
+        for (const item of value as unknown[]) {
+          total += estimateJsonLength(item, depth + 1) + 1;
         }
         return total;
       }

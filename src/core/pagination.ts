@@ -2,7 +2,7 @@
 // previous, results}` out. A page carries every field of the list response plus
 // helpers; `for await` walks every item of every page by following `next`.
 
-import { APIPromise, type RawResponse } from "./api-promise.js";
+import { APIPromise } from "./api-promise.js";
 import { DiditError } from "./errors.js";
 
 /** The fields every list response has. */

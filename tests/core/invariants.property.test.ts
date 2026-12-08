@@ -185,7 +185,7 @@ describe("retry & idempotency formal invariants", () => {
         minLength: 1,
         maxLength: 255,
       })
-      .filter((s) => s[0] !== " " && s[s.length - 1] !== " ");
+      .filter((s) => !s.startsWith(" ") && !s.endsWith(" "));
 
     await fc.assert(
       fc.asyncProperty(validKeyArb, async (key) => {
