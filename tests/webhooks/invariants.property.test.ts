@@ -155,11 +155,7 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
 
           // X-Signature signs the exact wire bytes: EVERY single-bit flip must reject.
           const rawReason = await reasonOf(
-            verifyWebhook(
-              tampered,
-              { "X-Timestamp": String(NOW), "X-Signature": rawSig },
-              secret,
-            ),
+            verifyWebhook(tampered, { "X-Timestamp": String(NOW), "X-Signature": rawSig }, secret),
           );
           expect(REJECT_REASONS).toContain(rawReason);
 
