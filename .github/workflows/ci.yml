@@ -161,7 +161,7 @@ jobs:
           p_typecheck=$!
           pnpm test > "$RUNNER_TEMP/sim-test.log" 2>&1 &
           p_test=$!
-          (pnpm build && pnpm check:package) > "$RUNNER_TEMP/sim-build.log" 2>&1 &
+          pnpm build > "$RUNNER_TEMP/sim-build.log" 2>&1 &
           p_build=$!
           for pair in "sim-eslint:$p_eslint" "sim-prettier:$p_prettier" "sim-typecheck:$p_typecheck" "sim-test:$p_test" "sim-build:$p_build"; do
             name="${pair%%:*}"
@@ -176,7 +176,8 @@ jobs:
             fi
             echo "::endgroup::"
           done
-          exit "$status"
+          [ "$status" -eq 0 ] || exit "$status"
+          pnpm check:package
 
   test:
     name: Test (Node ${{ matrix.node }}, ${{ matrix.os }})
