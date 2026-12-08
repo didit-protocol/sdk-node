@@ -1,46 +1,78 @@
 // The alert receiver in examples/webhooks/express-alerts.ts, run in-process:
 // it needs a secret, bounds the body and its duplicate cache, and answers
-// other methods with 405 and an Allow header.
+// other methods with 405 and an Allow header. Requests go to the app through
+// in-memory streams: no port is bound and nothing touches the network.
 
-import type { AddressInfo } from "node:net";
-import type { Server } from "node:http";
+import { createServer, request, type IncomingHttpHeaders } from "node:http";
+import { Duplex } from "node:stream";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { createApp, PATH, SeenAlerts } from "../../examples/webhooks/express-alerts.js";
 import type { AlertEvent } from "../../src/webhooks/index.js";
 import { sign } from "./helpers.js";
 
 const SECRET = "whsec_test_alert_secret_0001";
-let server: Server | undefined;
 
-afterEach(async () => {
-  const running = server;
-  server = undefined;
-  if (running) await new Promise((resolve) => running.close(resolve));
-});
-
-async function start(handled: AlertEvent[]): Promise<string> {
-  const app = createApp(SECRET, (alert) => {
-    handled.push(alert);
-  });
-  server = await new Promise<Server>((resolve) => {
-    const s = app.listen(0, "127.0.0.1", () => {
-      resolve(s);
-    });
-  });
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}${PATH}`;
+interface Reply {
+  status: number;
+  headers: IncomingHttpHeaders;
+  body: string;
 }
 
-function post(url: string, body: string, timestamp = Math.floor(Date.now() / 1000)) {
-  return fetch(url, {
-    method: "POST",
-    body,
-    headers: {
-      "Content-Type": "application/json",
-      "X-Timestamp": String(timestamp),
-      "X-Signature-V2": sign(SECRET, `${timestamp}.${body}`),
-    },
+/** Two connected in-memory streams: what one side writes, the other reads. */
+function streamPair(): [Duplex, Duplex] {
+  const sides: Duplex[] = [];
+  const make = (other: () => Duplex) =>
+    new Duplex({
+      read() {},
+      write(chunk, _encoding, done) {
+        other().push(chunk);
+        done();
+      },
+      final(done) {
+        other().push(null);
+        done();
+      },
+    });
+  sides.push(make(() => sides[1]!), make(() => sides[0]!));
+  return [sides[0]!, sides[1]!];
+}
+
+type Send = (method: string, body?: string, headers?: Record<string, string>) => Promise<Reply>;
+
+function start(handled: AlertEvent[]): Send {
+  // A server that is never told to listen: each request gets its own stream pair.
+  const server = createServer(
+    createApp(SECRET, (alert) => {
+      handled.push(alert);
+    }),
+  );
+  return (method, body, headers = {}) =>
+    new Promise<Reply>((resolve, reject) => {
+      const [client, serverSide] = streamPair();
+      server.emit("connection", serverSide);
+      const req = request(
+        { method, path: PATH, headers: { ...headers, Connection: "close" }, createConnection: () => client },
+        (res) => {
+          let text = "";
+          res.setEncoding("utf8");
+          res.on("data", (chunk: string) => (text += chunk));
+          res.on("end", () => {
+            resolve({ status: res.statusCode ?? 0, headers: res.headers, body: text });
+          });
+        },
+      );
+      req.on("error", reject);
+      req.end(body);
+    });
+}
+
+function post(send: Send, body: string, timestamp = Math.floor(Date.now() / 1000)) {
+  return send("POST", body, {
+    "Content-Type": "application/json",
+    "X-Timestamp": String(timestamp),
+    "X-Signature-V2": sign(SECRET, `${timestamp}.${body}`),
   });
 }
 
@@ -54,32 +86,28 @@ describe("express alert receiver example", () => {
 
   it("handles a signed alert once and refuses an unsigned one", async () => {
     const handled: AlertEvent[] = [];
-    const url = await start(handled);
-    expect((await post(url, alertBody("alt_1"))).status).toBe(204);
-    expect((await post(url, alertBody("alt_1"))).status).toBe(204);
+    const send = start(handled);
+    expect((await post(send, alertBody("alt_1"))).status).toBe(204);
+    expect((await post(send, alertBody("alt_1"))).status).toBe(204);
     expect(handled.map((a) => a.alert_id)).toEqual(["alt_1"]);
-    const unsigned = await fetch(url, {
-      method: "POST",
-      body: alertBody("alt_2"),
-      headers: { "Content-Type": "application/json" },
-    });
+    const unsigned = await send("POST", alertBody("alt_2"), { "Content-Type": "application/json" });
     expect(unsigned.status).toBe(400);
-    expect(await unsigned.json()).toEqual({ error: "missing_timestamp" });
+    expect(JSON.parse(unsigned.body)).toEqual({ error: "missing_timestamp" });
   });
 
   it("answers other methods with 405 and Allow: POST", async () => {
-    const url = await start([]);
+    const send = start([]);
     for (const method of ["GET", "PUT", "DELETE"]) {
-      const res = await fetch(url, { method });
+      const res = await send(method);
       expect(res.status).toBe(405);
-      expect(res.headers.get("allow")).toBe("POST");
+      expect(res.headers.allow).toBe("POST");
     }
   });
 
   it("refuses a body over the limit before verifying it", async () => {
     const handled: AlertEvent[] = [];
-    const url = await start(handled);
-    const res = await post(url, JSON.stringify({ padding: "x".repeat(70 * 1024) }));
+    const send = start(handled);
+    const res = await post(send, JSON.stringify({ padding: "x".repeat(70 * 1024) }));
     expect(res.status).toBe(413);
     expect(handled).toEqual([]);
   });
@@ -98,6 +126,16 @@ describe("express alert receiver example", () => {
     // The oldest ID was evicted; the newest is still known.
     expect(full.add("alt_10000", 1)).toBe(false);
     expect(full.add("alt_0", 1)).toBe(true);
+    expect(full.size).toBe(10_000);
+  });
+
+  it("refuses a live duplicate in a full cache without evicting anything", () => {
+    const full = new SeenAlerts();
+    for (let i = 0; i < 10_000; i++) full.add(`alt_${i}`, 0);
+    expect(full.size).toBe(10_000);
+    // A retry of the oldest ID is still a duplicate, and nothing is evicted for it.
+    expect(full.add("alt_0", 1)).toBe(false);
+    expect(full.add("alt_1", 1)).toBe(false);
     expect(full.size).toBe(10_000);
   });
 });
