@@ -228,6 +228,35 @@ describe("retry & idempotency formal invariants", () => {
       { numRuns: 40 },
     );
   });
+
+  it("INV-R5: 409 idempotency_key_in_progress retries only when keyed; all other 409s throw ConflictError immediately", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ min: 0, max: 3 }),
+        fc.oneof(
+          fc.constant("idempotency_key_in_progress"),
+          fc.constant("idempotency_key_reused"),
+          fc.string({ minLength: 0, maxLength: 24 }).filter((s) => s !== "idempotency_key_in_progress"),
+        ),
+        fc.boolean(),
+        async (maxRetries, code, withKey) => {
+          const { fetch, calls } = fakeFetch(() => ({ status: 409, json: { code } }));
+          const didit = new Didit({ apiKey: "sk_test_409_key", maxRetries, fetch });
+          await expect(
+            didit.sessions.create(
+              { workflow_id: "wf" },
+              withKey ? { idempotencyKey: "idem-409-key" } : {},
+            ),
+          ).rejects.toBeInstanceOf(ConflictError);
+
+          const shouldRetry = withKey && code === "idempotency_key_in_progress";
+          expect(calls.length).toBe(shouldRetry ? maxRetries + 1 : 1);
+        },
+      ),
+      { numRuns: 40 },
+    );
+  });
 });
 
 describe("error & deserialization formal invariants", () => {
