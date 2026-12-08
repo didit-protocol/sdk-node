@@ -78,15 +78,20 @@ export function runtimeInfo(): RuntimeInfo {
   return info;
 }
 
+const CLIENT_HEADER = `node/${VERSION}`;
+let cachedUserAgent: string | undefined;
+
 /** `didit-node/<version> (<runtime> <version>; <os>)` (docs/DESIGN.md section 6). */
 export function userAgent(): string {
+  if (cachedUserAgent !== undefined) return cachedUserAgent;
   const { name, version, os } = runtimeInfo();
-  return `didit-node/${VERSION} (${name} ${version}; ${os})`;
+  cachedUserAgent = `didit-node/${VERSION} (${name} ${version}; ${os})`;
+  return cachedUserAgent;
 }
 
 /** `node/<version>`, the value of the X-Didit-Client header. */
 export function clientHeader(): string {
-  return `node/${VERSION}`;
+  return CLIENT_HEADER;
 }
 
 let cachedCrypto: Promise<Crypto> | undefined;

@@ -240,6 +240,14 @@ describe("timestamp", () => {
 });
 
 describe("headers as received", () => {
+  it("rejects nonbreaking spaces preserved by Fetch Headers", async () => {
+    const headers = new Headers(signed(TEST_BODY));
+    headers.set("X-Timestamp", `\u00a0${NOW}`);
+    expect(await reasonOf(verifyAlertWebhook(TEST_BODY, headers, SECRET))).toBe(
+      "missing_timestamp",
+    );
+  });
+
   it("does not trim X-Timestamp or X-Signature-V2", async () => {
     const headers = signed(TEST_BODY);
     for (const ts of [` ${NOW}`, `${NOW} `, `${NOW}\t`, `\u00a0${NOW}`]) {
