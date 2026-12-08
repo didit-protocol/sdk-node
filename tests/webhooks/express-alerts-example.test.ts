@@ -7,7 +7,7 @@ import type { Server } from "node:http";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createApp, PATH } from "../../examples/webhooks/express-alerts.js";
+import { createApp, PATH, SeenAlerts } from "../../examples/webhooks/express-alerts.js";
 import type { AlertEvent } from "../../src/webhooks/index.js";
 import { sign } from "./helpers.js";
 
@@ -79,17 +79,20 @@ describe("express alert receiver example", () => {
     expect(handled).toEqual([]);
   });
 
-  it("keeps at most 10,000 alert IDs", async () => {
-    const handled: AlertEvent[] = [];
-    const url = await start(handled);
-    // The cache is private; drive it through the route with the oldest ID evicted.
-    for (let i = 0; i <= 10_000; i++) {
-      await post(url, alertBody(`alt_${i}`));
-    }
-    expect(handled).toHaveLength(10_001);
-    // alt_0 was evicted, so a retry of it is handled again; alt_10000 is still known.
-    await post(url, alertBody("alt_0"));
-    await post(url, alertBody("alt_10000"));
-    expect(handled).toHaveLength(10_002);
-  }, 60_000);
+  it("keeps alert IDs for a day and at most 10,000 of them", () => {
+    const seen = new SeenAlerts();
+    const day = 24 * 60 * 60 * 1000;
+    expect(seen.add("alt_a", 0)).toBe(true);
+    expect(seen.add("alt_a", day - 1)).toBe(false);
+    expect(seen.add("alt_a", day)).toBe(true);
+    expect(seen.size).toBe(1);
+
+    const full = new SeenAlerts();
+    for (let i = 0; i < 10_001; i++) full.add(`alt_${i}`, 0);
+    expect(full.size).toBe(10_000);
+    // The oldest ID was evicted; the newest is still known.
+    expect(full.add("alt_10000", 1)).toBe(false);
+    expect(full.add("alt_0", 1)).toBe(true);
+    expect(full.size).toBe(10_000);
+  });
 });

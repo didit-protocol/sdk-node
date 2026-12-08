@@ -19,7 +19,7 @@ const SEEN_TTL_MS = 24 * 60 * 60 * 1000;
 const SEEN_MAX = 10_000;
 
 /** Alert IDs already handled, oldest first, with when each expires. */
-class SeenAlerts {
+export class SeenAlerts {
   private readonly expires = new Map<string, number>();
 
   /** Records `id`; false when it was already recorded and has not expired. */
