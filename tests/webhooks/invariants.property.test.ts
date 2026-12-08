@@ -24,9 +24,9 @@ afterEach(() => {
 const encoder = new TextEncoder();
 
 /** Safe Unicode strings without lone surrogates (valid UTF-8). */
-const validUtf8String = fc.string({ unit: "binary-ascii", minLength: 0, maxLength: 32 }).chain((s) =>
-  fc.oneof(fc.constant(s), fc.string({ minLength: 0, maxLength: 24 })),
-);
+const validUtf8String = fc
+  .string({ unit: "binary-ascii", minLength: 0, maxLength: 32 })
+  .chain((s) => fc.oneof(fc.constant(s), fc.string({ minLength: 0, maxLength: 24 })));
 
 /** Non-empty secret valid for HMAC-SHA256 (no lone surrogates). */
 const validSecret = fc
@@ -73,8 +73,7 @@ const webhookPayloadArb = fc
   .map((extra) => ({
     ...extra,
     timestamp: NOW,
-    webhook_type:
-      typeof extra.webhook_type === "string" ? extra.webhook_type : "status.updated",
+    webhook_type: typeof extra.webhook_type === "string" ? extra.webhook_type : "status.updated",
   }));
 
 describe("webhook HMAC-SHA256 formal invariants", () => {
@@ -237,8 +236,7 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
           };
 
           // Single-character mutation of the secret rejects
-          const mutated =
-            secret.slice(0, -1) + (secret.endsWith("x") ? "y" : "x");
+          const mutated = secret.slice(0, -1) + (secret.endsWith("x") ? "y" : "x");
           expect(await reasonOf(verifyWebhook(canonical, headers, mutated))).toBe(
             "invalid_signature",
           );
@@ -321,10 +319,16 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
 
     await fc.assert(
       fc.asyncProperty(
-        fc.string({ maxLength: 30 }).filter((s) => !/^[0-9]{1,20}$/.test(s) || BigInt(s) !== BigInt(NOW)),
+        fc
+          .string({ maxLength: 30 })
+          .filter((s) => !/^[0-9]{1,20}$/.test(s) || BigInt(s) !== BigInt(NOW)),
         async (badHeader) => {
           const reason = await reasonOf(
-            verifyWebhook(body, { "X-Signature": sign(SECRET, body), "X-Timestamp": badHeader }, SECRET),
+            verifyWebhook(
+              body,
+              { "X-Signature": sign(SECRET, body), "X-Timestamp": badHeader },
+              SECRET,
+            ),
           );
           expect(reason).toBe("timestamp_mismatch");
         },
@@ -339,9 +343,9 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
       fc.property(webhookPayloadArb, fc.nat(), (data, seed) => {
         const keys = Object.keys(data);
         const permuted: Record<string, unknown> = {};
-        const rotated = keys.slice(seed % Math.max(1, keys.length)).concat(
-          keys.slice(0, seed % Math.max(1, keys.length)),
-        );
+        const rotated = keys
+          .slice(seed % Math.max(1, keys.length))
+          .concat(keys.slice(0, seed % Math.max(1, keys.length)));
         for (const k of rotated) permuted[k] = (data as Record<string, unknown>)[k];
 
         const c1 = canonicalJson(data);
@@ -376,7 +380,13 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
         fc.dictionary(
           fc
             .string({ minLength: 1, maxLength: 16 })
-            .filter((k) => k !== "__proto__" && k !== "timestamp" && k !== "webhook_type" && !/[\uD800-\uDFFF]/.test(k)),
+            .filter(
+              (k) =>
+                k !== "__proto__" &&
+                k !== "timestamp" &&
+                k !== "webhook_type" &&
+                !/[\uD800-\uDFFF]/.test(k),
+            ),
           safeJsonValue,
           { maxKeys: 5 },
         ),

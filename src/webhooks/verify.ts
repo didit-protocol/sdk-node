@@ -612,7 +612,10 @@ export async function verifyWebhookParsed(
     );
   }
   const v2Sigs = decodePair(extracted.sigV2, extracted.sigV2Prev);
-  if (!v2Sigs.length || !(await matchesCanonical(body, estimateJsonLength(body), secrets, v2Sigs))) {
+  if (
+    !v2Sigs.length ||
+    !(await matchesCanonical(body, estimateJsonLength(body), secrets, v2Sigs))
+  ) {
     throw new WebhookVerificationError(
       "invalid_signature",
       "No webhook signature matches the secret.",

@@ -556,13 +556,7 @@ function spoken(names: string): string {
  * null and a field that is no longer required. Only in a request: a field that is
  * newly required. Everything else is listed, not counted.
  */
-function diffSchema(
-  oldSchema: Json,
-  nextSchema: Json,
-  at: At,
-  notes: Note[],
-  depth = 0,
-): void {
+function diffSchema(oldSchema: Json, nextSchema: Json, at: At, notes: Note[], depth = 0): void {
   if (depth > MAX_DEPTH || same(shape(oldSchema), shape(nextSchema))) return;
   const { request } = at;
   const start = notes.length;

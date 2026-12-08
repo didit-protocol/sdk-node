@@ -270,7 +270,9 @@ function compileOperation(op: OperationSpec): CompiledOperation {
   }
   pathParts.push(op.path.slice(cursor));
   const queryEntries = op.query?.length
-    ? op.query.map((q): readonly [string, string] => (typeof q === "string" ? [q, q] : [q[0], q[1]]))
+    ? op.query.map((q): readonly [string, string] =>
+        typeof q === "string" ? [q, q] : [q[0], q[1]],
+      )
     : null;
   const fileSet = op.files?.length ? new Set(op.files) : null;
   compiled = { pathParts, pathParams, queryEntries, fileSet };
@@ -310,7 +312,12 @@ function jsonReplacer(_key: string, v: unknown): unknown {
  * Returns `false` if a custom `toJSON` or deep/cyclic structure requires the replacer.
  */
 function canFastStringify(value: unknown, depth: number): boolean {
-  if (value === null || typeof value === "string" || typeof value === "boolean" || value === undefined) {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "boolean" ||
+    value === undefined
+  ) {
     return true;
   }
   if (typeof value === "number") {
@@ -341,9 +348,7 @@ function canFastStringify(value: unknown, depth: number): boolean {
 
 function jsonBody(value: unknown): string {
   try {
-    return canFastStringify(value, 0)
-      ? JSON.stringify(value)
-      : JSON.stringify(value, jsonReplacer);
+    return canFastStringify(value, 0) ? JSON.stringify(value) : JSON.stringify(value, jsonReplacer);
   } catch (error) {
     throw new DiditError(`The request body cannot be sent as JSON: ${(error as Error).message}`, {
       cause: error,
@@ -864,7 +869,14 @@ export class APIClient {
           if (cancelled) throw abortError(cancelled);
         }
         if (debug) {
-          this.#log(method, prepared.url, started, attempt, undefined, timedOut ? "timeout" : "connection error");
+          this.#log(
+            method,
+            prepared.url,
+            started,
+            attempt,
+            undefined,
+            timedOut ? "timeout" : "connection error",
+          );
         }
         const safe = IDEMPOTENT.has(method) || prepared.keyed;
         const retry = timedOut ? safe : safe || failedBeforeSending(error);

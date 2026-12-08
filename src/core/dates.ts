@@ -24,7 +24,8 @@ function toDate(value: string): Date | string {
   if (!match) return value;
   // A date-time without a zone is read as UTC, the zone the API works in
   // (JavaScript would otherwise read it in the host's local time zone).
-  const normalized = value.charCodeAt(10) === 0x20 ? `${value.slice(0, 10)}T${value.slice(11)}` : value;
+  const normalized =
+    value.charCodeAt(10) === 0x20 ? `${value.slice(0, 10)}T${value.slice(11)}` : value;
   const date = new Date(match[1] ? normalized : `${normalized}Z`);
   return Number.isNaN(date.getTime()) ? value : date;
 }

@@ -284,7 +284,10 @@ describe("webhook contract (DESIGN.md section 9)", () => {
     ] as const;
     expect(knownTypes).toHaveLength(28);
     for (const webhookType of knownTypes) {
-      const event = parseEvent({ webhook_type: webhookType, timestamp: 1_760_702_400 }, "signature");
+      const event = parseEvent(
+        { webhook_type: webhookType, timestamp: 1_760_702_400 },
+        "signature",
+      );
       expect(event.webhook_type).toBe(webhookType);
       expect(event.verifiedBy).toBe("signature");
       expect(event.bodyAuthenticated).toBe(true);

@@ -4,11 +4,7 @@
 import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  parseRetryAfter,
-  retryDelay,
-  shouldRetryStatus,
-} from "../../src/core/api-client.js";
+import { parseRetryAfter, retryDelay, shouldRetryStatus } from "../../src/core/api-client.js";
 import { decodeDates } from "../../src/core/dates.js";
 import {
   APIResponseValidationError,
@@ -237,7 +233,9 @@ describe("retry & idempotency formal invariants", () => {
         fc.oneof(
           fc.constant("idempotency_key_in_progress"),
           fc.constant("idempotency_key_reused"),
-          fc.string({ minLength: 0, maxLength: 24 }).filter((s) => s !== "idempotency_key_in_progress"),
+          fc
+            .string({ minLength: 0, maxLength: 24 })
+            .filter((s) => s !== "idempotency_key_in_progress"),
         ),
         fc.boolean(),
         async (maxRetries, code, withKey) => {
@@ -363,7 +361,9 @@ describe("error & deserialization formal invariants", () => {
     );
 
     // Concrete adversarial check: server error body containing JSON "__proto__" key
-    const protoPayload = JSON.parse('{"__proto__":{"polluted":"sk_test_secret_999"},"detail":"err"}');
+    const protoPayload = JSON.parse(
+      '{"__proto__":{"polluted":"sk_test_secret_999"},"detail":"err"}',
+    );
     const err = makeStatusError(400, protoPayload, new Headers(), ["sk_test_secret_999"]);
     expect(Object.getPrototypeOf(err.body)).toBe(Object.prototype);
     expect((err.body as Record<string, unknown>).polluted).toBeUndefined();
@@ -371,17 +371,15 @@ describe("error & deserialization formal invariants", () => {
   });
 
   it("INV-E2: malformed/truncated 2xx bodies always produce APIResponseValidationError without leaking secrets", async () => {
-    const nonJsonArb = fc
-      .string({ minLength: 1, maxLength: 120 })
-      .filter((s) => {
-        if (s.trim() === "") return false;
-        try {
-          JSON.parse(s);
-          return false;
-        } catch {
-          return true;
-        }
-      });
+    const nonJsonArb = fc.string({ minLength: 1, maxLength: 120 }).filter((s) => {
+      if (s.trim() === "") return false;
+      try {
+        JSON.parse(s);
+        return false;
+      } catch {
+        return true;
+      }
+    });
 
     await fc.assert(
       fc.asyncProperty(nonJsonArb, apiKeyArb, async (badBody, apiKey) => {
