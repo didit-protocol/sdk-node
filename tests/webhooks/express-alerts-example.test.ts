@@ -15,12 +15,15 @@ const SECRET = "whsec_test_alert_secret_0001";
 let server: Server | undefined;
 
 afterEach(async () => {
-  await new Promise((resolve) => server?.close(resolve) ?? resolve(undefined));
+  const running = server;
   server = undefined;
+  if (running) await new Promise((resolve) => running.close(resolve));
 });
 
 async function start(handled: AlertEvent[]): Promise<string> {
-  const app = createApp(SECRET, (alert) => handled.push(alert));
+  const app = createApp(SECRET, (alert) => {
+    handled.push(alert);
+  });
   server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
   });
