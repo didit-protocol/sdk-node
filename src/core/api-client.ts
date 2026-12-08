@@ -218,38 +218,71 @@ function validateBaseURL(name: string, value: string): { url: string; origin: st
 }
 
 function scalarText(value: unknown): string {
-  if (value instanceof Date) return value.toISOString();
-  if (typeof value === "boolean") return value ? "true" : "false";
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "bigint") return String(value);
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (value instanceof Date) return value.toISOString();
   return JSON.stringify(value);
 }
 
-/** Fill `{name}` placeholders. Empty ids and the dot segments are refused so an id can never change the endpoint. */
-function encodePath(template: string, values: Record<string, unknown>): string {
-  return template.replace(/\{([^}]+)\}/g, (_, name: string) => {
-    const value = values[name];
-    if (value === undefined || value === null) {
-      throw new ConfigurationError(`The path parameter ${name} is required.`);
-    }
-    const text = scalarText(value);
-    if (text === "" || text === "." || text === "..") {
-      throw new ConfigurationError(
-        `The path parameter ${name} must be a non-empty id, got ${JSON.stringify(text)}.`,
-      );
-    }
-    try {
-      return encodeURIComponent(text);
-    } catch {
-      // A lone surrogate has no UTF-8 form.
-      throw new ConfigurationError(`The path parameter ${name} is not valid Unicode text.`);
-    }
-  });
+/** Encode one path parameter value; refuses empty ids, dot segments, and lone surrogates. */
+function encodePathSegment(name: string, value: unknown): string {
+  if (value === undefined || value === null) {
+    throw new ConfigurationError(`The path parameter ${name} is required.`);
+  }
+  const text = scalarText(value);
+  if (text === "" || text === "." || text === "..") {
+    throw new ConfigurationError(
+      `The path parameter ${name} must be a non-empty id, got ${JSON.stringify(text)}.`,
+    );
+  }
+  try {
+    return encodeURIComponent(text);
+  } catch {
+    // A lone surrogate has no UTF-8 form.
+    throw new ConfigurationError(`The path parameter ${name} is not valid Unicode text.`);
+  }
+}
+
+interface CompiledOperation {
+  /** Static literal path segments around `{param}` placeholders (length === pathParams.length + 1). */
+  readonly pathParts: readonly string[];
+  /** Path parameter names in template order. */
+  readonly pathParams: readonly string[];
+  /** Pre-normalized `[paramKey, wireName]` query entries, or `null` when the op has no query params. */
+  readonly queryEntries: readonly (readonly [string, string])[] | null;
+  /** Pre-built file field set, or `null` when the op has no file fields. */
+  readonly fileSet: ReadonlySet<string> | null;
+}
+
+const COMPILED_OPS = new WeakMap<OperationSpec, CompiledOperation>();
+
+function compileOperation(op: OperationSpec): CompiledOperation {
+  let compiled = COMPILED_OPS.get(op);
+  if (compiled) return compiled;
+  const pathParts: string[] = [];
+  const pathParams: string[] = [];
+  let cursor = 0;
+  for (const match of op.path.matchAll(/\{([^}]+)\}/g)) {
+    pathParts.push(op.path.slice(cursor, match.index));
+    pathParams.push(match[1] ?? "");
+    cursor = match.index + match[0].length;
+  }
+  pathParts.push(op.path.slice(cursor));
+  const queryEntries = op.query?.length
+    ? op.query.map((q): readonly [string, string] => (typeof q === "string" ? [q, q] : [q[0], q[1]]))
+    : null;
+  const fileSet = op.files?.length ? new Set(op.files) : null;
+  compiled = { pathParts, pathParams, queryEntries, fileSet };
+  COMPILED_OPS.set(op, compiled);
+  return compiled;
 }
 
 // Visible ASCII: what an API key or token can be without breaking the header it goes in.
 const HEADER_TOKEN = /^[\x21-\x7e]+$/;
 const CREDENTIAL_HEADERS = ["x-api-key", "authorization"];
+const EMPTY_SIGNALS: readonly AbortSignal[] = [];
+const EMPTY_SET: ReadonlySet<string> = new Set();
 
 /** `headers.set`, with an error that names the header but never echoes its value. */
 function setHeader(headers: Headers, name: string, value: string): void {
@@ -263,20 +296,71 @@ function setHeader(headers: Headers, name: string, value: string): void {
   }
 }
 
+function jsonReplacer(_key: string, v: unknown): unknown {
+  if (typeof v === "number" && !Number.isFinite(v)) {
+    throw new TypeError(`${v} cannot be sent as JSON`);
+  }
+  if (typeof v === "bigint") throw new TypeError("a BigInt cannot be sent as JSON");
+  return v;
+}
+
+/**
+ * Validate `value` for non-finite numbers and BigInt so the common case can use
+ * V8's fast C++ `JSON.stringify(value)` path without a per-property JS replacer.
+ * Returns `false` if a custom `toJSON` or deep/cyclic structure requires the replacer.
+ */
+function canFastStringify(value: unknown, depth: number): boolean {
+  if (value === null || typeof value === "string" || typeof value === "boolean" || value === undefined) {
+    return true;
+  }
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError(`${value} cannot be sent as JSON`);
+    return true;
+  }
+  if (typeof value === "bigint") {
+    throw new TypeError("a BigInt cannot be sent as JSON");
+  }
+  if (typeof value !== "object") return true;
+  if (depth > 64) return false;
+  if (value instanceof Date) return true;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      if (!canFastStringify(value[i], depth + 1)) return false;
+    }
+    return true;
+  }
+  if (typeof (value as { toJSON?: unknown }).toJSON === "function") return false;
+  const record = value as Record<string, unknown>;
+  for (const key in record) {
+    if (Object.prototype.hasOwnProperty.call(record, key)) {
+      if (!canFastStringify(record[key], depth + 1)) return false;
+    }
+  }
+  return true;
+}
+
 function jsonBody(value: unknown): string {
   try {
-    return JSON.stringify(value, (_key, v: unknown) => {
-      if (typeof v === "number" && !Number.isFinite(v)) {
-        throw new TypeError(`${v} cannot be sent as JSON`);
-      }
-      if (typeof v === "bigint") throw new TypeError("a BigInt cannot be sent as JSON");
-      return v;
-    });
+    return canFastStringify(value, 0)
+      ? JSON.stringify(value)
+      : JSON.stringify(value, jsonReplacer);
   } catch (error) {
     throw new DiditError(`The request body cannot be sent as JSON: ${(error as Error).message}`, {
       cause: error,
     });
   }
+}
+
+function isBlank(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c > 0x20 || (c !== 0x20 && c !== 0x0a && c !== 0x0d && c !== 0x09)) return false;
+  }
+  return true;
+}
+
+function isRedirectStatus(status: number): boolean {
+  return status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
 }
 
 async function multipartBody(
