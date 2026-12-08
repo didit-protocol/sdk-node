@@ -316,7 +316,7 @@ describe("error & deserialization formal invariants", () => {
     );
   });
 
-  it("INV-E1b: makeStatusError handles arbitrary status codes and nested bodies without throwing", () => {
+  it("INV-E1b: makeStatusError handles arbitrary status codes, __proto__ keys, and nested bodies without prototype mutation", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 300, max: 599 }),
@@ -332,6 +332,13 @@ describe("error & deserialization formal invariants", () => {
       ),
       { numRuns: 150 },
     );
+
+    // Concrete adversarial check: server error body containing JSON "__proto__" key
+    const protoPayload = JSON.parse('{"__proto__":{"polluted":"sk_test_secret_999"},"detail":"err"}');
+    const err = makeStatusError(400, protoPayload, new Headers(), ["sk_test_secret_999"]);
+    expect(Object.getPrototypeOf(err.body)).toBe(Object.prototype);
+    expect((err.body as Record<string, unknown>).polluted).toBeUndefined();
+    expect(JSON.stringify(err.body)).not.toContain("sk_test_secret_999");
   });
 
   it("INV-E2: malformed/truncated 2xx bodies always produce APIResponseValidationError without leaking secrets", async () => {

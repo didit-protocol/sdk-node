@@ -360,7 +360,7 @@ describe("webhook HMAC-SHA256 formal invariants", () => {
     fc.assert(
       fc.property(trickyString, trickyString, trickyString, (a, b, c) => {
         expect(compareCodePoints(a, a)).toBe(0);
-        expect(Math.sign(compareCodePoints(a, b))).toBe(-Math.sign(compareCodePoints(b, a)));
+        expect(Math.sign(compareCodePoints(a, b)) + Math.sign(compareCodePoints(b, a))).toBe(0);
         if (compareCodePoints(a, b) <= 0 && compareCodePoints(b, c) <= 0) {
           expect(compareCodePoints(a, c)).toBeLessThanOrEqual(0);
         }
