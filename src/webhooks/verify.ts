@@ -85,7 +85,12 @@ function pyStrip(s: string): string {
 
 const encoder = new TextEncoder();
 
-export function normaliseHeaders(headers: WebhookHeaders): Map<string, string> {
+/**
+ * Header names in lower case, each with its first value. Values are stripped
+ * like Python's `str.strip()` unless `strip` is false (alert webhooks read
+ * their headers exactly as received).
+ */
+export function normaliseHeaders(headers: WebhookHeaders, strip = true): Map<string, string> {
   const out = new Map<string, string>();
   const add = (name: unknown, value: unknown): void => {
     if (typeof name !== "string") return;
@@ -96,7 +101,7 @@ export function normaliseHeaders(headers: WebhookHeaders): Map<string, string> {
     if (Array.isArray(first)) first = first.length ? (first[0] as unknown) : "";
     if (first === undefined || first === null) return;
     if (typeof first !== "string" && typeof first !== "number") return;
-    out.set(key, pyStrip(String(first)));
+    out.set(key, strip ? pyStrip(String(first)) : String(first));
   };
   if (typeof headers !== "object" || (headers as unknown) === null) {
     throw new TypeError(

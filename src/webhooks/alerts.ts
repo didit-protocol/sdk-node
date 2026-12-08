@@ -12,6 +12,7 @@
 // it through an index signature, so `case "alert.test":` narrows to TestAlert.
 
 import { WebhookVerificationError } from "../core/errors.js";
+import { hasLoneSurrogate } from "./canonical.js";
 import { decodeUtf8 } from "./json.js";
 import {
   checkTolerance,
@@ -231,6 +232,7 @@ export interface VerifyAlertWebhookOptions {
 
 const SIGNATURE_HEADER = "x-signature-v2";
 const TIMESTAMP_HEADER = /^[0-9]{1,20}$/;
+const SIGNATURE = /^[0-9a-f]{64}$/;
 const encoder = new TextEncoder();
 
 /**
@@ -254,6 +256,16 @@ const encoder = new TextEncoder();
  * request carries, and a `ConfigurationError` for a missing or empty secret or
  * an invalid tolerance.
  */
+const USAGE =
+  "verifyAlertWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer.";
+
+function invalidSignature(): WebhookVerificationError {
+  return new WebhookVerificationError(
+    "invalid_signature",
+    "The alert signature does not match the secret.",
+  );
+}
+
 export async function verifyAlertWebhook(
   rawBody: string | Uint8Array | ArrayBuffer,
   headers: WebhookHeaders,
@@ -262,14 +274,14 @@ export async function verifyAlertWebhook(
 ): Promise<AlertEvent> {
   const keys = new Keys(normaliseSecrets(secret));
   const tolerance = checkTolerance(options.tolerance);
-  const bytes = rawBodyBytes(
-    rawBody,
-    "verifyAlertWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer.",
-  );
-  const normalised = normaliseHeaders(headers);
+  if (typeof rawBody !== "string" && !(rawBody instanceof ArrayBuffer) && !ArrayBuffer.isView(rawBody)) {
+    throw new TypeError(USAGE);
+  }
+  // The headers exactly as received: no trimming, so " 1795594511" is malformed.
+  const received = normaliseHeaders(headers, false);
 
-  const timestamp = normalised.get("x-timestamp");
-  if (!timestamp || !TIMESTAMP_HEADER.test(timestamp)) {
+  const timestamp = received.get("x-timestamp");
+  if (timestamp === undefined || !TIMESTAMP_HEADER.test(timestamp)) {
     throw new WebhookVerificationError(
       "missing_timestamp",
       "The alert has no X-Timestamp header in unix seconds.",
@@ -281,23 +293,24 @@ export async function verifyAlertWebhook(
       `The alert timestamp is more than ${tolerance} seconds away from now; it may be a replay.`,
     );
   }
-  const signature = normalised.get(SIGNATURE_HEADER);
+  const signature = received.get(SIGNATURE_HEADER);
   if (!signature) {
     throw new WebhookVerificationError(
       "missing_signature",
       "The alert has no X-Signature-V2 header.",
     );
   }
+  // Malformed signatures and text that has no UTF-8 bytes (a lone surrogate)
+  // can match nothing: refuse them before the body is copied.
+  if (!SIGNATURE.test(signature) || (typeof rawBody === "string" && hasLoneSurrogate(rawBody))) {
+    throw invalidSignature();
+  }
+  const bytes = rawBodyBytes(rawBody, USAGE);
   const prefix = encoder.encode(`${timestamp}.`);
   const message = new Uint8Array(prefix.length + bytes.length);
   message.set(prefix);
   message.set(bytes, prefix.length);
-  if (!(await matches(message, keys, [signature]))) {
-    throw new WebhookVerificationError(
-      "invalid_signature",
-      "The alert signature does not match the secret.",
-    );
-  }
+  if (!(await matches(message, keys, [signature]))) throw invalidSignature();
 
   let body: unknown;
   try {
