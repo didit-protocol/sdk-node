@@ -1,6 +1,0 @@
-{
-  "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["examples/**/*.ts", "tests/smoke/*.{mjs,cjs}"],
-  "project": ["src/**/*.ts", "codegen/**/*.ts", "tests/**/*.{ts,mjs,cjs}", "examples/**/*.ts"],
-  "ignoreUnresolved": ["./sdk.js"]
-}
