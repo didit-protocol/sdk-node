@@ -41,7 +41,7 @@ Never edit generated code. Upstream OpenAPI changes flow in via `.github/workflo
 1. Missing `x-didit-sdk` naming fails generation and opens `chore/spec-sync` as a draft. Add the entry to `openapi/overlay.json`, push to `chore/spec-sync`, run `pnpm generate`, and propagate to the other six SDKs + upstream.
 2. Removed/renamed methods stay deprecated in `openapi/deprecated-operations.json` until `remove_in` (two minors out); `tests/contract.test.ts` fails when `package.json` reaches `remove_in`.
 3. `src/authentication` stays hand-written; `tests/authentication/contract.test.ts` guards parity with `openapi/authentication.json`.
-4. Hand-written core changes (`docs/DESIGN.md`) ship in all seven SDK repositories with identical `docs/DESIGN.md` wording.
+4. Hand-written core changes (`docs/DESIGN.md`) ship in all seven SDK repositories with identical `docs/DESIGN.md` wording. Note: `.github/workflows/spec-sync.yml` syncs only OpenAPI/generated artifacts; cross-SDK byte-identity of `docs/DESIGN.md` is enforced by `product-automations/scripts/server-sdks/design_check.py` and pinned by SHA-256 in `.github/workflows/ci.yml` and `tests/design-contract.test.ts`.
 
 ## Tests & security
 
