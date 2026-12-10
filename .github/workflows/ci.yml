@@ -52,11 +52,7 @@ jobs:
           # by didit-protocol/product-automations/scripts/server-sdks/design_check.py
           # (spec-sync.yml syncs only OpenAPI/generated artifacts). Pin the SHA-256 here
           # so unilateral edits in this repository fail CI immediately.
-<<<<<<< HEAD
           expected_design_sha256="0a3294dc7154fa714cdff9558e9a4c987a8eb0eac61859941cc32f87a6fc3d88"
-=======
-          expected_design_sha256="54aec70e313dffda680cefdaefc735c776247cfa1c7653612c7b2546547ddce2"
->>>>>>> origin/main
           actual_design_sha256=$(sha256sum docs/DESIGN.md | awk '{print $1}')
           if [ "$actual_design_sha256" != "$expected_design_sha256" ]; then
             echo "::error::docs/DESIGN.md SHA-256 is ${actual_design_sha256} (expected ${expected_design_sha256}). Update docs/DESIGN.md across all 7 server SDKs with product-automations/scripts/server-sdks/design_check.py and update the pinned digest in .github/workflows/ci.yml and tests/design-contract.test.ts."
