@@ -43,7 +43,7 @@ import express from "express";
 import { webhooks, WebhookVerificationError } from "@didit-protocol/sdk-node";
 
 const app = express();
-app.post("/webhooks/didit", express.raw({ type: "application/json" }), async (req, res) => {
+app.post("/webhooks/didit", express.raw({ type: "application/json", inflate: false }), async (req, res) => {
   // express.raw leaves req.body empty for other content types.
   if (!Buffer.isBuffer(req.body)) return res.status(400).send("expected a JSON body");
   try {
@@ -300,19 +300,12 @@ Verify them with `webhooks.verifyAlert(rawBody, headers, secret, options?)`, als
 
 ```ts
 const alert = await webhooks.verifyAlert(rawBody, req.headers, process.env.DIDIT_ALERT_SECRET!);
-switch (alert.webhook_type) {
-  case "alert.service.degraded":
-    console.log(alert.data.service_name, alert.data.status, alert.data.started_at);
-    break;
-  case "alert.billing.low_balance":
-    console.log(alert.title, alert.data.value);
-    break;
-  default:
-    console.log(alert.severity, alert.title, alert.url);
+if (alert.webhook_type === "alert.billing.low_balance" && typeof alert.title === "string") {
+  console.log(alert.title);
 }
 ```
 
-Alerts are a union (`AlertEvent`) of the twelve `alert.*` types, discriminated by `webhook_type`, plus `UnknownAlert` for any other type. Each alert is the body as sent, so unknown `data` keys stay readable. Every retry carries the same `alert_id`: use it to skip duplicates. See [examples/webhooks/express-alerts.ts](examples/webhooks/express-alerts.ts).
+Alerts are a union (`AlertEvent`) of the twelve `alert.*` types, discriminated by `webhook_type`, plus `UnknownAlert` for any other type. Verification checks only that the JSON object has a string discriminator. Narrow other fields before use. Unknown keys remain readable. For exact numeric digits, import `alertRawJson` and read `alert[alertRawJson]`. Every retry carries the same `alert_id`: use it to skip duplicates. See [examples/webhooks/express-alerts.ts](examples/webhooks/express-alerts.ts).
 
 ## Transactions, wallet screening and Travel Rule
 
