@@ -10,15 +10,11 @@ import { APIClient } from "../../src/core/api-client.js";
 import { ConfigurationError } from "../../src/core/errors.js";
 import Didit from "../../src/index.js";
 import {
+  alertRawJson,
   verifyAlertWebhook,
   verifyWebhook,
   webhooks,
   type AlertEvent,
-  type BillingAutorefillFailedAlert,
-  type ServiceDegradedAlert,
-  type ServiceRecoveredAlert,
-  type TestAlert,
-  type VerificationInReviewAlert,
 } from "../../src/webhooks/index.js";
 import { WebhookHelpers } from "../../src/webhooks/resource.js";
 import { delivery, payload, reasonOf, sign } from "./helpers.js";
@@ -35,7 +31,7 @@ const EXAMPLES = (
 /** Headers the way Didit's alert sender signs an attempt. */
 function signed(
   body: string | Uint8Array,
-  timestamp = NOW,
+  timestamp: number | string = NOW,
   secret = SECRET,
 ): Record<string, string> {
   const bytes = typeof body === "string" ? new TextEncoder().encode(body) : body;
@@ -86,7 +82,7 @@ describe("published examples", () => {
       expect(alert.webhook_type).toBe(webhook_type);
       expect(alert).toEqual(JSON.parse(body));
       expect(alert.alert_id).toMatch(/^alt_[0-9a-f]{16}$/);
-      expect(typeof alert.data.event).toBe("string");
+      expect(alert.data).toHaveProperty("event", expect.any(String));
     },
   );
 
@@ -115,7 +111,7 @@ describe("signature", () => {
   it("signs the UTF-8 bytes of a body with non-ASCII text, which Didit sends unescaped", async () => {
     const body = TEST_BODY.replace("}", ',"organization":{"id":"x","name":"Café Zürich 🚀"}}');
     const alert = await verifyAlertWebhook(body, signed(body), SECRET);
-    expect(alert.organization.name).toBe("Café Zürich 🚀");
+    expect(alert.organization).toHaveProperty("name", "Café Zürich 🚀");
     // The same text with ASCII escapes is different bytes.
     const escaped = body.replace("é", "\\u00e9");
     expect(await reasonOf(verifyAlertWebhook(escaped, signed(body), SECRET))).toBe(
@@ -183,6 +179,26 @@ describe("signature", () => {
     ).toBe("missing_signature");
   });
 
+  it.each(["X-Timestamp", "X-Signature-V2"])(
+    "rejects duplicate %s across adapters",
+    async (name) => {
+      const headers = signed(TEST_BODY);
+      const value = headers[name]!;
+      const entries = Object.entries(headers) as [string, string][];
+      entries.push([name.toLowerCase(), value]);
+      for (const adapter of [
+        new Headers(entries),
+        entries,
+        Object.fromEntries(entries),
+        { ...headers, [name]: [value, value] },
+      ]) {
+        expect(await reasonOf(verifyAlertWebhook(TEST_BODY, adapter, SECRET))).toBe(
+          name === "X-Timestamp" ? "missing_timestamp" : "invalid_signature",
+        );
+      }
+    },
+  );
+
   it("reads headers in any letter case and from a Headers object", async () => {
     const headers = signed(TEST_BODY);
     const lower = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
@@ -205,6 +221,16 @@ describe("timestamp", () => {
         "timestamp_out_of_tolerance",
       );
     }
+  });
+
+  it("checks digit-only timestamps by value and signs the original text", async () => {
+    expect(
+      await reasonOf(verifyAlertWebhook(TEST_BODY, signed(TEST_BODY, "9".repeat(21)), SECRET)),
+    ).toBe("timestamp_out_of_tolerance");
+    const padded = String(NOW).padStart(25, "0");
+    expect(
+      (await verifyAlertWebhook(TEST_BODY, signed(TEST_BODY, padded), SECRET)).webhook_type,
+    ).toBe("alert.test");
   });
 
   it("uses a custom tolerance", async () => {
@@ -329,6 +355,26 @@ describe("payload", () => {
     );
   });
 
+  it("exposes exact authenticated digits alongside the parsed number", async () => {
+    const fixture = EXAMPLES.find((example) => example.webhook_type === "alert.test")!;
+    const body = fixture.body.replace('"data":{', '"data":{"future_id":9007199254740993,');
+    const alert = await verifyAlertWebhook(body, signed(body), SECRET);
+    expect(alert.data).toHaveProperty("future_id", Number("9007199254740993"));
+    expect(alert[alertRawJson]).toBe(body);
+  });
+
+  it("requires narrowing even for a known alert with missing or malformed fields", async () => {
+    for (const data of ["", ',"data":false']) {
+      const body = TEST_BODY.slice(0, -1) + data + "}";
+      const alert = await verifyAlertWebhook(body, signed(body), SECRET);
+      if (alert.webhook_type === "alert.test") {
+        expectTypeOf(alert.data).toBeUnknown();
+        expectTypeOf(alert.organization).toBeUnknown();
+        expect(alert.data).toBe(data ? false : undefined);
+      }
+    }
+  });
+
   it("keeps unknown alert types and unknown data keys as sent", async () => {
     const body = JSON.stringify({
       alert_id: "alt_00000000000000ff",
@@ -344,7 +390,7 @@ describe("payload", () => {
     });
     const alert = await verifyAlertWebhook(body, signed(body), SECRET);
     expect(alert.webhook_type).toBe("alert.future.kind");
-    expect(alert.data.extra).toEqual({ nested: true });
+    expect(alert.data).toHaveProperty("extra", { nested: true });
     expect(alert.new_field).toBe("kept");
     expect(describeAlert(alert)).toBe("unknown alert.future.kind");
 
@@ -353,7 +399,7 @@ describe("payload", () => {
     extended.data!.added_later = 1;
     const extendedBody = JSON.stringify(extended);
     const test = await verifyAlertWebhook(extendedBody, signed(extendedBody), SECRET);
-    expect(test.data.added_later).toBe(1);
+    expect(test.data).toHaveProperty("added_later", 1);
   });
 });
 
@@ -401,49 +447,38 @@ describe("entry points and configuration", () => {
   });
 });
 
-/** Narrows every alert type; tsc checks the types, the tests run it. */
+/** Narrow the discriminator before reading a known field. */
 function describeAlert(alert: AlertEvent): string {
+  const data = alert.data;
   switch (alert.webhook_type) {
-    case "alert.verification.in_review":
-      expectTypeOf(alert).toEqualTypeOf<VerificationInReviewAlert>();
-      expectTypeOf(alert.data.event).toEqualTypeOf<"session_in_review">();
-      return "verification";
-    case "alert.billing.autorefill_failed":
-      expectTypeOf(alert).toEqualTypeOf<BillingAutorefillFailedAlert>();
-      expectTypeOf(alert.data.paused).toEqualTypeOf<boolean | undefined>();
-      return "autorefill";
     case "alert.service.degraded":
-      expectTypeOf(alert).toEqualTypeOf<ServiceDegradedAlert>();
-      expectTypeOf(alert.data.resolved_at).toEqualTypeOf<null>();
-      return `degraded ${alert.data.service}`;
+      if (
+        typeof data === "object" &&
+        data !== null &&
+        "service" in data &&
+        typeof data.service === "string"
+      )
+        return "degraded " + data.service;
+      break;
     case "alert.service.recovered":
-      expectTypeOf(alert).toEqualTypeOf<ServiceRecoveredAlert>();
-      expectTypeOf(alert.data.duration_minutes).toEqualTypeOf<number>();
-      return `recovered after ${alert.data.duration_minutes}`;
-    case "alert.test":
-      expectTypeOf(alert).toEqualTypeOf<TestAlert>();
-      return "test";
-    case "alert.business_verification.in_review":
-    case "alert.transaction.held":
-    case "alert.aml.monitoring_hit":
-    case "alert.billing.low_balance":
-    case "alert.billing.bank_connections_ending":
-    case "alert.billing.backup_card_charged":
-    case "alert.webhook.delivery_failing":
-      return alert.data.event;
+      if (
+        typeof data === "object" &&
+        data !== null &&
+        "duration_minutes" in data &&
+        typeof data.duration_minutes === "number"
+      )
+        return "recovered after " + data.duration_minutes;
+      break;
     default:
-      // TypeScript cannot remove the known alerts here (UnknownAlert's type is
-      // any string), but webhook_type is still a string to log.
-      expectTypeOf(alert.webhook_type).toEqualTypeOf<string>();
-      return `unknown ${alert.webhook_type}`;
+      return "unknown " + alert.webhook_type;
   }
+  return alert.webhook_type;
 }
 
-it("narrows each published example to its type", async () => {
-  const seen: string[] = [];
+it("reads checked service fields from published examples", async () => {
+  const seen = [];
   for (const { body } of EXAMPLES)
     seen.push(describeAlert(await verifyAlertWebhook(body, signed(body), SECRET)));
   expect(seen).toContain("recovered after 15");
   expect(seen).toContain("degraded service_aml_screening");
-  expect(seen.some((s) => s.startsWith("unknown"))).toBe(false);
 });

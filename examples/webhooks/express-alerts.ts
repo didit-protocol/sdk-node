@@ -44,7 +44,10 @@ export class SeenAlerts {
   }
 }
 
-export function createApp(secret: string, handle: (alert: AlertEvent) => void | Promise<void> = logAlert) {
+export function createApp(
+  secret: string,
+  handle: (alert: AlertEvent) => void | Promise<void> = logAlert,
+) {
   // No route without a secret: every delivery would fail verification anyway.
   if (!secret) throw new Error("Set DIDIT_ALERT_SECRET to the destination's whsec_ secret.");
   const seen = new SeenAlerts();
@@ -52,43 +55,47 @@ export function createApp(secret: string, handle: (alert: AlertEvent) => void | 
   const app = express();
 
   // express.raw keeps the exact body bytes the signature covers.
-  app.post(PATH, express.raw({ type: "application/json", limit: BODY_LIMIT, inflate: false }), async (req, res) => {
-    if (!Buffer.isBuffer(req.body)) {
-      res.status(400).json({ error: "expected a JSON body" });
-      return;
-    }
-    let alert;
-    try {
-      alert = await webhooks.verifyAlert(req.body, req.headers, secret);
-    } catch (error) {
-      if (error instanceof WebhookVerificationError) {
-        res.status(400).json({ error: error.reason });
+  app.post(
+    PATH,
+    express.raw({ type: "application/json", limit: BODY_LIMIT, inflate: false }),
+    async (req, res) => {
+      if (!Buffer.isBuffer(req.body)) {
+        res.status(400).json({ error: "expected a JSON body" });
         return;
       }
-      throw error;
-    }
-    const id = alert.alert_id;
-    if (typeof id !== "string" || !id) {
-      res.sendStatus(400);
-      return;
-    }
-    if (seen.has(id)) {
+      let alert;
+      try {
+        alert = await webhooks.verifyAlert(req.body, req.headers, secret);
+      } catch (error) {
+        if (error instanceof WebhookVerificationError) {
+          res.status(400).json({ error: error.reason });
+          return;
+        }
+        throw error;
+      }
+      const id = alert.alert_id;
+      if (typeof id !== "string" || !id) {
+        res.sendStatus(400);
+        return;
+      }
+      if (seen.has(id)) {
+        res.sendStatus(204);
+        return;
+      }
+      if (inFlight.has(id) || inFlight.size >= SEEN_MAX) {
+        res.sendStatus(503);
+        return;
+      }
+      inFlight.add(id);
+      try {
+        await handle(alert);
+        seen.add(id);
+      } finally {
+        inFlight.delete(id);
+      }
       res.sendStatus(204);
-      return;
-    }
-    if (inFlight.has(id) || inFlight.size >= SEEN_MAX) {
-      res.sendStatus(503);
-      return;
-    }
-    inFlight.add(id);
-    try {
-      await handle(alert);
-      seen.add(id);
-    } finally {
-      inFlight.delete(id);
-    }
-    res.sendStatus(204);
-  });
+    },
+  );
   app.all(PATH, (_req, res) => {
     res.set("Allow", "POST").sendStatus(405);
   });
@@ -99,8 +106,13 @@ function logAlert(alert: AlertEvent): void {
   console.log(alert.webhook_type, alert.alert_id);
   if (alert.webhook_type === "alert.service.degraded") {
     const data = alert.data;
-    if (typeof data === "object" && data !== null && "service_name" in data &&
-        typeof data.service_name === "string") console.log(data.service_name);
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "service_name" in data &&
+      typeof data.service_name === "string"
+    )
+      console.log(data.service_name);
   }
 }
 

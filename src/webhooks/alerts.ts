@@ -80,22 +80,21 @@ export interface ServiceStatusAlertData<E extends string = string> extends Alert
 /** Access the authenticated JSON text, including the original digits of large numbers. */
 export const alertRawJson = Symbol("alertRawJson");
 
-/** The verifier checks the discriminator. Narrow other JSON fields before using them. */
+/** Fields on every alert. */
 export interface AlertEventBase {
-  readonly [alertRawJson]: string;
   /** `alt_` and 16 hex digits; every retry carries the same ID, so use it to deduplicate. */
-  alert_id?: unknown;
+  alert_id: string;
   /** Unix seconds when Didit created the alert; the same on every retry. */
-  created_at?: unknown;
-  severity?: unknown;
-  organization?: unknown;
+  created_at: number;
+  severity: AlertSeverity;
+  organization: AlertOrganization;
   /** Short English headline. */
-  title?: unknown;
+  title: string;
   /** English explanation; may be empty. */
-  subtitle?: unknown;
-  data?: unknown;
+  subtitle: string;
+  data: AlertData;
   /** Link to the related page in the Didit console. */
-  url?: unknown;
+  url: string;
   /** Fields this version of the SDK does not describe are kept as sent. */
   [key: string]: unknown;
 }
@@ -103,70 +102,104 @@ export interface AlertEventBase {
 /** `alert.verification.in_review`: a verification was completed and flagged for manual review. */
 export interface VerificationInReviewAlert extends AlertEventBase {
   webhook_type: "alert.verification.in_review";
+  severity: "warning";
+  data: AlertData<"session_in_review">;
 }
 
 /** `alert.business_verification.in_review`: a business verification needs manual review. */
 export interface BusinessVerificationInReviewAlert extends AlertEventBase {
   webhook_type: "alert.business_verification.in_review";
+  severity: "warning";
+  data: AlertData<"business_session_in_review">;
 }
 
 /** `alert.transaction.held`: transaction monitoring rules flagged a transaction for review. */
 export interface TransactionHeldAlert extends AlertEventBase {
   webhook_type: "alert.transaction.held";
+  severity: "warning";
+  data: AlertData<"transaction_in_review">;
 }
 
 /** `alert.aml.monitoring_hit`: ongoing AML monitoring found a new hit. */
 export interface AmlMonitoringHitAlert extends AlertEventBase {
   webhook_type: "alert.aml.monitoring_hit";
+  severity: "warning";
+  data: AlertData<"aml_ongoing_hit">;
 }
 
 /** `alert.billing.low_balance`: the balance dropped below the threshold you set. */
 export interface BillingLowBalanceAlert extends AlertEventBase {
   webhook_type: "alert.billing.low_balance";
+  severity: "warning";
+  data: AlertData<"low_balance">;
 }
 
 /** `alert.billing.bank_connections_ending`: ongoing bank connections end unless the coming month is paid. */
 export interface BillingBankConnectionsEndingAlert extends AlertEventBase {
   webhook_type: "alert.billing.bank_connections_ending";
+  severity: "critical";
+  data: AlertData<"bank_connections_ending">;
 }
 
 /** `alert.billing.autorefill_failed`: an automatic top-up failed because the card was declined. */
 export interface BillingAutorefillFailedAlert extends AlertEventBase {
   webhook_type: "alert.billing.autorefill_failed";
+  severity: "critical";
+  data: BillingAutorefillFailedAlertData;
 }
 
 /** `alert.billing.backup_card_charged`: a declined automatic charge was paid with a backup card. */
 export interface BillingBackupCardChargedAlert extends AlertEventBase {
   webhook_type: "alert.billing.backup_card_charged";
+  severity: "warning";
+  data: AlertData<"backup_card_charged">;
 }
 
 /** `alert.webhook.delivery_failing`: deliveries to one of your verification webhook endpoints are failing. */
 export interface WebhookDeliveryFailingAlert extends AlertEventBase {
   webhook_type: "alert.webhook.delivery_failing";
+  severity: "warning";
+  data: AlertData<"webhook_delivery_failure">;
 }
 
 /** `alert.service.degraded`: a service your organization uses is degraded or down. */
 export interface ServiceDegradedAlert extends AlertEventBase {
   webhook_type: "alert.service.degraded";
+  severity: "critical";
+  data: ServiceStatusAlertData<"service_status_down"> & {
+    status: "degraded" | "down" | (string & {});
+    resolved_at: null;
+    duration_minutes: null;
+  };
 }
 
 /** `alert.service.recovered`: that service is back to normal. */
 export interface ServiceRecoveredAlert extends AlertEventBase {
   webhook_type: "alert.service.recovered";
+  severity: "info";
+  data: ServiceStatusAlertData<"service_status_recovered"> & {
+    status: "recovered";
+    resolved_at: string;
+    duration_minutes: number;
+  };
 }
 
 /** `alert.test`: someone clicked Send test on the destination. */
 export interface TestAlert extends AlertEventBase {
   webhook_type: "alert.test";
+  severity: "info";
+  data: AlertData<"test">;
 }
 
-/**
- * An alert type this version of the SDK has no typed alert for. Every field of
- * the body is there as sent; `webhook_type` holds its type.
- */
-export interface UnknownAlert extends AlertEventBase {
-  webhook_type: string;
+/** A verified JSON object. Only the discriminator has been checked against a type. */
+interface VerifiedAlert<T extends string> {
+  webhook_type: T;
+  readonly [alertRawJson]: string;
+  [field: string]: unknown;
 }
+
+/** A verified alert with an unrecognized discriminator. */
+export type UnknownAlert = VerifiedAlert<string>;
 
 /** Every alert type this version of the SDK knows. */
 export type KnownAlertEvent =
@@ -184,7 +217,12 @@ export type KnownAlertEvent =
   | TestAlert;
 
 /** A verified alert; narrow it with `switch (alert.webhook_type)`. */
-export type AlertEvent = KnownAlertEvent | UnknownAlert;
+type KnownAlertType = KnownAlertEvent["webhook_type"];
+export type AlertEvent =
+  | {
+      [T in KnownAlertType]: VerifiedAlert<T>;
+    }[KnownAlertType]
+  | UnknownAlert;
 
 /** Options of {@link verifyAlertWebhook}. */
 export interface VerifyAlertWebhookOptions {

@@ -43,20 +43,24 @@ import express from "express";
 import { webhooks, WebhookVerificationError } from "@didit-protocol/sdk-node";
 
 const app = express();
-app.post("/webhooks/didit", express.raw({ type: "application/json", inflate: false }), async (req, res) => {
-  // express.raw leaves req.body empty for other content types.
-  if (!Buffer.isBuffer(req.body)) return res.status(400).send("expected a JSON body");
-  try {
-    const event = await webhooks.verify(req.body, req.headers, process.env.DIDIT_WEBHOOK_SECRET!);
-    if (event.webhook_type === "status.updated") {
-      console.log(event.session_id, event.status);
+app.post(
+  "/webhooks/didit",
+  express.raw({ type: "application/json", inflate: false }),
+  async (req, res) => {
+    // express.raw leaves req.body empty for other content types.
+    if (!Buffer.isBuffer(req.body)) return res.status(400).send("expected a JSON body");
+    try {
+      const event = await webhooks.verify(req.body, req.headers, process.env.DIDIT_WEBHOOK_SECRET!);
+      if (event.webhook_type === "status.updated") {
+        console.log(event.session_id, event.status);
+      }
+      res.sendStatus(200);
+    } catch (error) {
+      if (error instanceof WebhookVerificationError) return res.status(400).send(error.reason);
+      throw error;
     }
-    res.sendStatus(200);
-  } catch (error) {
-    if (error instanceof WebhookVerificationError) return res.status(400).send(error.reason);
-    throw error;
-  }
-});
+  },
+);
 ```
 
 More runnable examples, including webhook receivers for Express, Fastify, Hono, Next.js, Cloudflare Workers, Bun and Deno, are in [`examples/`](examples/).
