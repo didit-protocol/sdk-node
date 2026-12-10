@@ -106,7 +106,8 @@ function normaliseHeaderValue(value: unknown, strip: boolean): string | undefine
   return strip ? pyStrip(String(first)) : String(first);
 }
 
-export function extractHeaders(headers: WebhookHeaders, strip = true): ExtractedHeaders {
+export function extractHeaders(headers: WebhookHeaders, mode: "verification" | "alert" = "verification"): ExtractedHeaders {
+  const strip = mode === "verification";
   if (typeof headers !== "object" || (headers as unknown) === null) {
     throw new TypeError(
       "headers must be a Headers object, a record of header values or an iterable of [name, value] pairs.",
@@ -142,6 +143,15 @@ export function extractHeaders(headers: WebhookHeaders, strip = true): Extracted
     const first = name.charCodeAt(0);
     if (first !== 0x78 && first !== 0x58) return;
     const key = name.toLowerCase();
+    if (mode === "alert") {
+      if (key !== "x-timestamp" && key !== "x-signature-v2") return;
+      const field = key === "x-timestamp" ? "timestamp" : "sigV2";
+      // Match Fetch's comma-coalescing for duplicate signing headers.
+      out[field] = out[field] !== undefined || (Array.isArray(value) && value.length > 1)
+        ? ","
+        : normaliseHeaderValue(value, false);
+      return;
+    }
     // The first occurrence of a name wins, as in the reference (dict.setdefault).
     switch (key) {
       case "x-timestamp":

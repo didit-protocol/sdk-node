@@ -7,10 +7,6 @@
 // no body `timestamp` and no other signature header. So `verifyWebhook` cannot
 // check them, and `verifyAlertWebhook` checks nothing else.
 //
-// Narrowing works as for verification events (see the top of events.ts): the
-// twelve known alerts declare `webhook_type` as a literal and UnknownAlert reads
-// it through an index signature, so `case "alert.test":` narrows to TestAlert.
-
 import { WebhookVerificationError } from "../core/errors.js";
 import { hasLoneSurrogate } from "./canonical.js";
 import { decodeUtf8 } from "./json.js";
@@ -81,21 +77,25 @@ export interface ServiceStatusAlertData<E extends string = string> extends Alert
   body: string;
 }
 
-/** Fields on every alert. */
+/** Access the authenticated JSON text, including the original digits of large numbers. */
+export const alertRawJson = Symbol("alertRawJson");
+
+/** The verifier checks the discriminator. Narrow other JSON fields before using them. */
 export interface AlertEventBase {
+  readonly [alertRawJson]: string;
   /** `alt_` and 16 hex digits; every retry carries the same ID, so use it to deduplicate. */
-  alert_id: string;
+  alert_id?: unknown;
   /** Unix seconds when Didit created the alert; the same on every retry. */
-  created_at: number;
-  severity: AlertSeverity;
-  organization: AlertOrganization;
+  created_at?: unknown;
+  severity?: unknown;
+  organization?: unknown;
   /** Short English headline. */
-  title: string;
+  title?: unknown;
   /** English explanation; may be empty. */
-  subtitle: string;
-  data: AlertData;
+  subtitle?: unknown;
+  data?: unknown;
   /** Link to the related page in the Didit console. */
-  url: string;
+  url?: unknown;
   /** Fields this version of the SDK does not describe are kept as sent. */
   [key: string]: unknown;
 }
@@ -103,104 +103,69 @@ export interface AlertEventBase {
 /** `alert.verification.in_review`: a verification was completed and flagged for manual review. */
 export interface VerificationInReviewAlert extends AlertEventBase {
   webhook_type: "alert.verification.in_review";
-  severity: "warning";
-  data: AlertData<"session_in_review">;
 }
 
 /** `alert.business_verification.in_review`: a business verification needs manual review. */
 export interface BusinessVerificationInReviewAlert extends AlertEventBase {
   webhook_type: "alert.business_verification.in_review";
-  severity: "warning";
-  data: AlertData<"business_session_in_review">;
 }
 
 /** `alert.transaction.held`: transaction monitoring rules flagged a transaction for review. */
 export interface TransactionHeldAlert extends AlertEventBase {
   webhook_type: "alert.transaction.held";
-  severity: "warning";
-  data: AlertData<"transaction_in_review">;
 }
 
 /** `alert.aml.monitoring_hit`: ongoing AML monitoring found a new hit. */
 export interface AmlMonitoringHitAlert extends AlertEventBase {
   webhook_type: "alert.aml.monitoring_hit";
-  severity: "warning";
-  data: AlertData<"aml_ongoing_hit">;
 }
 
 /** `alert.billing.low_balance`: the balance dropped below the threshold you set. */
 export interface BillingLowBalanceAlert extends AlertEventBase {
   webhook_type: "alert.billing.low_balance";
-  severity: "warning";
-  data: AlertData<"low_balance">;
 }
 
 /** `alert.billing.bank_connections_ending`: ongoing bank connections end unless the coming month is paid. */
 export interface BillingBankConnectionsEndingAlert extends AlertEventBase {
   webhook_type: "alert.billing.bank_connections_ending";
-  severity: "critical";
-  data: AlertData<"bank_connections_ending">;
 }
 
 /** `alert.billing.autorefill_failed`: an automatic top-up failed because the card was declined. */
 export interface BillingAutorefillFailedAlert extends AlertEventBase {
   webhook_type: "alert.billing.autorefill_failed";
-  severity: "critical";
-  data: BillingAutorefillFailedAlertData;
 }
 
 /** `alert.billing.backup_card_charged`: a declined automatic charge was paid with a backup card. */
 export interface BillingBackupCardChargedAlert extends AlertEventBase {
   webhook_type: "alert.billing.backup_card_charged";
-  severity: "warning";
-  data: AlertData<"backup_card_charged">;
 }
 
 /** `alert.webhook.delivery_failing`: deliveries to one of your verification webhook endpoints are failing. */
 export interface WebhookDeliveryFailingAlert extends AlertEventBase {
   webhook_type: "alert.webhook.delivery_failing";
-  severity: "warning";
-  data: AlertData<"webhook_delivery_failure">;
 }
 
 /** `alert.service.degraded`: a service your organization uses is degraded or down. */
 export interface ServiceDegradedAlert extends AlertEventBase {
   webhook_type: "alert.service.degraded";
-  severity: "critical";
-  data: ServiceStatusAlertData<"service_status_down"> & {
-    status: "degraded" | "down" | (string & {});
-    resolved_at: null;
-    duration_minutes: null;
-  };
 }
 
 /** `alert.service.recovered`: that service is back to normal. */
 export interface ServiceRecoveredAlert extends AlertEventBase {
   webhook_type: "alert.service.recovered";
-  severity: "info";
-  data: ServiceStatusAlertData<"service_status_recovered"> & {
-    status: "recovered";
-    resolved_at: string;
-    duration_minutes: number;
-  };
 }
 
 /** `alert.test`: someone clicked Send test on the destination. */
 export interface TestAlert extends AlertEventBase {
   webhook_type: "alert.test";
-  severity: "info";
-  data: AlertData<"test">;
 }
 
 /**
  * An alert type this version of the SDK has no typed alert for. Every field of
  * the body is there as sent; `webhook_type` holds its type.
  */
-// A Record type would not be the interface member the narrowing relies on.
-// eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style
 export interface UnknownAlert extends AlertEventBase {
-  /** `webhook_type`: read through an index signature on purpose (see the top of this file). */
-  [key: `webhook_type${string}`]: string;
+  webhook_type: string;
 }
 
 /** Every alert type this version of the SDK knows. */
@@ -230,7 +195,7 @@ export interface VerifyAlertWebhookOptions {
   tolerance?: number;
 }
 
-const TIMESTAMP_HEADER = /^[0-9]{1,20}$/;
+const TIMESTAMP_HEADER = /^[0-9]+$/;
 const encoder = new TextEncoder();
 const USAGE =
   "verifyAlertWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer.";
@@ -280,7 +245,7 @@ export async function verifyAlertWebhook(
     throw new TypeError(USAGE);
   }
   // The headers exactly as received: no trimming, so " 1795594511" is malformed.
-  const { timestamp, sigV2: signature } = extractHeaders(headers, false);
+  const { timestamp, sigV2: signature } = extractHeaders(headers, "alert");
   if (timestamp === undefined || !TIMESTAMP_HEADER.test(timestamp)) {
     throw new WebhookVerificationError(
       "missing_timestamp",
@@ -313,11 +278,11 @@ export async function verifyAlertWebhook(
   message.set(bytes, prefix.length);
   if (!(await matchesSignatures(message, secrets, [decoded]))) throw invalidSignature();
 
+  const json = decodeUtf8(bytes);
   let body: unknown;
   try {
-    body = JSON.parse(decodeUtf8(bytes));
-  } catch (error) {
-    if (error instanceof WebhookVerificationError) throw error;
+    body = JSON.parse(json);
+  } catch {
     throw new WebhookVerificationError("invalid_payload", "The alert body is not valid JSON.");
   }
   if (
@@ -331,5 +296,6 @@ export async function verifyAlertWebhook(
       "The alert body is not a JSON object with a webhook_type.",
     );
   }
+  Object.defineProperty(body, alertRawJson, { value: json });
   return body as AlertEvent;
 }
