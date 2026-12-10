@@ -6,7 +6,7 @@
 // `X-Timestamp + "." + raw body`, keyed with the full `whsec_` secret; they carry
 // no body `timestamp` and no other signature header. So `verifyWebhook` cannot
 // check them, and `verifyAlertWebhook` checks nothing else.
-//
+
 import { WebhookVerificationError } from "../core/errors.js";
 import { hasLoneSurrogate } from "./canonical.js";
 import { decodeUtf8 } from "./json.js";
@@ -216,8 +216,8 @@ export type KnownAlertEvent =
   | ServiceRecoveredAlert
   | TestAlert;
 
-/** A verified alert; narrow it with `switch (alert.webhook_type)`. */
 type KnownAlertType = KnownAlertEvent["webhook_type"];
+/** A verified discriminator and the remaining JSON fields, available for narrowing. */
 export type AlertEvent =
   | {
       [T in KnownAlertType]: VerifiedAlert<T>;

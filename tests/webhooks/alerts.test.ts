@@ -184,7 +184,7 @@ describe("signature", () => {
     async (name) => {
       const headers = signed(TEST_BODY);
       const value = headers[name]!;
-      const entries = Object.entries(headers) as [string, string][];
+      const entries = Object.entries<string>(headers);
       entries.push([name.toLowerCase(), value]);
       for (const adapter of [
         new Headers(entries),
@@ -467,7 +467,7 @@ function describeAlert(alert: AlertEvent): string {
         "duration_minutes" in data &&
         typeof data.duration_minutes === "number"
       )
-        return "recovered after " + data.duration_minutes;
+        return "recovered after " + String(data.duration_minutes);
       break;
     default:
       return "unknown " + alert.webhook_type;

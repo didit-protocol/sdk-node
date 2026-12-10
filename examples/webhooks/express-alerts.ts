@@ -90,6 +90,9 @@ export function createApp(
       try {
         await handle(alert);
         seen.add(id);
+      } catch {
+        res.sendStatus(500);
+        return;
       } finally {
         inFlight.delete(id);
       }
