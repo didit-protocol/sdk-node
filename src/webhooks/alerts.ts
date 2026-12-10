@@ -6,10 +6,6 @@
 // `X-Timestamp + "." + raw body`, keyed with the full `whsec_` secret; they carry
 // no body `timestamp` and no other signature header. So `verifyWebhook` cannot
 // check them, and `verifyAlertWebhook` checks nothing else.
-//
-// Narrowing works as for verification events (see the top of events.ts): the
-// twelve known alerts declare `webhook_type` as a literal and UnknownAlert reads
-// it through an index signature, so `case "alert.test":` narrows to TestAlert.
 
 import { WebhookVerificationError } from "../core/errors.js";
 import { hasLoneSurrogate } from "./canonical.js";
@@ -80,6 +76,9 @@ export interface ServiceStatusAlertData<E extends string = string> extends Alert
   /** English incident description. */
   body: string;
 }
+
+/** Access the authenticated JSON text, including the original digits of large numbers. */
+export const alertRawJson = Symbol("alertRawJson");
 
 /** Fields on every alert. */
 export interface AlertEventBase {
@@ -192,16 +191,15 @@ export interface TestAlert extends AlertEventBase {
   data: AlertData<"test">;
 }
 
-/**
- * An alert type this version of the SDK has no typed alert for. Every field of
- * the body is there as sent; `webhook_type` holds its type.
- */
-// A Record type would not be the interface member the narrowing relies on.
-// eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style
-export interface UnknownAlert extends AlertEventBase {
-  /** `webhook_type`: read through an index signature on purpose (see the top of this file). */
-  [key: `webhook_type${string}`]: string;
+/** A verified JSON object. Only the discriminator has been checked against a type. */
+interface VerifiedAlert<T extends string> {
+  webhook_type: T;
+  readonly [alertRawJson]: string;
+  [field: string]: unknown;
 }
+
+/** A verified alert with an unrecognized discriminator. */
+export type UnknownAlert = VerifiedAlert<string>;
 
 /** Every alert type this version of the SDK knows. */
 export type KnownAlertEvent =
@@ -218,8 +216,13 @@ export type KnownAlertEvent =
   | ServiceRecoveredAlert
   | TestAlert;
 
-/** A verified alert; narrow it with `switch (alert.webhook_type)`. */
-export type AlertEvent = KnownAlertEvent | UnknownAlert;
+type KnownAlertType = KnownAlertEvent["webhook_type"];
+/** A verified discriminator and the remaining JSON fields, available for narrowing. */
+export type AlertEvent =
+  | {
+      [T in KnownAlertType]: VerifiedAlert<T>;
+    }[KnownAlertType]
+  | UnknownAlert;
 
 /** Options of {@link verifyAlertWebhook}. */
 export interface VerifyAlertWebhookOptions {
@@ -230,7 +233,7 @@ export interface VerifyAlertWebhookOptions {
   tolerance?: number;
 }
 
-const TIMESTAMP_HEADER = /^[0-9]{1,20}$/;
+const TIMESTAMP_HEADER = /^[0-9]+$/;
 const encoder = new TextEncoder();
 const USAGE =
   "verifyAlertWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer.";
@@ -280,7 +283,7 @@ export async function verifyAlertWebhook(
     throw new TypeError(USAGE);
   }
   // The headers exactly as received: no trimming, so " 1795594511" is malformed.
-  const { timestamp, sigV2: signature } = extractHeaders(headers, false);
+  const { timestamp, sigV2: signature } = extractHeaders(headers, "alert");
   if (timestamp === undefined || !TIMESTAMP_HEADER.test(timestamp)) {
     throw new WebhookVerificationError(
       "missing_timestamp",
@@ -313,11 +316,11 @@ export async function verifyAlertWebhook(
   message.set(bytes, prefix.length);
   if (!(await matchesSignatures(message, secrets, [decoded]))) throw invalidSignature();
 
+  const json = decodeUtf8(bytes);
   let body: unknown;
   try {
-    body = JSON.parse(decodeUtf8(bytes));
-  } catch (error) {
-    if (error instanceof WebhookVerificationError) throw error;
+    body = JSON.parse(json);
+  } catch {
     throw new WebhookVerificationError("invalid_payload", "The alert body is not valid JSON.");
   }
   if (
@@ -331,5 +334,6 @@ export async function verifyAlertWebhook(
       "The alert body is not a JSON object with a webhook_type.",
     );
   }
+  Object.defineProperty(body, alertRawJson, { value: json });
   return body as AlertEvent;
 }

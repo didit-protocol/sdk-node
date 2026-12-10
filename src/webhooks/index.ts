@@ -20,6 +20,7 @@ import { verifyAlertWebhook } from "./alerts.js";
 import { verifyWebhook, verifyWebhookParsed } from "./verify.js";
 
 export {
+  alertRawJson,
   verifyAlertWebhook,
   type AlertData,
   type AlertEvent,

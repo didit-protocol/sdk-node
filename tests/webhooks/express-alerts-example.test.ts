@@ -4,6 +4,7 @@
 // in-memory streams: no port is bound and nothing touches the network.
 
 import { createServer, request, type IncomingHttpHeaders } from "node:http";
+import { gzipSync } from "node:zlib";
 import { Duplex } from "node:stream";
 
 import { describe, expect, it } from "vitest";
@@ -44,15 +45,20 @@ function streamPair(): [Duplex, Duplex] {
   return [sides[0]!, sides[1]!];
 }
 
-type Send = (method: string, body?: string, headers?: Record<string, string>) => Promise<Reply>;
+type Send = (
+  method: string,
+  body?: string | Buffer,
+  headers?: Record<string, string>,
+) => Promise<Reply>;
 
-function start(handled: AlertEvent[]): Send {
+function start(
+  handled: AlertEvent[],
+  handle: (alert: AlertEvent) => void | Promise<void> = (alert) => {
+    handled.push(alert);
+  },
+): Send {
   // A server that is never told to listen: each request gets its own stream pair.
-  const server = createServer(
-    createApp(SECRET, (alert) => {
-      handled.push(alert);
-    }),
-  );
+  const server = createServer(createApp(SECRET, handle));
   return (method, body, headers = {}) =>
     new Promise<Reply>((resolve, reject) => {
       const [client, serverSide] = streamPair();
@@ -103,6 +109,43 @@ describe("express alert receiver example", () => {
     const unsigned = await send("POST", alertBody("alt_2"), { "Content-Type": "application/json" });
     expect(unsigned.status).toBe(400);
     expect(JSON.parse(unsigned.body)).toEqual({ error: "missing_timestamp" });
+  });
+
+  it("retries a failed handler and refuses concurrent duplicates until completion", async () => {
+    let entered!: () => void;
+    let fail!: (error: Error) => void;
+    const started = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
+    const pending = new Promise<void>((_, reject) => {
+      fail = reject;
+    });
+    let attempts = 0;
+    const send = start([], async () => {
+      if (++attempts === 1) {
+        entered();
+        await pending;
+      }
+    });
+    const body = alertBody("alt_retry");
+    const first = post(send, body);
+    await started;
+    expect((await post(send, body)).status).toBe(503);
+    fail(new Error("enqueue failed"));
+    expect((await first).status).toBe(500);
+    expect((await post(send, body)).status).toBe(204);
+    expect((await post(send, body)).status).toBe(204);
+    expect(attempts).toBe(2);
+  });
+
+  it("rejects gzip before verifying or handling the request", async () => {
+    const handled: AlertEvent[] = [];
+    const response = await start(handled)("POST", gzipSync(alertBody("alt_gzip")), {
+      "Content-Type": "application/json",
+      "Content-Encoding": "gzip",
+    });
+    expect(response.status).toBe(415);
+    expect(handled).toEqual([]);
   });
 
   it("answers other methods with 405 and Allow: POST", async () => {

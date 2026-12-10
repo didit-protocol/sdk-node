@@ -26,6 +26,7 @@ export const RESERVED_NAMES = new Set([
   "AgentPasskeyAssertion",
   "AgentScope",
   "AgentWebAuthnOptions",
+  "alertRawJson",
   "AlertData",
   "AlertEvent",
   "AlertEventBase",

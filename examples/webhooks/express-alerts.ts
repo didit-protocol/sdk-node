@@ -22,10 +22,14 @@ const SEEN_MAX = 10_000;
 export class SeenAlerts {
   private readonly expires = new Map<string, number>();
 
+  has(id: string, now = Date.now()): boolean {
+    return (this.expires.get(id) ?? 0) > now;
+  }
+
   /** Records `id`; false when it was already recorded and has not expired. */
   add(id: string, now = Date.now()): boolean {
     // A live duplicate changes nothing: check it before making room.
-    if ((this.expires.get(id) ?? 0) > now) return false;
+    if (this.has(id, now)) return false;
     this.expires.delete(id);
     for (const [key, at] of this.expires) {
       if (at > now && this.expires.size < SEEN_MAX) break;
@@ -40,32 +44,61 @@ export class SeenAlerts {
   }
 }
 
-export function createApp(secret: string, handle: (alert: AlertEvent) => void = logAlert) {
+export function createApp(
+  secret: string,
+  handle: (alert: AlertEvent) => void | Promise<void> = logAlert,
+) {
   // No route without a secret: every delivery would fail verification anyway.
   if (!secret) throw new Error("Set DIDIT_ALERT_SECRET to the destination's whsec_ secret.");
   const seen = new SeenAlerts();
+  const inFlight = new Set<string>();
   const app = express();
 
   // express.raw keeps the exact body bytes the signature covers.
-  app.post(PATH, express.raw({ type: "application/json", limit: BODY_LIMIT }), async (req, res) => {
-    if (!Buffer.isBuffer(req.body)) {
-      res.status(400).json({ error: "expected a JSON body" });
-      return;
-    }
-    let alert;
-    try {
-      alert = await webhooks.verifyAlert(req.body, req.headers, secret);
-    } catch (error) {
-      if (error instanceof WebhookVerificationError) {
-        res.status(400).json({ error: error.reason });
+  app.post(
+    PATH,
+    express.raw({ type: "application/json", limit: BODY_LIMIT, inflate: false }),
+    async (req, res) => {
+      if (!Buffer.isBuffer(req.body)) {
+        res.status(400).json({ error: "expected a JSON body" });
         return;
       }
-      throw error;
-    }
-    // Answer within 5 seconds, then handle each alert once.
-    res.sendStatus(204);
-    if (seen.add(alert.alert_id)) handle(alert);
-  });
+      let alert;
+      try {
+        alert = await webhooks.verifyAlert(req.body, req.headers, secret);
+      } catch (error) {
+        if (error instanceof WebhookVerificationError) {
+          res.status(400).json({ error: error.reason });
+          return;
+        }
+        throw error;
+      }
+      const id = alert.alert_id;
+      if (typeof id !== "string" || !id) {
+        res.sendStatus(400);
+        return;
+      }
+      if (seen.has(id)) {
+        res.sendStatus(204);
+        return;
+      }
+      if (inFlight.has(id) || inFlight.size >= SEEN_MAX) {
+        res.sendStatus(503);
+        return;
+      }
+      inFlight.add(id);
+      try {
+        await handle(alert);
+        seen.add(id);
+      } catch {
+        res.sendStatus(500);
+        return;
+      } finally {
+        inFlight.delete(id);
+      }
+      res.sendStatus(204);
+    },
+  );
   app.all(PATH, (_req, res) => {
     res.set("Allow", "POST").sendStatus(405);
   });
@@ -73,19 +106,16 @@ export function createApp(secret: string, handle: (alert: AlertEvent) => void = 
 }
 
 function logAlert(alert: AlertEvent): void {
-  switch (alert.webhook_type) {
-    case "alert.service.degraded":
-      console.log(alert.data.service_name, "is", alert.data.status, "since", alert.data.started_at);
-      break;
-    case "alert.service.recovered":
-      console.log(alert.data.service_name, "recovered after", alert.data.duration_minutes, "min");
-      break;
-    case "alert.billing.autorefill_failed":
-      console.log("top-up failed; auto-refill paused:", alert.data.paused === true);
-      break;
-    default:
-      // Unknown alert types arrive here too, with every field as sent.
-      console.log(alert.severity, alert.title, alert.data.label, alert.data.value, alert.url);
+  console.log(alert.webhook_type, alert.alert_id);
+  if (alert.webhook_type === "alert.service.degraded") {
+    const data = alert.data;
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "service_name" in data &&
+      typeof data.service_name === "string"
+    )
+      console.log(data.service_name);
   }
 }
 
