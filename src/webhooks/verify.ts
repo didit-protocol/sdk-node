@@ -98,15 +98,19 @@ interface ExtractedHeaders {
   sigSimplePrev: string | undefined;
 }
 
-function normaliseHeaderValue(value: unknown): string | undefined {
+function normaliseHeaderValue(value: unknown, strip: boolean): string | undefined {
   let first: unknown = value;
   if (Array.isArray(first)) first = first.length ? (first[0] as unknown) : "";
   if (first === undefined || first === null) return undefined;
   if (typeof first !== "string" && typeof first !== "number") return undefined;
-  return pyStrip(String(first));
+  return strip ? pyStrip(String(first)) : String(first);
 }
 
-function extractHeaders(headers: WebhookHeaders): ExtractedHeaders {
+export function extractHeaders(
+  headers: WebhookHeaders,
+  mode: "verification" | "alert" = "verification",
+): ExtractedHeaders {
+  const strip = mode === "verification";
   if (typeof headers !== "object" || (headers as unknown) === null) {
     throw new TypeError(
       "headers must be a Headers object, a record of header values or an iterable of [name, value] pairs.",
@@ -115,7 +119,7 @@ function extractHeaders(headers: WebhookHeaders): ExtractedHeaders {
   if (headers instanceof Headers) {
     const get = (name: string): string | undefined => {
       const value = headers.get(name);
-      return value === null ? undefined : pyStrip(value);
+      return normaliseHeaderValue(value, strip);
     };
     return {
       timestamp: get("x-timestamp"),
@@ -142,28 +146,38 @@ function extractHeaders(headers: WebhookHeaders): ExtractedHeaders {
     const first = name.charCodeAt(0);
     if (first !== 0x78 && first !== 0x58) return;
     const key = name.toLowerCase();
+    if (mode === "alert") {
+      if (key !== "x-timestamp" && key !== "x-signature-v2") return;
+      const field = key === "x-timestamp" ? "timestamp" : "sigV2";
+      // Match Fetch's comma-coalescing for duplicate signing headers.
+      out[field] =
+        out[field] !== undefined || (Array.isArray(value) && value.length > 1)
+          ? ","
+          : normaliseHeaderValue(value, false);
+      return;
+    }
     // The first occurrence of a name wins, as in the reference (dict.setdefault).
     switch (key) {
       case "x-timestamp":
-        out.timestamp ??= normaliseHeaderValue(value);
+        out.timestamp ??= normaliseHeaderValue(value, strip);
         return;
       case "x-signature":
-        out.sig ??= normaliseHeaderValue(value);
+        out.sig ??= normaliseHeaderValue(value, strip);
         return;
       case "x-signature-previous":
-        out.sigPrev ??= normaliseHeaderValue(value);
+        out.sigPrev ??= normaliseHeaderValue(value, strip);
         return;
       case "x-signature-v2":
-        out.sigV2 ??= normaliseHeaderValue(value);
+        out.sigV2 ??= normaliseHeaderValue(value, strip);
         return;
       case "x-signature-v2-previous":
-        out.sigV2Prev ??= normaliseHeaderValue(value);
+        out.sigV2Prev ??= normaliseHeaderValue(value, strip);
         return;
       case "x-signature-simple":
-        out.sigSimple ??= normaliseHeaderValue(value);
+        out.sigSimple ??= normaliseHeaderValue(value, strip);
         return;
       case "x-signature-simple-previous":
-        out.sigSimplePrev ??= normaliseHeaderValue(value);
+        out.sigSimplePrev ??= normaliseHeaderValue(value, strip);
         return;
       default:
         return;
@@ -185,7 +199,7 @@ function extractHeaders(headers: WebhookHeaders): ExtractedHeaders {
   return out;
 }
 
-function normaliseSecrets(secret: unknown): string[] {
+export function normaliseSecrets(secret: unknown): string[] {
   if (secret === undefined || secret === null) {
     throw new ConfigurationError(
       `No webhook secret (${String(secret)}); copy it from the webhook destination in the console, for example into DIDIT_WEBHOOK_SECRET.`,
@@ -217,7 +231,7 @@ function normaliseSecrets(secret: unknown): string[] {
   return secrets;
 }
 
-function checkTolerance(tolerance: unknown): number {
+export function checkTolerance(tolerance: unknown): number {
   if (tolerance === undefined) return DEFAULT_WEBHOOK_TOLERANCE;
   // `!(x >= 0)` also refuses NaN, which would otherwise switch the replay check off.
   if (typeof tolerance !== "number" || !(tolerance >= 0)) {
@@ -271,7 +285,7 @@ function hexNibble(code: number): number {
 }
 
 /** Decode a 64-char lowercase hex signature in one pass without substrings or regex, else `null`. */
-function decodeHex64(candidate: string | undefined): Uint8Array<ArrayBuffer> | null {
+export function decodeHex64(candidate: string | undefined): Uint8Array<ArrayBuffer> | null {
   if (candidate?.length !== 64) return null;
   const bytes = new Uint8Array(32);
   for (let i = 0; i < 32; i++) {
@@ -328,7 +342,7 @@ function importHmacKey(subtle: SubtleCrypto, secret: string): Promise<CryptoKey>
  * `secrets`. Only well-formed 32-byte signatures reach this function, and
  * `crypto.subtle.verify` compares in constant time.
  */
-async function matchesSignatures(
+export async function matchesSignatures(
   message: Uint8Array<ArrayBuffer>,
   secrets: readonly string[],
   signatures: readonly Uint8Array<ArrayBuffer>[],
@@ -474,6 +488,15 @@ function simpleMessage(body: JsonObject): Uint8Array<ArrayBuffer> | undefined {
   return hasLoneSurrogate(message) ? undefined : encoder.encode(message);
 }
 
+/** Snapshot binary input before asynchronous verification. */
+export function copyBodyBytes(rawBody: unknown, usage: string): Uint8Array<ArrayBuffer> {
+  if (rawBody instanceof ArrayBuffer) return new Uint8Array(rawBody.slice(0));
+  if (!ArrayBuffer.isView(rawBody)) throw new TypeError(usage);
+  const bytes = new Uint8Array(rawBody.byteLength);
+  bytes.set(new Uint8Array(rawBody.buffer, rawBody.byteOffset, rawBody.byteLength));
+  return bytes;
+}
+
 function readRawBody(rawBody: unknown): {
   bytes: Uint8Array<ArrayBuffer> | null;
   byteLength: number;
@@ -489,18 +512,10 @@ function readRawBody(rawBody: unknown): {
     }
     return { bytes: null, byteLength: utf8ByteLength(rawBody), text: rawBody };
   }
-  let bytes: Uint8Array<ArrayBuffer>;
-  if (rawBody instanceof ArrayBuffer) {
-    bytes = new Uint8Array(rawBody.slice(0));
-  } else if (ArrayBuffer.isView(rawBody)) {
-    // A copy, so the caller cannot change the bytes while they are verified.
-    bytes = new Uint8Array(rawBody.byteLength);
-    bytes.set(new Uint8Array(rawBody.buffer, rawBody.byteOffset, rawBody.byteLength));
-  } else {
-    throw new TypeError(
-      "verifyWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer; for a body your framework already parsed, use verifyWebhookParsed.",
-    );
-  }
+  const bytes = copyBodyBytes(
+    rawBody,
+    "verifyWebhook needs the raw request body as a string, Uint8Array or ArrayBuffer; for a body your framework already parsed, use verifyWebhookParsed.",
+  );
   return { bytes, byteLength: bytes.length, text: decodeUtf8(bytes) };
 }
 

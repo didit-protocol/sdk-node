@@ -1,6 +1,14 @@
+import { fileURLToPath } from "node:url";
+
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // The examples import the package by name, as users do (tsconfig.json "paths").
+  resolve: {
+    alias: {
+      "@didit-protocol/sdk-node": fileURLToPath(new URL("./src/index.ts", import.meta.url)),
+    },
+  },
   test: {
     include: ["tests/**/*.test.ts", "codegen/tests/**/*.test.ts"],
     // The live smoke tests run only through vitest.live.config.ts.
