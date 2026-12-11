@@ -464,6 +464,8 @@ export interface SessionsCreateParamsExpectedDetails {
   address?: string;
   /** The user's document number, personal number, or tax number. For example, `123456789`. */
   identification_number?: string;
+  /** Which kind of number `identification_number` is, for countries whose ID-number lookup accepts more than one (Nigeria: `NIN` or `BVN`). It names the kind of number only: it is not compared with what the person submits, so it never raises a mismatch warning. Send `null` or omit it for none. Unknown values are rejected with `400`. */
+  identification_number_type?: "NIN" | "BVN" | (string & {}) | null;
   /** Expected IP address for the session, in IPv4 or IPv6 format. If the actual IP address differs from this value, a warning will be logged. For example, `192.168.1.100` or `2001:db8::1`. */
   ip_address?: string;
   /** Restricts the document types the user can present during the ID verification (OCR) step. When set, the document selection screen only shows the requested types and the returned `documents_allowed` is filtered accordingly. Values are case-insensitive and deduplicated; unknown values are rejected with `400`. Allowed codes: `P` (passport), `ID` (national ID), `DL` (driver's license), `RP` (residence permit), `HIC` (health insurance card), `TC` (tax card), `SSC` (social security card). */

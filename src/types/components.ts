@@ -2322,7 +2322,7 @@ export interface BankVerificationResultConnection {
   last_refreshed_at?: Date | null;
   /** The attempts the person spent on this step, every method together. */
   attempts?: number;
-  /** Why the connection is not simply `connected`, for example `USER_CANCELLED`, `INSTITUTION_DOWN`, `ACCOUNT_NOT_FOUND`, `REFERENCE_IDENTITY_MISSING` or `VERIFICATION_COMPLETED`. */
+  /** Why the connection is not simply `connected`, for example `USER_CANCELLED`, `INSTITUTION_DOWN`, `ACCOUNT_NOT_FOUND`, `REFERENCE_IDENTITY_MISSING` or `VERIFICATION_COMPLETED` (`revoked` with `VERIFICATION_COMPLETED` is also set when a connected attempt finishes a bank step that has no reference identity to compare against). */
   reason_code?: string | null;
 }
 
@@ -9446,7 +9446,7 @@ export interface SessionDecision {
   signatures?: SignatureResult[];
   /** **Array of AML screening reports** - always a JSON array, never a singular `aml` object. `null` until at least one AML step has produced data. Each item is the full report, including `node_id`, feature-level `status`, `total_hits`, `entity_type`, `hits[]`, `score`, `screened_data`, `is_ongoing_monitoring_enabled`, and `warnings[]`. */
   aml_screenings?: AMLScreening[] | null;
-  /** **Array of Device & IP Analysis reports** - always a JSON array, never a singular `ip_analysis` object. `null` until at least one IP-analysis step has produced data. Each item is the full report, including `node_id`, feature-level `status`, IP and geolocation data, device fingerprint, and `warnings[]`. Entries with duplicate `(node_id, ip_address, device_fingerprint)` are deduplicated server-side. */
+  /** **Array of Device & IP Analysis reports** - always a JSON array, never a singular `ip_analysis` object. `null` until at least one IP-analysis step has produced data. Each item is the full report, including `node_id`, feature-level `status`, IP and geolocation data, device fingerprint, and `warnings[]`. Entries with duplicate `(node_id, ip_address, device_fingerprint)` are deduplicated server-side: the entry kept is the most recent observation, in this decision and in the webhooks that carry it, for user and Business Verification sessions alike. */
   ip_analyses?: SessionDecisionIpAnalyses[] | null;
   /** **Array of Location verification results**, one per Location verification step: that step's accepted attempt. `null` until a Location verification step has produced data. Earlier attempts of the same step are in `geolocation_attempts`. */
   geolocation_checks?: GeolocationCheck[] | null;
@@ -9465,7 +9465,7 @@ export interface SessionDecision {
    *
    * **COL (Colombia)**: screened_data: {personal_number, date_of_issue, first_name, last_name}. source_data: {identification_number, first_name, last_name, cedula_status}
    *
-   * **CRI (Costa Rica)**: screened_data: {personal_number, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name}
+   * **CRI (Costa Rica)**: screened_data: {personal_number, first_name, last_name}; `personal_number` is the 9-digit cédula as submitted, after surrounding spaces are trimmed (`123456789`, `1-2345-6789` or `1 2345 6789`), or an 11-12 digit DIMEX. source_data: {identification_number, first_name, last_name, full_name}; a DIMEX, or a cédula the electoral roll does not hold, is looked up in the national taxpayer registry: when it holds the number, source_data carries the holder's `full_name` from the registry and `identification_number`, the identifier used for the lookup (no separate `first_name` or `last_name`); when neither register holds it, the check ends `INCONCLUSIVE` with empty source_data, goes to review and is not billed. Besides the match outcomes it can end `INVALID_DOCUMENT_FORMAT` (the registry rejected the number) or `REGISTRY_UNAVAILABLE` (no answer, not billed)
    *
    * **DOM (Dominican Republic)**: screened_data: {personal_number}. source_data: {identification_number} (returns valid/invalid only)
    *
@@ -9628,7 +9628,7 @@ export interface SessionDecisionDatabaseValidationNotPerformedReason {
 export interface SessionDecisionDatabaseValidations {
   /** Unique identifier for this database validation step in the workflow graph. */
   node_id?: string;
-  /** ISO 3166-1 alpha-3 code of the country whose government/registry sources were queried (e.g. `BRA`, `MEX`, `ESP`, `NGA`, `IDN`). Database Validation covers 60+ countries across the Americas, Europe, Africa, the Middle East and Asia-Pacific, plus global multi-country sources - coverage expands regularly, so treat the value as an open set rather than a fixed enum. */
+  /** ISO 3166-1 alpha-3 code of the country whose government/registry sources were queried (e.g. `BRA`, `MEX`, `ESP`, `NGA`, `IDN`). Database Validation covers 41 countries across the Americas, Europe, Africa and Asia-Pacific, plus global multi-country sources, and more countries are activated on demand - coverage expands regularly, so treat the value as an open set rather than a fixed enum. */
   issuing_state?: string;
   /** How the result was corroborated: `one_by_one` (single-service outcome), `two_by_two` (two or more distinct services independently full-matched the identification number), or `not_enabled` (persisted when no service produced a usable match). The value is never `null`. Dedicated biometric 2x2 validation modes are currently available for `ECU` and `PER`. */
   validation_type?: "one_by_one" | "two_by_two" | "not_enabled" | (string & {});
@@ -10068,6 +10068,8 @@ export interface SessionDecisionExpectedDetails {
   address?: string;
   /** The user's document number, personal number, or tax number. For example, `123456789`. */
   identification_number?: string;
+  /** Which kind of number `identification_number` is (Nigeria: `NIN` or `BVN`), or `null` when none was sent. */
+  identification_number_type?: "NIN" | "BVN" | (string & {}) | null;
   /** Expected IP address for the session. If the actual IP address differs from this value, a warning will be logged. For example, `192.168.1.100`. */
   ip_address?: string;
   /** Document types the ID verification step was restricted to at session creation. Empty/unset means no restriction. Codes: `P` (passport), `ID` (national ID), `DL` (driver's license), `RP` (residence permit), `HIC` (health insurance card), `TC` (tax card), `SSC` (social security card). */
@@ -12367,7 +12369,7 @@ export interface SessionSignDocument {
   fields?: SignatureField[];
 }
 
-/** One webhook delivery attempt recorded for a verification session, with the exact request headers and body Didit sent. */
+/** One webhook delivery attempt recorded for a verification session, with the request headers and body recorded for it; `request_body_as_sent` says whether the API shows them unchanged. */
 export interface SessionWebhookDelivery {
   /** Delivery ID. Use it as `{webhook_uuid}` to get or resend this delivery. */
   uuid: string;
@@ -12381,10 +12383,12 @@ export interface SessionWebhookDelivery {
   status: string | null;
   /** Supported webhook event name. Use these exact strings in `subscribed_events`; unsupported values are rejected. */
   webhook_type: WebhookEventType;
-  /** JSON text (a string) of the request headers Didit sent: `Content-Type`, `X-Signature`, `X-Signature-V2`, `X-Signature-Simple`, `X-Timestamp` and `User-Agent`. Parse it with a JSON parser. It holds signatures, never the signing secret. */
+  /** JSON text (a string) of the request headers recorded for the attempt: `Content-Type`, `X-Signature`, `X-Signature-V2`, `X-Signature-Simple`, `X-Timestamp` and `User-Agent`. Parse it with a JSON parser. It holds signatures, never the signing secret. When the body shown was rewritten (a delivery recorded before an internal document name was removed from webhook payloads, or one whose biometric data was erased), the `X-Signature*` headers are left out, because they signed the body as sent. The signatures cover the body only, not headers such as `User-Agent`. */
   request_header: string;
-  /** JSON text (a string) of the exact payload Didit sent, keys sorted, including `event_id` and `timestamp`. Parse it with a JSON parser; see [Payload shape](https://docs.didit.me/integration/webhooks#payload-shape). For a scoped key without `media: read`, media URLs inside it are `null`; without `sessions: write`, session tokens and hosted verification links are `null`. A body changed that way no longer matches its signatures. Didit does not record the response body your endpoint returned. */
+  /** JSON text (a string) of the payload recorded for the attempt, keys sorted, including `event_id` and `timestamp`, unless `request_body_as_sent` is `false`. Parse it with a JSON parser; see [Payload shape](https://docs.didit.me/integration/webhooks#payload-shape). For a scoped key without `media: read`, media URLs inside it are `null`; without `sessions: write`, session tokens and hosted verification links are `null`; `request_body_as_sent` is then `false` and the copy cannot verify the original full payload. Didit does not record the response body your endpoint returned. */
   request_body: string;
+  /** `true` when the API shows the recorded `request_body` and `request_header` unchanged. It does not show that your endpoint received the request (a queued attempt has not been sent yet, and sandbox example deliveries are never sent), and the signatures cover the body only, not headers such as `User-Agent`. `false` when the body shown was rewritten after it was sent, so the copy cannot verify the original full payload: for a delivery recorded before an internal document name was removed from webhook payloads (its `X-Signature*` headers are left out too), for a delivery whose biometric data was erased afterwards (its `X-Signature*` headers are left out too), and for a scoped key whose permissions null media URLs or session links inside it (the signature headers stay, and `X-Signature-Simple` can still match, but it cannot authenticate the redacted body). Verify signatures against the raw bytes your endpoint received, never against this copy. */
+  request_body_as_sent: boolean;
   /** When the delivery was created. */
   created_at: Date;
 }
@@ -16512,7 +16516,7 @@ export interface WebhookDestinationDelivery {
   created_at: Date;
 }
 
-/** One delivery attempt to a webhook destination, with the exact request headers and body Didit sent. */
+/** One delivery attempt to a webhook destination, with the request headers and body recorded for it; `request_body_as_sent` says whether the API shows them unchanged. */
 export interface WebhookDestinationDeliveryDetail {
   /** Delivery ID, for the detail and resend calls. */
   uuid: string;
@@ -16530,10 +16534,12 @@ export interface WebhookDestinationDeliveryDetail {
   webhook_type: WebhookEventType;
   /** When the delivery was created. */
   created_at: Date;
-  /** JSON text (a string) of the request headers Didit sent: `Content-Type`, `X-Signature`, `X-Signature-V2`, `X-Signature-Simple`, `X-Timestamp` and `User-Agent`. Parse it with a JSON parser. It holds signatures, never the signing secret. */
+  /** JSON text (a string) of the request headers recorded for the attempt: `Content-Type`, `X-Signature`, `X-Signature-V2`, `X-Signature-Simple`, `X-Timestamp` and `User-Agent`. Parse it with a JSON parser. It holds signatures, never the signing secret. When the body shown was rewritten (a delivery recorded before an internal document name was removed from webhook payloads, or one whose biometric data was erased), the `X-Signature*` headers are left out, because they signed the body as sent. The signatures cover the body only, not headers such as `User-Agent`. */
   request_header: string;
-  /** JSON text (a string) of the exact payload Didit sent, keys sorted, including `event_id` and `timestamp`. Parse it with a JSON parser; see [Payload shape](https://docs.didit.me/integration/webhooks#payload-shape). For a scoped key without `media: read`, media URLs inside it are `null`; without `sessions: write`, session tokens and hosted verification links are `null`. A body changed that way no longer matches its signatures. Didit does not record the response body your endpoint returned. */
+  /** JSON text (a string) of the payload recorded for the attempt, keys sorted, including `event_id` and `timestamp`, unless `request_body_as_sent` is `false`. Parse it with a JSON parser; see [Payload shape](https://docs.didit.me/integration/webhooks#payload-shape). For a scoped key without `media: read`, media URLs inside it are `null`; without `sessions: write`, session tokens and hosted verification links are `null`; `request_body_as_sent` is then `false` and the copy cannot verify the original full payload. Didit does not record the response body your endpoint returned. */
   request_body: string;
+  /** `true` when the API shows the recorded `request_body` and `request_header` unchanged. It does not show that your endpoint received the request (a queued attempt has not been sent yet, and sandbox example deliveries are never sent), and the signatures cover the body only, not headers such as `User-Agent`. `false` when the body shown was rewritten after it was sent, so the copy cannot verify the original full payload: for a delivery recorded before an internal document name was removed from webhook payloads (its `X-Signature*` headers are left out too), for a delivery whose biometric data was erased afterwards (its `X-Signature*` headers are left out too), and for a scoped key whose permissions null media URLs or session links inside it (the signature headers stay, and `X-Signature-Simple` can still match, but it cannot authenticate the redacted body). Verify signatures against the raw bytes your endpoint received, never against this copy. */
+  request_body_as_sent: boolean;
 }
 
 /** Supported webhook event name. Use these exact strings in `subscribed_events`; unsupported values are rejected. */
