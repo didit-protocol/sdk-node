@@ -202,7 +202,7 @@ export class Bank extends APIResource {
   /**
    * Cancel a bank link
    *
-   * Cancels a link that is not completed yet; its url and token stop working. Cancelling a link that is already cancelled, expired, failed or completed answers `200` and returns it unchanged, so it is safe to repeat. A completed link keeps its connection.
+   * Cancels a link that is not completed yet; its url and token stop working. Cancelling a link that is already cancelled, expired, failed or completed answers `200` and returns it unchanged, so it is safe to repeat. A completed link keeps its connection. On a link created with `allow_multiple_institutions` that already connected at least one bank, cancelling, expiring or failing it completes it instead (`status` `completed`, `bank.link.completed`, `connection_ids` of the banks already connected): what the person shared is never undone.
    *
    * `POST /v3/bank/links/{id}/cancel/`
    *
@@ -602,9 +602,9 @@ export class Bank extends APIResource {
   /**
    * Simulate a bank link (sandbox)
    *
-   * Finishes a link of your sandbox application in one call, as if the person had gone through the Didit Test Bank: you choose the Test Bank customer (`persona`) and how the link ends (`outcome`). The link goes through the same completion code as a real bank sign-in, so the connection, its accounts, the first sync and the `bank.*` webhooks happen exactly as they would for a real person. Answers the link, so read `status` and `connection_id`.
+   * Finishes a link of your sandbox application in one call, as if the person had gone through the Didit Test Bank: you choose the Test Bank customer (`persona`) and how the link ends (`outcome`). The link goes through the same completion code as a real bank sign-in, so the connection, its accounts, the first sync and the `bank.*` webhooks happen exactly as they would for a real person. Answers the link, so read `status`, `connection_id` and `connection_ids`.
    *
-   * `outcome` is `completed` (the default: the person agrees and the connection is created), `cancelled` (the person leaves, the link ends `cancelled`), `failed` (the link ends `failed`; `error_code` picks the reason, `bank_unavailable` by default), `duplicate_conflict` (the person already has a connection with the same bank), `reduced_grant` (the person shares less than you asked for) or `renewal_login_mismatch` (a renewal with another bank login; on a connect link it ends as the failure it is). `error_code` is only accepted with `outcome: failed`.
+   * `outcome` is `completed` (the default: the person agrees and the connection is created), `cancelled` (the person leaves; the link ends `cancelled`, or `completed` if a multi-bank link has already connected at least one bank), `failed` (the link ends `failed`, or `completed` if a multi-bank link has already connected at least one bank; `error_code` picks the reason, `bank_unavailable` by default), `duplicate_conflict` (the person already has a connection with the same bank), `reduced_grant` (the person shares less than you asked for) or `renewal_login_mismatch` (a renewal with another bank login; on a connect link it ends as the failure it is). `error_code` is only accepted with `outcome: failed`.
    *
    * A link that allows the one-time fallback and meets a bank that cannot keep access open accepts the reduced access and finishes in the same call. A link that is no longer open (completed, cancelled, expired or failed) is returned unchanged, so the call is safe to repeat.
    *

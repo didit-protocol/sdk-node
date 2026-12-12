@@ -1651,7 +1651,7 @@ export interface BankHistoryCoverage {
 
 /** A bank and what it supports. Values come from observed capability data, refreshed daily; a value never observed is `null`, not a guess. */
 export interface BankInstitution {
-  /** Didit's identifier of the bank, a stable slug. */
+  /** Didit's identifier of the bank, a stable slug. A bank published earlier under a slug that carried a supplier's name is returned as a neutral alias (the same bank, a slug ending in a short hex digest); the earlier id is still accepted wherever `institution_id` is sent, and the alias is the id to store. */
   id: string;
   name: string;
   country: string;
@@ -1699,7 +1699,7 @@ export interface BankInstitutionList {
 
 /** The bank a connection or link is for. */
 export interface BankInstitutionSummary {
-  /** Didit's identifier of the bank, a stable slug. Use it as `institution_id`. */
+  /** Didit's identifier of the bank, a stable slug. Use it as `institution_id`. A bank published earlier under a slug that carried a supplier's name is returned as a neutral alias; the earlier id is still accepted as input. */
   id: string;
   /** The bank's name. */
   name: string;
@@ -1715,7 +1715,7 @@ export interface BankLink {
   id: string;
   mode: "connect" | "renew" | (string & {});
   access: "one_time" | "ongoing" | (string & {});
-  /** State of the link. `completed`, `cancelled`, `expired` and `failed` are final. A person who cancels or declines at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets an unexpected error while the connection is completed, does not end the link: it stays `opened` and the person can try again. A first connection returns to the list of banks. A renewal returns to its own step, where the person can try the same bank again or choose Not now, which ends the link as `cancelled`. The link ends `failed` when the tries are used up (the fifth attempt at the bank) or when the failure cannot be fixed by trying again. */
+  /** State of the link. `completed`, `cancelled`, `expired` and `failed` are final. If the last surviving bank of a link that is still open is erased, the link ends `cancelled` (`bank.link.cancelled`, `connection_ids` empty). A link that already completed stays `completed` after the erasure of its last bank, and its `connection_ids` falls back to `[connection_id]`. A person who cancels or declines at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets an unexpected error while the connection is completed, does not end the link: it stays `opened` and the person can try again. A first connection returns to the list of banks. A renewal returns to its own step, where the person can try the same bank again or choose Not now, which ends the link as `cancelled`. The link ends `failed` when the tries are used up (the fifth attempt at the bank) or when the failure cannot be fixed by trying again - except on a multi-bank link (`allow_multiple_institutions: true`) that already connected at least one bank, where cancelling, expiring, exhausting tries or hitting an unrecoverable error on a later bank completes the link instead (`completed`, keeping every already-connected bank in `connection_ids`). */
   status:
     | "created"
     | "opened"
@@ -1733,6 +1733,10 @@ export interface BankLink {
   expires_at: Date;
   /** The connection this link produced or renewed. `null` until the link completes, on every kind of link. */
   connection_id: string | null;
+  /** Every connection the link produced, first one first. `[connection_id]` for a link that shares one bank; one per bank for a link created with `allow_multiple_institutions`. Empty until the link completes, and for an open link whose last surviving bank was erased (it ends `cancelled`). A completed link whose banks were all erased lists only `[connection_id]`, the first connection (a deleted one). */
+  connection_ids?: string[];
+  /** Whether the person may share several banks through this link. A link that already connected a bank completes with what was shared when it is cancelled, expires or fails; erasing the last surviving bank of a link that is still open ends it `cancelled` (`bank.link.cancelled`, `connection_ids` empty), and a link that already completed stays `completed` with `connection_ids` `[connection_id]`. */
+  allow_multiple_institutions?: boolean;
   /** The connection a renewal link (`mode: renew`) targets, set when the link is created; `null` on a link that renews nothing. Always present. `connection_id` stays `null` until the link completes. */
   renews_connection_id: string | null;
   /** The ownership result of this link, when it asked for `ownership.compare` other than `none`. */
@@ -11702,7 +11706,7 @@ export interface SessionDecisionPoaVerifications {
   document_metadata?: SessionDecisionPoaVerificationsDocumentMetadata | null;
   /** Name of the document issuer */
   issuer?: string;
-  /** Date when the document was issued */
+  /** Document issue date (`YYYY-MM-DD`). When a utility bill, bank statement, or other POA document omits an explicit issuance date, falls back in order to the billing/service/statement period end date (or the commencement/effective date on a lease, rental, or insurance agreement), the first day of the billing/reference month (`YYYY-MM-01`), or (for utility bills only) a conservative estimate 30 days before the payment due date. */
   issue_date?: string;
   /** Expiration date of the document, if available */
   expiration_date?: string | null;
