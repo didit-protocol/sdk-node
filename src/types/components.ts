@@ -7679,6 +7679,14 @@ export interface PhoneCountryClosedChannel {
   platforms?: ("web" | "ios" | "android" | (string & {}))[];
 }
 
+/** What one transactional message costs in this country at list. */
+export interface PhoneCountryMessagePrices {
+  /** A list quote for one SMS segment: the carrier's price plus Didit's fee for the destination. It is not the settled charge. At standard pricing, a sent SMS is billed its carrier cost plus Didit's fee for each of its segments, rounded after the sum; the carrier cost is the delivery cost the carrier reports for the whole message when there is one, otherwise the list carrier rate multiplied by the segment count. A negotiated or contract SMS price is a rate per segment instead: the charge is that rate multiplied by the segment count, with no separate fee, whatever the carrier reports. */
+  sms_per_segment: PhoneMessageListPrice;
+  /** One WhatsApp message from Didit's number in the utility category: the applicable WhatsApp utility rate for the country plus Didit's fee. */
+  whatsapp_per_message: PhoneMessageListPrice;
+}
+
 export interface PhoneCountryUpdate {
   /** ISO country code. */
   country: string;
@@ -7983,6 +7991,14 @@ export interface PhoneMatchItem {
   api_service?: string | null;
   /** Where the match was found. Usually `session`; a blocklist hit via an organization list entry uses `list_entry`. */
   source?: string;
+}
+
+/** A message's list price as totals. Where Didit does not know the carrier's or WhatsApp's price for the destination, the object is still present and both fields are `null`: `{"price_usd": null, "price_eur": null}`. */
+export interface PhoneMessageListPrice {
+  /** List price in USD, as a decimal string with four decimals, or `null`. */
+  price_usd: string | null;
+  /** The same price in EUR, or `null`. */
+  price_eur: string | null;
 }
 
 /** One mobile network's decision on a registration. */
@@ -8476,6 +8492,16 @@ export interface PhoneVerificationCancelResponse {
   status?: "cancelled" | (string & {});
 }
 
+/** A list quote for one verification code on one channel, not the settled charge of a code. */
+export interface PhoneVerificationChannelPrice {
+  /** Whether a code can be sent on this channel to this country today. */
+  available: boolean;
+  /** List price in USD, as a decimal string with four decimals. `null` when the channel is not available. */
+  price_usd: string | null;
+  /** The same price in EUR. `null` when the channel is not available. */
+  price_eur: string | null;
+}
+
 export interface PhoneVerificationCheckResponse {
   /** On `Approved`/`Declined`: the session id of the matched verification - identical to the `request_id` returned by `POST /v3/phone/send/`. On `Failed` and `Expired or Not Found`: a random one-off UUID that cannot be looked up later. */
   request_id?: string;
@@ -8597,6 +8623,16 @@ export interface PhoneVerificationCheckResponsePhoneWarnings {
   long_description?: string;
 }
 
+/** Phone verification and message list prices in one country. */
+export interface PhoneVerificationCountryPricing {
+  /** English name of the country. */
+  name: string;
+  /** A list quote for one verification code on each channel Didit lists for this destination, keyed by channel: `sms`, `whatsapp`, `telegram`, `viber` and, where voice codes are offered, `voice`. Each quote stands for its channel alone and is not the settled charge of a code: a code that falls back to another channel can be charged for both attempts. The settled amount is `attempts[].price.amount` on `GET /v3/phone/verifications/{verification_id}/` once `price.final` is `true`; the `fee` of a send event in the phone verification report has no such flag and can still be the estimate. Under a contract, the charge is the contract's rate on your invoice, which the attempt amount does not show. */
+  channels: Record<string, PhoneVerificationChannelPrice>;
+  /** What one transactional message costs in this country at list. */
+  messages: PhoneCountryMessagePrices;
+}
+
 /** One verification with every attempt. */
 export interface PhoneVerificationDetail {
   /** The verification. */
@@ -8666,6 +8702,9 @@ export interface PhoneVerificationPrice {
   /** true once billing has recorded the attempt's charge (on its delivery report or, when no report comes, at billing close, a few minutes after the code's 5-minute validity ends), and from billing close for a `Blocked` attempt, which is never charged (`amount` `0.0000`). false while `amount` is the estimated price before billing close, and for an attempt whose every message was reported undeliverable: it reads `amount` `0.0000` from billing close, but a later delivery report showing one of its messages was delivered charges it. Always true in the sandbox, where nothing is charged. */
   final?: boolean;
 }
+
+/** Phone list prices, keyed by the two-letter code of each destination in Didit's phone catalog: ISO 3166-1 alpha-2 country codes, plus `XK` for Kosovo. A country the catalog does not list has no entry. */
+export type PhoneVerificationPricing = Record<string, PhoneVerificationCountryPricing>;
 
 /** A pending retry includes sends, sends_left, expires_at and charged. A blocked retry returns the reason instead. */
 export interface PhoneVerificationRetryResponse {
