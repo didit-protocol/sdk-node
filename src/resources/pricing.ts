@@ -9,6 +9,7 @@ import type {
   BankVerificationCoverage,
   BankVerificationPricing,
   KYBRegistryPricing,
+  PhoneVerificationPricing,
   PublicPriceBook,
 } from "../types/components.js";
 
@@ -32,6 +33,11 @@ const PRICING_BANK_VERIFICATION_COVERAGE: OperationSpec = {
 const PRICING_KYB_REGISTRY: OperationSpec = {
   method: "GET",
   path: "/v3/organization/kyb-registry-pricing/",
+  auth: "none",
+};
+const PRICING_PHONE_VERIFICATION: OperationSpec = {
+  method: "GET",
+  path: "/v3/organization/phone-verification-pricing/",
   auth: "none",
 };
 const PRICING_PRICE_BOOK: OperationSpec = {
@@ -106,6 +112,27 @@ export class Pricing extends APIResource {
    */
   kybRegistry(options?: RequestOptions): APIPromise<KYBRegistryPricing> {
     return this._client.request(PRICING_KYB_REGISTRY, [], undefined, options);
+  }
+
+  /**
+   * Get phone verification and message prices by country (public, unauthenticated)
+   *
+   * Returns, for each destination in Didit's phone catalog, a list quote for one phone verification code on each channel and for one transactional message: an SMS segment and a WhatsApp message. Use it to quote phone verification or Messages before you build a workflow, or to show phone prices in your own product.
+   *
+   * The response is keyed by the catalog's two-letter destination code: ISO 3166-1 alpha-2 country codes, plus `XK` for Kosovo. A country the catalog does not list (for example `AX`) has no entry, so check that a key exists before you read it.
+   *
+   * Public: send no auth header. The response contains no organization data and is the same for every caller. It is cached publicly for five minutes, may be served stale for five more while it refreshes, and carries an `ETag`. A server-side client can send it back in `If-None-Match` to get a `304 Not Modified` when nothing changed. From a browser, make a normal `GET` and let the browser's HTTP cache revalidate it: a page's JavaScript cannot read `ETag` or send `If-None-Match` to this endpoint across origins. The same response is served at `/v1/organization/phone-verification-pricing/`.
+   *
+   * Each price is a total in USD and EUR: the carrier's part, passed through at cost, plus Didit's fee. `channels` is a list quote per channel, not the settled charge of a code: the carrier part of a quote can be a recent average for the route in use, and a code that falls back from one channel to another (WhatsApp to SMS, for example) can be charged for both attempts. To reconcile what a code cost, read `attempts[].price` on `GET /v3/phone/verifications/{verification_id}/` and rely on `price.amount` only once `price.final` is `true`: until billing has recorded the attempt's charge, the amount is provisional. The `fee` of a send event in the phone verification report is the same amount without that flag, so it can still be the estimate. Under a contract, your invoice prices each code at the contract's rate, which the attempt amount does not show. A channel with `available: false` cannot send a code to that destination, and its prices are `null`.
+   *
+   * `messages` quotes one message at list: `sms_per_segment` is a list quote for one SMS segment, and `whatsapp_per_message` is one WhatsApp message from Didit's number in the utility category, at the applicable WhatsApp utility rate plus Didit's fee. These quotes are not the settled charge. At standard pricing, a sent SMS is billed its carrier cost plus Didit's fee for each of its segments, and the total is rounded after that. The carrier cost is the delivery cost the carrier reports for the whole message when there is one; otherwise it is the list carrier rate multiplied by the segment count. Didit's fee applies per segment in both cases, so a longer text can differ from this quote times its segments. A negotiated or contract SMS price is a rate per segment instead: the charge is that rate multiplied by the segment count, with no separate fee, whatever the carrier reports. Where Didit does not know the carrier's or WhatsApp's price for a destination, for example before a WhatsApp rate card is in effect, that entry is still present and both of its fields are `null` (`{"price_usd": null, "price_eur": null}`); no estimate is published.
+   *
+   * These are list prices before your plan discount, which applies to Didit's fee only. A negotiated or contract price replaces the list price for your organization.
+   *
+   * `GET /v3/organization/phone-verification-pricing/`
+   */
+  phoneVerification(options?: RequestOptions): APIPromise<PhoneVerificationPricing> {
+    return this._client.request(PRICING_PHONE_VERIFICATION, [], undefined, options);
   }
 
   /**
