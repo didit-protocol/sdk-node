@@ -62,7 +62,7 @@ export interface PhoneCheckCodeParams {
   disposable_number_action?: "NO_ACTION" | "DECLINE" | (string & {});
   /** What to do when the carrier lookup reports a virtual line type - `voip`, `isp`, or `vpn` (`phone.is_virtual`). `DECLINE` flips the final `status` to `Declined`; `NO_ACTION` records the risk in `phone.warnings`. */
   voip_number_action?: "NO_ACTION" | "DECLINE" | (string & {});
-  /** When `true`, also run phone intelligence on the number: a risk score, the line type, whether it was recently ported and a trust index. Billed as one `phone_intelligence_api` unit per request ($0.05 at list price) in addition to this endpoint's own price. The request returns `403` when your balance cannot cover it. */
+  /** When `true`, also run phone intelligence on the number: a risk score, the line type, whether it was recently ported and a trust index. Billed as one `phone_intelligence_api` unit per request ($0.05 at list price) in addition to this endpoint's own price. The request returns `403` when neither eligible credit nor available [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace) covers it. */
   enable_enrichment?: boolean;
   /** Action when the phone intelligence risk score is above the threshold. `DECLINE` flips the final `status` to `Declined`; `NO_ACTION` records the signal without declining. Only takes effect when `enable_enrichment` is `true`. */
   phone_intelligence_score_action?: "NO_ACTION" | "DECLINE" | (string & {});
