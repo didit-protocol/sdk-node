@@ -642,7 +642,7 @@ export interface SessionsImportsCreateParams {
   workflow_id?: string;
   /** Optional. Inferred from the URL's file extension when omitted. */
   source_format?: "csv" | "ndjson" | (string & {});
-  /** HTTPS URL of the file, resolving to a public address (private/loopback networks are rejected). Required for a file import and for a provider migration whose provider is read from uploaded record IDs or an export file (`GET /v3/session/imports/providers/` gives each provider's mode). Not needed when `source` is `provider` and Didit reads the account with `credentials`. */
+  /** HTTPS URL of the file, resolving to a public address (private/loopback networks are rejected). Redirects are not followed: a URL that answers with any 3xx status fails the import. Required for a file import and for a provider migration whose provider is read from uploaded record IDs or an export file (`GET /v3/session/imports/providers/` gives each provider's mode). Not needed when `source` is `provider` and Didit reads the account with `credentials`. */
   source_file_url?: string;
   /** `provider` makes this a migration from another identity verification provider. Omit for a file import. */
   source?: "file" | "provider" | (string & {});
