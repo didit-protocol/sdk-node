@@ -5142,6 +5142,42 @@ export interface IPRiskResponseIp {
   threat: Record<string, unknown>;
 }
 
+/** ID verification list prices: the document check and every digital ID wallet. */
+export interface IdVerificationMethodsPricing {
+  /** The currency of every price. Always `USD`. */
+  currency: string;
+  /** The document verification price. */
+  document: IdVerificationMethodsPricingDocument;
+  /** Every digital ID wallet, the announced ones included. */
+  wallets: IdVerificationMethodsPricingWallet[];
+}
+
+/** The document verification price. */
+export interface IdVerificationMethodsPricingDocument {
+  /** List price of one document verification, in USD. */
+  price_usd: number;
+  /** Free document verifications per month. `0` under the monthly free credit model: the free credit is spent on any check at list price, so no check is free by itself. */
+  free_tier_monthly: number;
+}
+
+/** One digital ID wallet and its list price. */
+export interface IdVerificationMethodsPricingWallet {
+  /** The wallet's catalog identifier. It is not a URL slug: `bankid_se` starts at `/v3/id-verification/wallets/bankid-se/`. Read each wallet's start endpoint from the `path` field of the authenticated `GET /v3/id-verification/wallets/`. */
+  id: string;
+  /** The wallet's name. */
+  name: string;
+  /** ISO 3166-1 alpha-3 codes of the countries the wallet covers. */
+  countries: string[];
+  /** The wallet's global production status, not your application's eligibility. `available` means Didit serves the wallet in production; `coming_soon` cannot be enabled yet. A wallet that needs onboarding (UAE PASS, for example) answers `403 wallet_unavailable` until Didit has onboarded your application, even when it is `available` here. For per-application eligibility, use the `available` field of the authenticated `GET /v3/id-verification/wallets/`. */
+  availability: "available" | "coming_soon" | (string & {});
+  /** The wallet's eIDAS level of assurance, or `null` where none applies. */
+  level_of_assurance: "substantial" | "high" | (string & {}) | null;
+  /** List price in USD of one completed wallet verification, or `null` when none is set. */
+  price_usd: number | null;
+  /** `true` while the price is not final and only indicative. `false` means the price is final, even while the wallet is still `coming_soon`. */
+  price_is_placeholder: boolean;
+}
+
 export interface ImportCheck {
   /** `all_approved_no_media`: at least 95% of the records are Approved and at most 5% carry any image (selfie, document or video), on 100 records or more. It applies to file imports only (a provider's export file included), because records read from a provider's API carry their images only once they are imported. `repeated_documents`: the same document number and issuing country appears under a different name or date of birth in at least 2% of the records and at least 20 records (User Verification imports). `implausible_dates`: a verification date in the future or before 2010, or a date of birth giving an age under 14 or over 110, in at least 2% of the records. */
   code: "all_approved_no_media" | "repeated_documents" | "implausible_dates" | (string & {});
