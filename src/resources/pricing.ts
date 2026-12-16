@@ -8,6 +8,7 @@ import type {
   BankVerificationCountryCoverage,
   BankVerificationCoverage,
   BankVerificationPricing,
+  IdVerificationMethodsPricing,
   KYBRegistryPricing,
   PhoneVerificationPricing,
   PublicPriceBook,
@@ -29,6 +30,11 @@ const PRICING_BANK_VERIFICATION_COVERAGE: OperationSpec = {
   path: "/v3/organization/bank-verification-coverage/",
   auth: "none",
   dates: "BankVerificationCoverage",
+};
+const PRICING_ID_VERIFICATION_METHODS: OperationSpec = {
+  method: "GET",
+  path: "/v3/organization/id-verification-methods-pricing/",
+  auth: "none",
 };
 const PRICING_KYB_REGISTRY: OperationSpec = {
   method: "GET",
@@ -95,6 +101,23 @@ export class Pricing extends APIResource {
    */
   bankVerificationCoverage(options?: RequestOptions): APIPromise<BankVerificationCoverage> {
     return this._client.request(PRICING_BANK_VERIFICATION_COVERAGE, [], undefined, options);
+  }
+
+  /**
+   * Get ID verification and digital ID wallet prices (public, unauthenticated)
+   *
+   * Returns the customer list price of a document verification and of every digital ID wallet (national eIDs, bank IDs and government wallets), with the countries each wallet covers, its level of assurance and whether it is available in production today. Use it to quote ID verification before you build a workflow, or to show wallet prices in your own product.
+   *
+   * `wallets` lists every wallet, the announced ones included. `availability` is the wallet's global production status, not your application's eligibility: a wallet marked `available` can still answer `403 wallet_unavailable` for your application until Didit has onboarded it (UAE PASS is one). For per-application eligibility, call the authenticated `GET /v3/id-verification/wallets/`, whose `available` field applies your application's rules. A wallet with `availability: "coming_soon"` cannot be enabled yet: its `price_usd` is its list price once it launches, and `price_is_placeholder` is `true` while that price is not final (then `price_usd` is only indicative, or `null` when none is set). `price_is_placeholder: false` means the price is final, even while the wallet is still coming soon.
+   *
+   * Public: send no auth header. The response contains no organization data and is the same for every caller. It is cached publicly for one hour, may be served stale for up to a day while it refreshes, and carries an `ETag`, so send `If-None-Match` to get a `304 Not Modified` when nothing changed.
+   *
+   * These are list prices before your plan discount, charged once per completed verification. A negotiated or contract price replaces the list price for your organization.
+   *
+   * `GET /v3/organization/id-verification-methods-pricing/`
+   */
+  idVerificationMethods(options?: RequestOptions): APIPromise<IdVerificationMethodsPricing> {
+    return this._client.request(PRICING_ID_VERIFICATION_METHODS, [], undefined, options);
   }
 
   /**
