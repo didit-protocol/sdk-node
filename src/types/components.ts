@@ -3960,7 +3960,7 @@ export interface DigitalIdWalletApiWalletVerificationResult {
   expires_at: Date;
   next_action: DigitalIdWalletApiWalletNextAction | null;
   identity: DigitalIdWalletApiWalletIdentity | null;
-  /** The attributes the wallet shared, keyed as the wallet's catalog entry lists them. A UAE PASS sign-in returns the verified identity attributes `name_ar`, `emirates_id_number` (absent for visitors), `nationality`, `gender`, `document_type`, `document_issue_date`, `document_expiry_date` and `user_type` (`SOP2` or `SOP3`), alongside the normalized `full_name` and `date_of_birth`, and never the UAE PASS UUID. */
+  /** The attributes the wallet shared, keyed as the wallet sent them (MitID sends `name`, `birthdate`, `uuid` and `sub`, among others; the normalized `full_name` and `date_of_birth` are on the ID verification result). A UAE PASS sign-in returns the verified identity attributes `name_ar`, `emirates_id_number` (absent for visitors), `nationality`, `gender`, `document_type`, `document_issue_date`, `document_expiry_date` and `user_type` (`SOP2` or `SOP3`), alongside the normalized `full_name` and `date_of_birth`, and never the UAE PASS UUID. */
   attributes: Record<string, unknown> | null;
   level_of_assurance: string | null;
   verified_at: Date | null;
@@ -10707,7 +10707,7 @@ export interface SessionDecisionIdVerificationsWalletVerification {
   verified_at?: Date | null;
   /** Whether the signed assertion the wallet returned validated. */
   signature_valid?: boolean | null;
-  /** The attributes the wallet shared, keyed as the wallet's catalog entry lists them. A UAE PASS sign-in returns the verified identity attributes `name_ar`, `emirates_id_number` (absent for visitors), `nationality`, `gender`, `document_type`, `document_issue_date`, `document_expiry_date` and `user_type` (`SOP2` or `SOP3`), alongside the normalized `full_name` and `date_of_birth`, and never the UAE PASS UUID. Declared `expected_details` stay optional: when a session declares them, a verified identity that contradicts them raises the expected-details warning (`FULL_NAME_MISMATCH_WITH_PROVIDED`, `DOB_MISMATCH_WITH_PROVIDED` or `IDENTIFICATION_NUMBER_MISMATCH_WITH_PROVIDED`), handled by the workflow's expected-details mismatch action. */
+  /** The attributes the wallet shared, keyed as the wallet sent them (MitID sends `name`, `birthdate`, `uuid` and `sub`, among others; the normalized `full_name` and `date_of_birth` are on the ID verification result). A UAE PASS sign-in returns the verified identity attributes `name_ar`, `emirates_id_number` (absent for visitors), `nationality`, `gender`, `document_type`, `document_issue_date`, `document_expiry_date` and `user_type` (`SOP2` or `SOP3`), alongside the normalized `full_name` and `date_of_birth`, and never the UAE PASS UUID. Declared `expected_details` stay optional: when a session declares them, a verified identity that contradicts them raises the expected-details warning (`FULL_NAME_MISMATCH_WITH_PROVIDED`, `DOB_MISMATCH_WITH_PROVIDED` or `IDENTIFICATION_NUMBER_MISMATCH_WITH_PROVIDED`), handled by the workflow's expected-details mismatch action. */
   attributes?: Record<string, unknown>;
   /** Short-lived presigned URL to the portrait the wallet shared, where it shares one. */
   portrait?: string | null;
