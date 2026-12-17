@@ -107,6 +107,8 @@ export interface IdVerificationVerifyResponseIdVerification {
   warnings?: IdVerificationVerifyResponseIdVerificationWarnings[];
   /** Barcodes decoded from the document (PDF417, QR, …). Empty when the document has none or none could be read. */
   barcodes?: IdVerificationVerifyResponseIdVerificationBarcodes[];
+  /** Effective value of `perform_document_liveness` (default `true`). A value of `false` means the caller disabled the forgery check. */
+  document_liveness_requested?: boolean;
 }
 
 /** Capture-quality diagnostics for the uploaded image (`null` when the side was not provided or scoring failed). All scores are 0–100. */
