@@ -278,7 +278,7 @@ switch (event.webhook_type) {
 }
 ```
 
-For Bank link events, correlate a renewal using `data.renews_connection_id` when present. An explicit `null` means the link renews nothing. Fall back to `data.connection_id` only when the target field is absent, as an older failed renewal can carry its target there. On current events, `connection_id` stays null until the link completes.
+For Bank link events, correlate a renewal using `data.renews_connection_id` when present. An explicit `null` means the link renews nothing. Fall back to `data.connection_id` only when the target field is absent, as an older failed renewal can carry its target there. On current events, `connection_id` stays null until the link completes. `data.connection_ids` lists every connection the link produced, first one first: one per bank on a link created with `allow_multiple_institutions`, and empty until the link completes. It is absent on events stored before the field existed. On a multi-bank link `data.connection_id` is only the first bank, so check membership in `data.connection_ids` first and keep the singular fallback for older events and renewals.
 
 On a revoked connection, `ended_by: "system"` can accompany `status_reason: "unpaid"` when the coming month was unpaid, or `"collection_complete"` when a one-time read finished.
 
