@@ -102,6 +102,7 @@ function describeEvent(event: WebhookEvent): string {
       expectTypeOf(event).toEqualTypeOf<BankLinkCompletedEvent>();
       expectTypeOf(event.data.link_id).toEqualTypeOf<string>();
       expectTypeOf(event.data.renews_connection_id).toEqualTypeOf<string | null | undefined>();
+      expectTypeOf(event.data.connection_ids).toEqualTypeOf<string[] | undefined>();
       return `bank link ${event.data.status}`;
     case "bank.link.cancelled":
       expectTypeOf(event).toEqualTypeOf<BankLinkCancelledEvent>();

@@ -289,6 +289,13 @@ export interface BankLinkEventData {
   /** The connection the link created or renewed, null until completion. Older failed renewals may carry the target here. */
   connection_id: string | null;
   /**
+   * Every connection the link produced, first one first: one per bank on a link created with
+   * `allow_multiple_institutions`, and only `connection_id` on a link that shares one bank. Empty
+   * until the link completes. Optional: an event stored before this field existed does not have
+   * the key; use `connection_id` then.
+   */
+  connection_ids?: string[];
+  /**
    * The connection a renewal link targets, set when the link was created; `null` on a link that
    * renews nothing. Optional: an event stored before this field existed does not have the key,
    * and an older failed, cancelled or expired renewal event carries the connection in

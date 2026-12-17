@@ -1,9 +1,10 @@
 // Replay the original signed deliveries from sdk-java#108 at 412c4a4 and synthetic variants.
+import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { webhooks } from "../../src/webhooks/index.js";
+import { canonicalJson, webhooks } from "../../src/webhooks/index.js";
 import vectors from "./fixtures/bank-deliveries.json";
 
 const deliveries = new Map(
@@ -252,4 +253,70 @@ describe("the payloads match the contract's event schemas", () => {
       },
     );
   }
+});
+
+describe("bank link connection_ids", () => {
+  const first = "cccccccc-0000-4000-8000-000000000001";
+  const second = "cccccccc-0000-4000-8000-000000000002";
+
+  async function signedLink(webhookType: string, data: Record<string, unknown>) {
+    const payload = {
+      application_id: "0b5e8d2c-1f4a-4c3b-9d6e-2a7f8c1b3e5d",
+      created_at: 1760702400,
+      data,
+      environment: "live",
+      event_id: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      timestamp: 1760702400,
+      webhook_type: webhookType,
+    };
+    const secret = "whsec_test_8f3c2a91d4e7b6f05a1c9e2d7b4f8a63";
+    const body = JSON.stringify(payload);
+    const signature = createHmac("sha256", secret).update(canonicalJson(payload)).digest("hex");
+    vi.setSystemTime(1760702410 * 1000);
+    return webhooks.verify(
+      body,
+      { "X-Timestamp": "1760702400", "X-Signature-V2": signature },
+      secret,
+    );
+  }
+
+  const link = (status: string, extra: Record<string, unknown>) => ({
+    check_id: null,
+    connection_id: null,
+    error_code: null,
+    link_id: "bbbbbbbb-0000-4000-8000-00000000000b",
+    renews_connection_id: null,
+    status,
+    ...extra,
+  });
+
+  it("reads every connection of a multi-bank link in order", async () => {
+    const event = await signedLink(
+      "bank.link.completed",
+      link("completed", { connection_id: first, connection_ids: [first, second] }),
+    );
+    if (event.webhook_type !== "bank.link.completed") throw new Error("wrong event");
+    expect(event.data.connection_ids).toEqual([first, second]);
+  });
+
+  it("reads one connection, and an empty list on a link that did not complete", async () => {
+    const one = await signedLink(
+      "bank.link.completed",
+      link("completed", { connection_id: first, connection_ids: [first] }),
+    );
+    if (one.webhook_type !== "bank.link.completed") throw new Error("wrong event");
+    expect(one.data.connection_ids).toEqual([first]);
+    for (const type of ["cancelled", "expired", "failed"] as const) {
+      const event = await signedLink(`bank.link.${type}`, link(type, { connection_ids: [] }));
+      if (event.webhook_type !== `bank.link.${type}`) throw new Error("wrong event");
+      expect((event.data as { connection_ids?: string[] }).connection_ids).toEqual([]);
+    }
+  });
+
+  it("leaves connection_ids absent on an event stored before the field existed", async () => {
+    const event = await receive("bank_link_completed");
+    if (event.webhook_type !== "bank.link.completed") throw new Error("wrong event");
+    expect(event.data.connection_ids).toBeUndefined();
+    expect("connection_ids" in event.data).toBe(false);
+  });
 });
