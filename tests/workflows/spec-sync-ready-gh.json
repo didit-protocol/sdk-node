@@ -1,0 +1,1299 @@
+{
+ "_comment": "Synthetic gh responses for .github/scripts/spec-sync-ready.sh, shaped like GitHub's (gh pr view --jq output; REST issue timeline pages, one JSON array per page as gh api --paginate prints them). Logins and numbers are made up; app/example-spec-sync stands for the identity behind SPEC_SYNC_TOKEN.",
+ "repository": "example-org/example-sdk",
+ "pull_requests": {
+  "1": {
+   "case": "not a draft",
+   "view": {
+    "stdout": "false app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "expect": "left"
+  },
+  "2": {
+   "case": "draft the workflow token opened, labelled by the workflow",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "committed",
+       "sha": "0000000000000000000000000000000000000000",
+       "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-01T06:30:00Z"
+       },
+       "message": "chore(spec): sync API spec 2026-12-01"
+      },
+      {
+       "event": "labeled",
+       "actor": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+       },
+       "created_at": "2026-12-01T06:31:00Z",
+       "label": {
+        "name": "spec-sync-created-draft",
+        "color": "C5DEF5"
+       }
+      }
+     ]
+    ]
+   },
+   "expect": "ready"
+  },
+  "3": {
+   "case": "draft SPEC_SYNC_TOKEN opened, labelled by the workflow token",
+   "view": {
+    "stdout": "true app/example-spec-sync\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "committed",
+       "sha": "0000000000000000000000000000000000000000",
+       "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-01T06:30:00Z"
+       },
+       "message": "chore(spec): sync API spec 2026-12-01"
+      },
+      {
+       "event": "labeled",
+       "actor": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+       },
+       "created_at": "2026-12-01T06:31:00Z",
+       "label": {
+        "name": "spec-sync-created-draft",
+        "color": "C5DEF5"
+       }
+      }
+     ]
+    ]
+   },
+   "expect": "ready"
+  },
+  "4": {
+   "case": "draft SPEC_SYNC_TOKEN opened, no workflow label",
+   "view": {
+    "stdout": "true app/example-spec-sync\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "committed",
+       "sha": "0000000000000000000000000000000000000000",
+       "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-01T06:30:00Z"
+       },
+       "message": "chore(spec): sync API spec 2026-12-01"
+      }
+     ]
+    ]
+   },
+   "expect": "left"
+  },
+  "5": {
+   "case": "draft a maintainer opened",
+   "view": {
+    "stdout": "true a-maintainer\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "committed",
+       "sha": "0000000000000000000000000000000000000000",
+       "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-01T06:30:00Z"
+       },
+       "message": "chore(spec): sync API spec 2026-12-01"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "a-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T07:00:00Z"
+      }
+     ]
+    ]
+   },
+   "expect": "left"
+  },
+  "6": {
+   "case": "draft a maintainer opened and labelled spec-sync-created-draft",
+   "view": {
+    "stdout": "true a-maintainer\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "labeled",
+       "actor": {
+        "login": "a-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T07:00:00Z",
+       "label": {
+        "name": "spec-sync-created-draft",
+        "color": "C5DEF5"
+       }
+      }
+     ]
+    ]
+   },
+   "expect": "left"
+  },
+  "7": {
+   "case": "automation draft made ready, then converted by a maintainer",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "labeled",
+       "actor": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+       },
+       "created_at": "2026-12-01T06:31:00Z",
+       "label": {
+        "name": "spec-sync-created-draft",
+        "color": "C5DEF5"
+       }
+      },
+      {
+       "event": "ready_for_review",
+       "actor": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+       },
+       "created_at": "2026-12-02T06:31:00Z"
+      },
+      {
+       "event": "convert_to_draft",
+       "actor": {
+        "login": "a-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T09:00:00Z"
+      }
+     ]
+    ]
+   },
+   "expect": "left"
+  },
+  "8": {
+   "case": "labelled automation draft, a maintainer's conversion on the second page",
+   "view": {
+    "stdout": "true app/example-spec-sync\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "labeled",
+       "actor": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+       },
+       "created_at": "2026-12-01T06:31:00Z",
+       "label": {
+        "name": "spec-sync-created-draft",
+        "color": "C5DEF5"
+       }
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T00:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T01:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T02:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T03:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T04:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T05:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T06:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T07:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T08:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T09:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T00:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T01:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T02:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T03:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T04:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T05:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T06:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T07:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T08:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T09:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T00:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T01:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T02:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T03:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T04:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T05:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T06:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T07:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T08:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T09:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T00:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T01:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T02:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T03:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T04:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T05:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T06:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T07:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T08:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T09:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T00:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T01:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T02:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T03:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T04:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T05:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T06:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T07:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T08:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T09:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T00:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T01:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T02:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T03:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T04:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T05:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T06:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T07:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T08:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T09:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T00:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T01:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T02:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T03:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T04:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T05:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T06:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T07:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T08:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T09:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T00:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T01:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T02:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T03:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T04:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T05:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T06:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T07:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T08:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T09:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T00:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T01:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T02:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T03:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T04:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T05:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T06:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T07:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T08:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T09:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T00:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-04T01:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-05T02:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-06T03:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-07T04:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-08T05:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T06:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T07:00:00Z"
+      },
+      {
+       "event": "commented",
+       "actor": {
+        "login": "another-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T08:00:00Z"
+      }
+     ],
+     [
+      {
+       "event": "ready_for_review",
+       "actor": {
+        "login": "app/example-spec-sync",
+        "type": "User"
+       },
+       "created_at": "2026-12-09T06:31:00Z"
+      },
+      {
+       "event": "convert_to_draft",
+       "actor": {
+        "login": "a-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-09T09:00:00Z"
+      }
+     ]
+    ]
+   },
+   "expect": "left"
+  },
+  "9": {
+   "case": "maintainer conversion, then a later automation conversion",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "convert_to_draft",
+       "actor": {
+        "login": "a-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-01T09:00:00Z"
+      },
+      {
+       "event": "ready_for_review",
+       "actor": {
+        "login": "a-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-02T09:00:00Z"
+      },
+      {
+       "event": "convert_to_draft",
+       "actor": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+       },
+       "created_at": "2026-12-03T06:31:00Z"
+      }
+     ]
+    ]
+   },
+   "expect": "ready"
+  },
+  "10": {
+   "case": "automation conversion, then a later maintainer conversion",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "convert_to_draft",
+       "actor": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+       },
+       "created_at": "2026-12-01T06:31:00Z"
+      },
+      {
+       "event": "ready_for_review",
+       "actor": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+       },
+       "created_at": "2026-12-02T06:31:00Z"
+      },
+      {
+       "event": "convert_to_draft",
+       "actor": {
+        "login": "a-maintainer",
+        "type": "User"
+       },
+       "created_at": "2026-12-03T09:00:00Z"
+      }
+     ]
+    ]
+   },
+   "expect": "left"
+  },
+  "11": {
+   "case": "converted by a deleted account (no actor)",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "convert_to_draft",
+       "actor": null,
+       "created_at": "2026-12-01T09:00:00Z"
+      }
+     ]
+    ]
+   },
+   "expect": "left"
+  },
+  "12": {
+   "case": "draft lookup fails",
+   "view": {
+    "stdout": "",
+    "stderr": "HTTP 502: Bad Gateway (https://api.github.com/graphql)\n",
+    "exit": 1
+   },
+   "expect": "fail"
+  },
+  "13": {
+   "case": "draft state is neither true nor false",
+   "view": {
+    "stdout": "null app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "expect": "fail"
+  },
+  "14": {
+   "case": "timeline lookup fails on a known draft",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "stdout": "",
+    "stderr": "HTTP 502: Bad Gateway (https://api.github.com/repos/example-org/example-sdk/issues/14/timeline?per_page=100)\n",
+    "exit": 1
+   },
+   "expect": "fail"
+  },
+  "15": {
+   "case": "timeline lookup prints nothing",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+   },
+   "expect": "fail"
+  },
+  "16": {
+   "case": "timeline lookup returns an error object",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "stdout": "{\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest\",\"status\":\"404\"}\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "expect": "fail"
+  },
+  "17": {
+   "case": "second timeline page is truncated",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "stdout": "[{\"event\": \"labeled\", \"actor\": {\"login\": \"github-actions[bot]\", \"type\": \"Bot\"}, \"created_at\": \"2026-12-01T06:31:00Z\", \"label\": {\"name\": \"spec-sync-created-draft\", \"color\": \"C5DEF5\"}}]\n[{\"event\":\"convert_to_dr",
+    "stderr": "",
+    "exit": 0
+   },
+   "expect": "fail"
+  },
+  "18": {
+   "case": "pagination fails after the first page",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "stdout": "[{\"event\": \"labeled\", \"actor\": {\"login\": \"github-actions[bot]\", \"type\": \"Bot\"}, \"created_at\": \"2026-12-01T06:31:00Z\", \"label\": {\"name\": \"spec-sync-created-draft\", \"color\": \"C5DEF5\"}}]\n",
+    "stderr": "HTTP 502: Bad Gateway\n",
+    "exit": 1
+   },
+   "expect": "fail"
+  },
+  "19": {
+   "case": "automation draft with an empty timeline",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     []
+    ]
+   },
+   "expect": "ready"
+  },
+  "20": {
+   "case": "marking ready fails",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "pages": [
+     [
+      {
+       "event": "labeled",
+       "actor": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+       },
+       "created_at": "2026-12-01T06:31:00Z",
+       "label": {
+        "name": "spec-sync-created-draft",
+        "color": "C5DEF5"
+       }
+      }
+     ]
+    ]
+   },
+   "ready": {
+    "exit": 1,
+    "stderr": "GraphQL: Resource not accessible by integration (markPullRequestReadyForReview)\n"
+   },
+   "expect": "fail-after-ready"
+  },
+  "21": {
+   "case": "timeline lookup returns an empty object",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "stdout": "{}\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "expect": "fail"
+  }
+ }
+}
