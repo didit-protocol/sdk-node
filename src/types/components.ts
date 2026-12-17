@@ -7931,11 +7931,11 @@ export interface PhoneFraudRule {
 export interface PhoneIntelligence {
   /** Normalized 0-100 risk score. Higher is riskier. */
   score?: number | null;
-  /** `Low`, `Medium` or `High`, derived from the score. */
+  /** Risk of the line type (for example mobile versus VoIP): `Low`, `Medium` or `High`. Reported on its own, not derived from `score`. */
   phone_type_risk?: string | null;
-  /** Inverse of the score, for dashboards that prefer higher is better. */
+  /** Line trust on a 0-100 scale where higher is more trusted. It is not derived from `score`: it counts the line risk flags found (short tenure, porting, unstable network) and can only be `100` (no flags), `67`, `33` or `0` (highest-risk band); each step down means more flags. A low `score` with a trust index of `100` is consistent. `null` when the signal is unavailable. */
   phone_trust_index?: number | null;
-  /** Stability of the line's network. */
+  /** Stability of the line on its network, from `0` to `8`, where higher means a longer-held, more stable line and lower means a newer or less stable one. Returned as received from the network data. `null` when unavailable. */
   network_stability_index?: number | null;
   /** Whether the line could be reached on its network at the time of the lookup: `reachable`, `unreachable` or `unknown`. `null` when reachability was not checked. */
   reachability?: "reachable" | "unreachable" | "unknown" | (string & {}) | null;
