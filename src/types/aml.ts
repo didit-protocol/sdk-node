@@ -137,7 +137,7 @@ export interface AmlScreenResponseAmlHits {
   /** `False Positive` - `match_score` below `aml_match_score_threshold`, excluded from risk assessment. `Unreviewed` - possible match awaiting review. `Confirmed Match` / `Inconclusive` - set manually by a reviewer (via the Business Console) on saved sessions; that review capability is not part of this spec. */
   review_status?:
     "False Positive" | "Unreviewed" | "Confirmed Match" | "Inconclusive" | (string & {}) | null;
-  /** How `match_score` was computed. Name, date of birth, and country each contribute `<component>_score` × `<component>_weight_normalized` points; weights are re-normalized when a component is missing from the screened data. The document number is not weighted - it acts as a 'golden key': `MATCH` overrides the score to 100, `NEUTRAL` leaves it unchanged, `HARD_MISMATCH` applies a penalty. */
+  /** How `match_score` was computed. Name, date of birth, and country each contribute `<component>_score` × `<component>_weight_normalized` points; weights are re-normalized when a component cannot be compared. The document number is not weighted - it acts as a 'golden key': `MATCH` overrides the score to 100, `NEUTRAL` leaves it unchanged, `HARD_MISMATCH` applies a penalty. */
   score_breakdown?: AmlScreenResponseAmlHitsScoreBreakdown | null;
 }
 
@@ -177,8 +177,14 @@ export interface AmlScreenResponseAmlHitsPepMatches {
   other_sources?: string[];
 }
 
-/** How `match_score` was computed. Name, date of birth, and country each contribute `<component>_score` × `<component>_weight_normalized` points; weights are re-normalized when a component is missing from the screened data. The document number is not weighted - it acts as a 'golden key': `MATCH` overrides the score to 100, `NEUTRAL` leaves it unchanged, `HARD_MISMATCH` applies a penalty. */
+/** How `match_score` was computed. Name, date of birth, and country each contribute `<component>_score` × `<component>_weight_normalized` points; weights are re-normalized when a component cannot be compared. The document number is not weighted - it acts as a 'golden key': `MATCH` overrides the score to 100, `NEUTRAL` leaves it unchanged, `HARD_MISMATCH` applies a penalty. */
 export interface AmlScreenResponseAmlHitsScoreBreakdown {
+  /** Fields compared for a person hit. Possible values are name, date_of_birth, country and document_number. */
+  compared_fields?: string[] | null;
+  /** Fields unavailable for comparison because the source listing lacks them. */
+  source_missing_fields?: string[] | null;
+  /** Explanation for a person hit when neither date of birth nor document number was compared. Otherwise null. Company hits have no label. This note does not affect scoring or review routing. */
+  match_basis?: string | null;
   /** Raw name similarity (0–100). */
   name_score?: number | null;
   /** Configured name weight (`aml_name_weight`). */

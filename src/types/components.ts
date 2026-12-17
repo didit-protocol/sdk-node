@@ -460,6 +460,12 @@ export interface AMLScreeningHitsSanctionMatches {
 
 /** Detailed breakdown of how the match_score was calculated. */
 export interface AMLScreeningHitsScoreBreakdown {
+  /** Fields compared for a person hit. Possible values are name, date_of_birth, country and document_number. */
+  compared_fields?: string[] | null;
+  /** Fields unavailable for comparison because the source listing lacks them. */
+  source_missing_fields?: string[] | null;
+  /** Explanation for a person hit when neither date of birth nor document number was compared. Otherwise null. Company hits have no label. This note does not affect scoring or review routing. */
+  match_basis?: string | null;
   /** Raw name similarity percentage (0-100). */
   name_score?: number;
   /** Original weight for name from config (0-100). */
@@ -13448,8 +13454,8 @@ export interface TransactionDetail {
   vendor_data?: string | null;
   /** Snapshot of the `subject` and `counterparty` payloads as submitted at create time. */
   metadata?: Record<string, unknown>;
-  /** The `custom_properties` you supplied at create time. Each key is addressable in rule conditions as `custom_values.<key>`. */
-  props?: Record<string, unknown>;
+  /** Your `custom_properties` plus screening results. Use `custom_values.<key>` in rule conditions. Exchange fields appear after wallet screening and reflect only the screened wallet's own attribution, never its counterparties. */
+  props?: TransactionDetailProps;
   /** Tags attached to the transaction (manually or by rules). */
   tags?: TransactionDetailTags[];
   /** Transaction parties (applicant, counterparty). */
@@ -13636,6 +13642,15 @@ export interface TransactionDetailPaymentMethods {
   external_owner_snapshot?: Record<string, unknown> | null;
   /** How this method was used in the transaction. The create endpoint assigns `SOURCE`/`DESTINATION` from the direction (outbound: subject = SOURCE; inbound: subject = DESTINATION). */
   role?: "SOURCE" | "DESTINATION" | "FUNDING" | "BENEFICIARY" | (string & {});
+}
+
+/** Your `custom_properties` plus screening results. Use `custom_values.<key>` in rule conditions. Exchange fields appear after wallet screening and reflect only the screened wallet's own attribution, never its counterparties. */
+export interface TransactionDetailProps {
+  /** True for attribution to a licensed exchange or licensed P2P exchange. False does not establish self-custody. */
+  wallet_licensed_exchange?: boolean;
+  /** Category of the wallet's own virtual asset service provider, or null without a VASP attribution. */
+  wallet_vasp_category?: string | null;
+  [key: string]: unknown;
 }
 
 export interface TransactionDetailProviderResults {
@@ -13907,7 +13922,7 @@ export interface TransactionRuleBacktestResult {
 
 /** A condition reads only the transaction being evaluated - it never filters the aggregation window. */
 export interface TransactionRuleCondition {
-  /** Transaction field path to evaluate. Core fields: amount, currency, direction, action_type, score, severity, transaction_type, payment_details, preferred_currency_amount (falls back to amount_in_default_currency), default_currency_code, subject_country, counterparty_country, subject_vendor_data, counterparty_vendor_data, subject_device_fingerprint, counterparty_device_fingerprint, subject_browser_family, subject_browser_version, subject_platform, subject_accept_language, subject_session_age_ms, subject_ip_country, counterparty_ip_country, subject_ip_address, counterparty_ip_address, subject_payment_method_type, subject_payment_method_country, subject_payment_method_fingerprint, subject_payment_method_account_id (and the counterparty_payment_method_* equivalents), travel_rule_status, travel_rule_required, travel_rule_obligations_count, counterparty_dd_status (your decision on the Travel Rule counterparty: APPROVED, RESTRICTED or BLOCKED, an entity following its brand's), counterparty_risk_level (LOW, MEDIUM or HIGH; HIGH while your own counterparty screening is flagged), counterparty_jurisdiction (the counterparty VASP's country), counterparty_responsiveness (RESPONSIVE, UNRESPONSIVE or UNKNOWN), subject_days_since_previous_transaction, tags, and custom_values.<key> for any key submitted in custom_properties on transaction create. Country-code fields accept ISO-2 or ISO-3; both sides are normalized to ISO-3 before comparison. */
+  /** Transaction field path to evaluate. Core fields: amount, currency, direction, action_type, score, severity, transaction_type, payment_details, preferred_currency_amount (falls back to amount_in_default_currency), default_currency_code, subject_country, counterparty_country, subject_vendor_data, counterparty_vendor_data, subject_device_fingerprint, counterparty_device_fingerprint, subject_browser_family, subject_browser_version, subject_platform, subject_accept_language, subject_session_age_ms, subject_ip_country, counterparty_ip_country, subject_ip_address, counterparty_ip_address, subject_payment_method_type, subject_payment_method_country, subject_payment_method_fingerprint, subject_payment_method_account_id (and the counterparty_payment_method_* equivalents), travel_rule_status, travel_rule_required, travel_rule_obligations_count, counterparty_dd_status (your decision on the Travel Rule counterparty: APPROVED, RESTRICTED or BLOCKED, an entity following its brand's), counterparty_risk_level (LOW, MEDIUM or HIGH; HIGH while your own counterparty screening is flagged), counterparty_jurisdiction (the counterparty VASP's country), counterparty_responsiveness (RESPONSIVE, UNRESPONSIVE or UNKNOWN), subject_days_since_previous_transaction, tags, and custom_values.<key> for any key submitted in custom_properties on transaction create. After wallet screening, use custom_values.wallet_licensed_exchange (boolean) or custom_values.wallet_vasp_category (string or null) for the screened wallet’s own attribution. Country-code fields accept ISO-2 or ISO-3; both sides are normalized to ISO-3 before comparison. */
   field: string;
   /** Comparison operator. in/not_in test membership (value may be a list or a single scalar). contains/not_contains are case-insensitive substring checks against a string value. contains_any takes a list of strings and matches when any is a case-insensitive substring of the field value. regex matches the value pattern against the field. fuzzy_match compares against the value string with the required `score` threshold (0-100). gt/gte/lt/lte never match when either side is missing. exists/is_not_empty/is_not_null (aliases) and not_exists/is_empty/is_null (aliases) are presence checks that ignore `value`. */
   operator:
