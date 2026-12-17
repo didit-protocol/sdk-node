@@ -1,5 +1,66 @@
 # Changelog
 
+## [2.45.0](https://github.com/didit-protocol/sdk-node/compare/v2.44.0...v2.45.0) (2026-12-17)
+
+
+### Features
+
+* **spec:** sync API spec 2026-11-24 ([4981416](https://github.com/didit-protocol/sdk-node/commit/49814161cee8a886746cbc04374fd8464a807cd7))
+* **spec:** sync API spec 2026-11-24 ([9df7377](https://github.com/didit-protocol/sdk-node/commit/9df7377ac14c19a572aebce97da7217445e08fa6))
+* **spec:** sync API spec 2026-11-24 ([deec627](https://github.com/didit-protocol/sdk-node/commit/deec6279d5c3727ede1c0b415879806c2a6111da))
+* **spec:** sync API spec 2026-11-25 ([b837895](https://github.com/didit-protocol/sdk-node/commit/b8378951e298a600f0a17cba45f7115b974e0ebd))
+* **spec:** sync API spec 2026-11-25 ([6d7b995](https://github.com/didit-protocol/sdk-node/commit/6d7b995c653059f966092e2cbfcaab45acdcd715))
+* **spec:** sync API spec 2026-11-25 ([fcb24ec](https://github.com/didit-protocol/sdk-node/commit/fcb24ecb013d54684d5748983c973aa632d7be6f))
+* **spec:** sync API spec 2026-11-25 ([ca032c5](https://github.com/didit-protocol/sdk-node/commit/ca032c55cd84a4c27c2a7d6d91188f6f76ed800b))
+* **spec:** sync API spec 2026-11-26 ([ddcb1e0](https://github.com/didit-protocol/sdk-node/commit/ddcb1e03f26387c46750768371b69c509ef4393d))
+* **spec:** sync API spec 2026-11-26 ([caf6247](https://github.com/didit-protocol/sdk-node/commit/caf6247f2a7f6454937353499558d876e03c7426))
+* **spec:** sync API spec 2026-11-27 ([a637dd1](https://github.com/didit-protocol/sdk-node/commit/a637dd1bf64812412e2a5386a9160f4ae5cb0cea))
+* **spec:** sync API spec 2026-11-28 ([2b6b083](https://github.com/didit-protocol/sdk-node/commit/2b6b0839d8c4c69723e3571484535f1afd1b8d5e))
+* **spec:** sync API spec 2026-11-28 ([ff98370](https://github.com/didit-protocol/sdk-node/commit/ff9837098843c137f5621349fc917bf5aff2efcc))
+* **spec:** sync API spec 2026-11-28 ([8c0a796](https://github.com/didit-protocol/sdk-node/commit/8c0a7961ef359ecda90d4faa995482d5feef3ca7))
+* **spec:** sync API spec 2026-11-29 ([1f7dbcd](https://github.com/didit-protocol/sdk-node/commit/1f7dbcdee6d11160a592b56b907271710427372e))
+* **spec:** sync API spec 2026-11-30 ([01a4640](https://github.com/didit-protocol/sdk-node/commit/01a464011a33ec29312154f93bb52d390ff4d959))
+* **spec:** sync API spec 2026-12-01 ([edbb90b](https://github.com/didit-protocol/sdk-node/commit/edbb90bb73fc9a351bc14dac3fb392fadbf43dd2))
+* **spec:** sync API spec 2026-12-06 ([0c44716](https://github.com/didit-protocol/sdk-node/commit/0c447162fa4310ea43d74e9c9aa1238216b4114a))
+* **spec:** sync API spec 2026-12-06 ([aa06d14](https://github.com/didit-protocol/sdk-node/commit/aa06d147ca4222aba189a1570d00671b1ff5fdb3))
+* **spec:** sync API spec 2026-12-06 ([a818d4e](https://github.com/didit-protocol/sdk-node/commit/a818d4e92c47e797692d77379f97d586d908dfb4))
+* **spec:** sync API spec 2026-12-08 ([85f7bd5](https://github.com/didit-protocol/sdk-node/commit/85f7bd505c9ac30a4ff8384ee4c453b71149112a))
+* **spec:** sync API spec 2026-12-11 ([a8e40f0](https://github.com/didit-protocol/sdk-node/commit/a8e40f0ad2f2783b163a586fb709f09ffdfced60))
+* **spec:** sync API spec 2026-12-12 ([ac2ff64](https://github.com/didit-protocol/sdk-node/commit/ac2ff64d3a0548460eac50209793eda12066aad5))
+* **spec:** sync API spec 2026-12-12 ([cdee542](https://github.com/didit-protocol/sdk-node/commit/cdee542abb637e999d8a16c693fc2e084c496cc1))
+* **spec:** sync API spec 2026-12-14 ([f68b99b](https://github.com/didit-protocol/sdk-node/commit/f68b99bc91f98a6b98a237d6a4ffc8926de8054e))
+* **spec:** sync API spec 2026-12-16 ([5138f58](https://github.com/didit-protocol/sdk-node/commit/5138f58889ffd3bf454c82f7e0875259356bfdf7))
+* **spec:** sync API spec 2026-12-16 ([a96e190](https://github.com/didit-protocol/sdk-node/commit/a96e190c23b3b1eff028f0c86a02c5f9a85ac186))
+* **spec:** sync API spec 2026-12-17 ([07303c0](https://github.com/didit-protocol/sdk-node/commit/07303c0a1ad273d6dad5a7f195f1769cc1e2ff8a))
+* **spec:** sync API spec 2026-12-17 ([a330c45](https://github.com/didit-protocol/sdk-node/commit/a330c459b8255baa235290cc79345d01a5b6a6df))
+* **webhooks:** add the wallet.alert.triggered webhook event type ([b64febb](https://github.com/didit-protocol/sdk-node/commit/b64febb841ee4fa712be8a65ccfa7a0e4af4d033))
+* **webhooks:** add the wallet.alert.triggered webhook event type ([c026736](https://github.com/didit-protocol/sdk-node/commit/c0267362952d06dfc14450ecbfdd0d8e64884c78))
+* **webhooks:** add the wallet.alert.triggered webhook event type ([0f300ab](https://github.com/didit-protocol/sdk-node/commit/0f300ab353fddedadc99a3d9d11dcd40c38abdfa))
+* **webhooks:** Bank link and connection event fields (renews_connection_id, ends_at, unpaid) in the hand-written webhook events [sdk-node] ([#165](https://github.com/didit-protocol/sdk-node/issues/165)) ([ec14365](https://github.com/didit-protocol/sdk-node/commit/ec14365081fcb7c55ac67f76552966f7335d8ac9))
+* **webhooks:** read connection_ids from bank.link events ([141d7e6](https://github.com/didit-protocol/sdk-node/commit/141d7e6305d78425bc21dcb575bf034e0707202e))
+* **webhooks:** read connection_ids from bank.link events ([5157c62](https://github.com/didit-protocol/sdk-node/commit/5157c6227b356dc10de252f207cf67f34e50fe00))
+* **webhooks:** type alert webhooks and verify their signatures ([c793de8](https://github.com/didit-protocol/sdk-node/commit/c793de894ede4aeed057f984d57906c54d406244))
+* **webhooks:** type alert webhooks and verify their signatures ([8c510bf](https://github.com/didit-protocol/sdk-node/commit/8c510bf6fcb2ff2916121dbb8e28c37f41e184b9))
+* **webhooks:** type alert webhooks and verify their signatures ([405016a](https://github.com/didit-protocol/sdk-node/commit/405016a50ee901e5bafde55cb938d3b1d8004a48))
+* **webhooks:** type alert webhooks and verify their signatures ([0b03b2d](https://github.com/didit-protocol/sdk-node/commit/0b03b2df481197663f37ba61370eedf8efd17545))
+* **webhooks:** type alert webhooks and verify their signatures ([ff4645b](https://github.com/didit-protocol/sdk-node/commit/ff4645b8daa73aefe7a5b3f9c0acb04a4097bc0b))
+* **webhooks:** type alert webhooks and verify their signatures ([6dba8d4](https://github.com/didit-protocol/sdk-node/commit/6dba8d43fbb66332af912eac8ab99cbf32d41ad2))
+* **webhooks:** type alert webhooks and verify their signatures ([b2fe3b5](https://github.com/didit-protocol/sdk-node/commit/b2fe3b5b95f18d963375d9cee4f9525eb4ba9681))
+* **webhooks:** type alert webhooks and verify their signatures ([0738acf](https://github.com/didit-protocol/sdk-node/commit/0738acf6a83c57f763cc0613801f3b5ae57bdf1a))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v1/sandbox/scenarios/` response field `sample_identity.documents[].document_name` was removed ([b837895](https://github.com/didit-protocol/sdk-node/commit/b8378951e298a600f0a17cba45f7115b974e0ebd))
+* **spec:** `GET /v1/sandbox/scenarios/` response field `sample_identity.documents[].document_name` was removed ([6d7b995](https://github.com/didit-protocol/sdk-node/commit/6d7b995c653059f966092e2cbfcaab45acdcd715))
+* **spec:** `GET /v1/sandbox/scenarios/` response field `sample_identity.documents[].document_name` was removed ([fcb24ec](https://github.com/didit-protocol/sdk-node/commit/fcb24ecb013d54684d5748983c973aa632d7be6f))
+* **spec:** `GET /v3/sessions/` query parameter `document_name` was removed ([b837895](https://github.com/didit-protocol/sdk-node/commit/b8378951e298a600f0a17cba45f7115b974e0ebd))
+* **spec:** `GET /v3/sessions/` query parameter `document_name` was removed ([6d7b995](https://github.com/didit-protocol/sdk-node/commit/6d7b995c653059f966092e2cbfcaab45acdcd715))
+* **spec:** `GET /v3/sessions/` query parameter `document_name` was removed ([fcb24ec](https://github.com/didit-protocol/sdk-node/commit/fcb24ecb013d54684d5748983c973aa632d7be6f))
+* **spec:** `POST /v3/sessions/delete/` request field `filter_document_name` was removed ([b837895](https://github.com/didit-protocol/sdk-node/commit/b8378951e298a600f0a17cba45f7115b974e0ebd))
+* **spec:** `POST /v3/sessions/delete/` request field `filter_document_name` was removed ([6d7b995](https://github.com/didit-protocol/sdk-node/commit/6d7b995c653059f966092e2cbfcaab45acdcd715))
+* **spec:** `POST /v3/sessions/delete/` request field `filter_document_name` was removed ([fcb24ec](https://github.com/didit-protocol/sdk-node/commit/fcb24ecb013d54684d5748983c973aa632d7be6f))
+
 ## [1.0.1](https://github.com/didit-protocol/sdk-node/compare/v2.45.0...v1.0.1) (2026-11-24)
 
 
