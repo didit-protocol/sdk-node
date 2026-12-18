@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.46.0](https://github.com/didit-protocol/sdk-node/compare/v2.45.0...v2.46.0) (2026-12-18)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-18 ([401b4fd](https://github.com/didit-protocol/sdk-node/commit/401b4fdd5c49efc982be808a9597b720d3c4b40d))
+
 ## [2.45.0](https://github.com/didit-protocol/sdk-node/compare/v2.44.0...v2.45.0) (2026-12-17)
 
 
