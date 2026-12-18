@@ -2,7 +2,7 @@
 
 # API reference
 
-Every method of `@didit-protocol/sdk-node`: 551 methods, generated from `openapi/`. Path parameters are positional, the other fields go in one `params` object, and every method takes request options as its last argument. Every type named here is exported from the package. _Application scoped_ methods need the `organizationId` and `applicationId` client options; a _page_ can be iterated with `for await`. Webhook verification and Authentication are described in the README.
+Every method of `@didit-protocol/sdk-node`: 552 methods, generated from `openapi/`. Path parameters are positional, the other fields go in one `params` object, and every method takes request options as its last argument. Every type named here is exported from the package. _Application scoped_ methods need the `organizationId` and `applicationId` client options; a _page_ can be iterated with `for await`. Webhook verification and Authentication are described in the README.
 
 ## `didit.account`
 
@@ -507,6 +507,7 @@ Every method of `@didit-protocol/sdk-node`: 551 methods, generated from `openapi
 
 | Method                                                                                | HTTP                                           | Returns                   | Notes            |
 | ------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------- | ---------------- |
+| `didit.messages.templates.create(params: MessagesTemplatesCreateParams)`              | `POST /v3/messages/templates/`                 | `MessageTemplate`         | `idempotencyKey` |
 | `didit.messages.templates.delete(templateId)`                                         | `DELETE /v3/messages/templates/{template_id}/` | nothing                   | `idempotencyKey` |
 | `didit.messages.templates.list(params?: MessagesTemplatesListParams)`                 | `GET /v3/messages/templates/`                  | page of `MessageTemplate` |                  |
 | `didit.messages.templates.retrieve(templateId)`                                       | `GET /v3/messages/templates/{template_id}/`    | `MessageTemplate`         |                  |

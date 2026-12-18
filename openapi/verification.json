@@ -113799,6 +113799,158 @@
             "$ref": "#/components/responses/RateLimitedRead"
           }
         }
+      },
+      "post": {
+        "summary": "Create a message template",
+        "operationId": "createMessageTemplate",
+        "x-didit-sdk": {
+          "resource": "messages.templates",
+          "method": "create",
+          "auth": "api_key",
+          "server": true
+        },
+        "tags": [
+          "Messages"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "description": "One message, written once, with a text per channel (SMS, WhatsApp, email) and language. Name your own `{{variables}}` (letters, digits and `_`) and give an example of each in `variable_examples`: WhatsApp reviews each WhatsApp text with them, so a WhatsApp text cannot be sent until it is approved (see `whatsapp.status`). Send a message from the template with `template_id` and `variables` on `POST /v3/messages/`.\n\nNames do not have to be unique: each call creates a new template with its own `id`. To retry safely, send an `Idempotency-Key`.\n\nA scoped API key needs write access to messages.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessageTemplateRequest"
+              },
+              "example": {
+                "name": "Order shipped",
+                "description": "Sent when an order leaves the warehouse.",
+                "variable_examples": {
+                  "customer": "Ana",
+                  "order_number": "1042"
+                },
+                "contents": [
+                  {
+                    "channel": "email",
+                    "language": "en",
+                    "subject": "Order {{order_number}} ships today",
+                    "body": "Hi {{customer}},\n\nyour order {{order_number}} ships today."
+                  },
+                  {
+                    "channel": "sms",
+                    "language": "en",
+                    "body": "Hi {{customer}}, order {{order_number}} ships today."
+                  },
+                  {
+                    "channel": "whatsapp",
+                    "language": "en",
+                    "body": "Hi {{customer}}, order {{order_number}} ships today."
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The template, created at version 1.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplate"
+                },
+                "example": {
+                  "id": "3b7f2c1e-9d4a-4e6b-8a15-6c0d2f9e7a42",
+                  "name": "Order shipped",
+                  "description": "Sent when an order leaves the warehouse.",
+                  "channels": [
+                    "email",
+                    "sms",
+                    "whatsapp"
+                  ],
+                  "languages": [
+                    "en"
+                  ],
+                  "variables": [
+                    "order_number",
+                    "customer"
+                  ],
+                  "variable_examples": {
+                    "customer": "Ana",
+                    "order_number": "1042"
+                  },
+                  "whatsapp": {
+                    "status": "pending",
+                    "reason": ""
+                  },
+                  "version": 1,
+                  "contents": [
+                    {
+                      "channel": "email",
+                      "language": "en",
+                      "subject": "Order {{order_number}} ships today",
+                      "body": "Hi {{customer}},\n\nyour order {{order_number}} ships today.",
+                      "whatsapp": null,
+                      "updated_at": "2026-11-21T10:00:00Z"
+                    },
+                    {
+                      "channel": "sms",
+                      "language": "en",
+                      "subject": null,
+                      "body": "Hi {{customer}}, order {{order_number}} ships today.",
+                      "whatsapp": null,
+                      "updated_at": "2026-11-21T10:00:00Z"
+                    },
+                    {
+                      "channel": "whatsapp",
+                      "language": "en",
+                      "subject": null,
+                      "body": "Hi {{customer}}, order {{order_number}} ships today.",
+                      "whatsapp": {
+                        "status": "pending",
+                        "reason": ""
+                      },
+                      "updated_at": "2026-11-21T10:00:00Z"
+                    }
+                  ],
+                  "created_at": "2026-11-21T10:00:00Z",
+                  "updated_at": "2026-11-21T10:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The response names the invalid field. Check for a missing `name`, a missing or empty `contents` list (`Add the text for at least one channel.`), two texts for the same channel and language, a text over its channel limit, an invalid variable name, a missing WhatsApp example (except `app_name`), or an example for a variable no text uses."
+          },
+          "403": {
+            "description": "A scoped API key without write access to messages (`This API key has no write access to messages.`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageAccessDenied"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedWrite"
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "curl",
+            "source": "curl -X POST 'https://verification.didit.me/v3/messages/templates/' \\\n  -H 'x-api-key: YOUR_API_KEY' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"name\": \"Order shipped\",\n  \"description\": \"Sent when an order leaves the warehouse.\",\n  \"variable_examples\": {\n    \"customer\": \"Ana\",\n    \"order_number\": \"1042\"\n  },\n  \"contents\": [\n    {\n      \"channel\": \"email\",\n      \"language\": \"en\",\n      \"subject\": \"Order {{order_number}} ships today\",\n      \"body\": \"Hi {{customer}},\\n\\nyour order {{order_number}} ships today.\"\n    },\n    {\n      \"channel\": \"sms\",\n      \"language\": \"en\",\n      \"body\": \"Hi {{customer}}, order {{order_number}} ships today.\"\n    },\n    {\n      \"channel\": \"whatsapp\",\n      \"language\": \"en\",\n      \"body\": \"Hi {{customer}}, order {{order_number}} ships today.\"\n    }\n  ]\n}'"
+          }
+        ]
       }
     },
     "/v3/messages/conversations/": {
@@ -167402,6 +167554,46 @@
               "$ref": "#/components/schemas/MessageTemplateContentInput"
             },
             "description": "Every text the template should have: one per channel and language. Texts you leave out are removed."
+          }
+        }
+      },
+      "CreateMessageTemplateRequest": {
+        "type": "object",
+        "description": "A new template: its name and at least one text. Add an example for each variable a WhatsApp text uses, except `app_name`.",
+        "required": [
+          "name",
+          "contents"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Your name for the template. It does not have to be unique."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "variable_examples": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "maxProperties": 500,
+            "description": "Examples are optional for variables used only in SMS or email. WhatsApp requires an example for each variable in a WhatsApp text except `app_name`. Each example must name a variable used by at least one text. A template can hold up to 500 examples. Each text can use up to 50 distinct variables plus `app_name`. Didit fills `app_name` with your application's name by default. If you supply it when sending, it counts toward the limit of 50 values per send.",
+            "example": {
+              "customer": "Ana",
+              "order_number": "1042"
+            }
+          },
+          "contents": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/MessageTemplateContentInput"
+            },
+            "description": "Every text the template has: one per channel and language."
           }
         }
       },

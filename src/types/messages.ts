@@ -222,6 +222,17 @@ export interface MessagesTelegramLinksCreateParams {
   from?: string;
 }
 
+/** A new template: its name and at least one text. Add an example for each variable a WhatsApp text uses, except `app_name`. */
+export interface MessagesTemplatesCreateParams {
+  /** Your name for the template. It does not have to be unique. */
+  name: string;
+  description?: string;
+  /** Examples are optional for variables used only in SMS or email. WhatsApp requires an example for each variable in a WhatsApp text except `app_name`. Each example must name a variable used by at least one text. A template can hold up to 500 examples. Each text can use up to 50 distinct variables plus `app_name`. Didit fills `app_name` with your application's name by default. If you supply it when sending, it counts toward the limit of 50 values per send. */
+  variable_examples?: Record<string, string>;
+  /** Every text the template has: one per channel and language. */
+  contents: MessageTemplateContentInput[];
+}
+
 export interface MessagesTemplatesListParams {
   /** The state of WhatsApp's review of the whole template, not of one of its texts: the most serious state any of its WhatsApp texts carries, in this order: rejected, disabled, paused, pending (`in_review` here), draft. A template with a WhatsApp text that none of them applies to is `approved`. `no_review` selects the templates with no WhatsApp text, so nothing is reviewed. A template whose state is `disabled` has no filter value of its own, and `status=disabled` answers `400`. */
   status?: "approved" | "in_review" | "rejected" | "paused" | "draft" | "no_review" | (string & {});
