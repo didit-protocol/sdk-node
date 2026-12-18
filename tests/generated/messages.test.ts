@@ -438,6 +438,43 @@ describe("messages", () => {
     expectMatchesExample(result, responseExample("POST /v3/messages/telegram/links/"));
   });
 
+  it("messages.templates.create: POST /v3/messages/templates/", async () => {
+    const { client, calls } = mockClient({
+      status: 201,
+      json: responseExample("POST /v3/messages/templates/"),
+    });
+    const result = await client.messages.templates.create({
+      name: "value",
+      contents: [
+        {
+          channel: "sms",
+          language: "en",
+          body: "Hi {{customer}}, order {{order_number}} ships today.",
+        },
+      ],
+    });
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("POST");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/messages/templates/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.contentType).toBe("application/json");
+    expect(request.json).toEqual({
+      name: "value",
+      contents: [
+        {
+          channel: "sms",
+          language: "en",
+          body: "Hi {{customer}}, order {{order_number}} ships today.",
+        },
+      ],
+    });
+    expectMatchesExample(result, responseExample("POST /v3/messages/templates/"));
+  });
+
   it("messages.templates.delete: DELETE /v3/messages/templates/{template_id}/", async () => {
     const { client, calls } = mockClient({ status: 204 });
     await client.messages.templates.delete("template-id-1");

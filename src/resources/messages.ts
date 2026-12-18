@@ -41,6 +41,7 @@ import type {
   MessagesRulesCreateResponse,
   MessagesSendParams,
   MessagesTelegramLinksCreateParams,
+  MessagesTemplatesCreateParams,
   MessagesTemplatesListParams,
   MessagesTemplatesUpdateParams,
   MessagesUpdateSettingsParams,
@@ -118,6 +119,12 @@ const MESSAGES_TELEGRAM_LINKS_CREATE: OperationSpec = {
   path: "/v3/messages/telegram/links/",
   body: "json",
   dates: "TelegramLink",
+};
+const MESSAGES_TEMPLATES_CREATE: OperationSpec = {
+  method: "POST",
+  path: "/v3/messages/templates/",
+  body: "json",
+  dates: "MessageTemplate",
 };
 const MESSAGES_TEMPLATES_DELETE: OperationSpec = {
   method: "DELETE",
@@ -521,6 +528,26 @@ export class MessagesTelegramLinks extends APIResource {
 
 /** `messages.templates` */
 export class MessagesTemplates extends APIResource {
+  /**
+   * Create a message template
+   *
+   * One message, written once, with a text per channel (SMS, WhatsApp, email) and language. Name your own `{{variables}}` (letters, digits and `_`) and give an example of each in `variable_examples`: WhatsApp reviews each WhatsApp text with them, so a WhatsApp text cannot be sent until it is approved (see `whatsapp.status`). Send a message from the template with `template_id` and `variables` on `POST /v3/messages/`.
+   *
+   * Names do not have to be unique: each call creates a new template with its own `id`. To retry safely, send an `Idempotency-Key`.
+   *
+   * A scoped API key needs write access to messages.
+   *
+   * `POST /v3/messages/templates/`
+   *
+   * Accepts `options.idempotencyKey` (header `Idempotency-Key`).
+   */
+  create(
+    params: MessagesTemplatesCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<MessageTemplate> {
+    return this._client.request(MESSAGES_TEMPLATES_CREATE, [], params, options);
+  }
+
   /**
    * Delete a message template
    *
