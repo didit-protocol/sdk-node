@@ -58,7 +58,7 @@ export interface DatabaseValidationValidateParams {
   nationality?: string;
   /** Gender: `M`, `F`, or `X` (other/unknown). Required for Argentina's RENAPER validation (`arg_renaper`). */
   gender?: "M" | "F" | "X" | (string & {});
-  /** Residential address. Prefer the structured object `{"street_1":"123 Main St","street_2":"Apt 4B","city":"Springfield","region":"IL","postal_code":"62701","country":"US"}`; a complete single-line string is still accepted. Required by address-verification services; when a service defines address requirements, missing parts return `400` with `address_fields_required_by`. */
+  /** Residential address. Prefer the structured object `{"street_1":"123 Main St","street_2":"Apt 4B","city":"Springfield","region":"IL","postal_code":"62701","country":"US"}`; a complete single-line string is still accepted. Required by address-verification services, except where a service says otherwise (for example `idn_residential_identity_card` needs no address up front); when a service defines address requirements, missing parts return `400` with `address_fields_required_by`. A service whose address is conditional reports it differently: Indonesia's secondary check returns the error `secondary_check_requires_input` with `missing_required_fields` (see the Failures section), and a request it refuses before any lookup returns `invalid_screened_data`, not `address_fields_required_by`. */
   address?: DatabaseValidationValidateParamsAddressVariant1 | string;
   /** Street address including street number and type. If omitted, derived from `address`. */
   address_element_1?: string;
@@ -239,6 +239,8 @@ export interface DatabaseValidationValidateResponseDatabaseValidationErrors {
   message?: string;
   /** `true` when the service produced no answer and retrying it later can succeed; `false` when the source refused the data it was sent and the input must be corrected first. */
   retryable?: boolean;
+  /** Present on a `secondary_check_requires_input` entry: the fields the secondary check needs before it can run (for example `address_element_1` and `address_element_5`). Send them and try again. */
+  missing_required_fields?: string[];
 }
 
 /** Per-service validation result (returned when `save_api_request=true`, the default, and for any request that names `mex_sat_taxpayer_lists`). */
