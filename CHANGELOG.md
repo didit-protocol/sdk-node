@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.53.0](https://github.com/didit-protocol/sdk-node/compare/v2.52.0...v2.53.0) (2026-12-20)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([bf3d96a](https://github.com/didit-protocol/sdk-node/commit/bf3d96a8b4e8025b4d878db258a319513ab8c024))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/organization/bank-verification-coverage/{country}/` response field `banks[].logo_url` can now be null ([bf3d96a](https://github.com/didit-protocol/sdk-node/commit/bf3d96a8b4e8025b4d878db258a319513ab8c024))
+
 ## [2.52.0](https://github.com/didit-protocol/sdk-node/compare/v2.51.0...v2.52.0) (2026-12-20)
 
 
