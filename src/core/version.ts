@@ -1,2 +1,2 @@
 // Updated by release-please (release-please-config.json, extra-files).
-export const VERSION = "2.48.0"; // x-release-please-version
+export const VERSION = "2.49.0"; // x-release-please-version
