@@ -9511,7 +9511,7 @@ export interface SessionDecision {
     | null;
   /** **Array of NFC / ePassport reports** produced by NFC steps in the workflow graph. **This is always a JSON array, never a singular `nfc` object** - read `nfc_verifications[0]` and iterate if your workflow can run NFC more than once. `null` until at least one NFC step has produced data. Each item is the full report, including `node_id`, feature-level `status`, `chip_protocol`, `chip_data`, `authenticity` (SOD + DG integrity), `certificate_summary`, and `warnings[]`. A Japan My Number Card is read through JPKI instead of ICAO 9303: its item has `chip_protocol: "jpki"`, carries its evidence under `jpki`, and leaves the ICAO fields `null`. When the NFC step was bypassed before it could ever be offered (chipless document, missing certificate, no NFC capability reported, unreadable MRZ key, JPKI unavailable for a My Number Card), this stays `null` and `nfc_skip_reason` explains why; a skip at the step itself (user tapped skip, or the reader turned out unavailable at scan time) still produces a report with `is_nfc_skipped: true`. */
   nfc_verifications?: SessionDecisionNfcVerifications[] | null;
-  /** **Array of liveness reports** produced by liveness steps in the workflow graph. Always a JSON array - never a singular `liveness` object. `null` until at least one liveness step has produced data. Each item is the full report, including `node_id`, feature-level `status`, `method`, `score`, `reference_image`, `video_url`, optional `age_estimation`, cross-session `matches[]`, and `warnings[]`. */
+  /** **Array of liveness reports** for the current submission, or `null` until a liveness step produces data. The array contains one result per nonempty `node_id`. A finished result takes precedence over an unfinished retake for the same node. Results without a node ID remain separate. Each item is the full report, including `node_id`, feature-level `status`, `method`, `score`, `reference_image`, `video_url`, optional `age_estimation`, cross-session `matches[]`, and `warnings[]`. */
   liveness_checks?: SessionDecisionLivenessChecks[] | null;
   /** **Array of face-match reports** produced by face-match steps in the workflow graph. Always a JSON array - never a singular `face_match` object. `null` until at least one face-match step has produced data. Each item is the full report, including `node_id`, feature-level `status`, similarity `score`, `source_image`, `target_image`, and `warnings[]`. */
   face_matches?: SessionDecisionFaceMatches[] | null;
@@ -11375,21 +11375,21 @@ export interface SessionDecisionLinkedRecordsSameFaceBestMatch {
   similarity_percentage?: number | null;
 }
 
-/** One liveness report - the full report for a single liveness pass. */
+/** Liveness result for the reported workflow node. */
 export interface SessionDecisionLivenessChecks {
   /** Workflow graph node id of the liveness step that produced this report. */
   node_id?: string;
   /** Feature-level status of this liveness step. Independent of the top-level session `status` - a session can reach its overall decision while an individual feature stays `In Review`. */
   status?:
     "Not Finished" | "Approved" | "Declined" | "In Review" | "Resub Requested" | (string & {});
-  /** Method used for liveness detection */
+  /** For new captures, `method` reports the liveness method actually performed. A passive desktop capture returns `PASSIVE` even if the workflow specifies `ACTIVE_3D`. Older captures may still show the configured method. */
   method?: string;
   /** Confidence score of the liveness check */
   score?: number;
   /** URL of the reference image used */
   reference_image?: string;
-  /** URL of the liveness check video */
-  video_url?: string;
+  /** Presigned URL for the active or passive liveness recording, or `null` if the capture has no recording. */
+  video_url?: string | null;
   /** Estimated age of the person */
   age_estimation?: number;
   /** Similar faces found by the duplicate-face search (top matches, blocklisted/allowlisted entries first). Each entry's `source` tells you where the matching face came from: `session` (another verification session), `imported` (a face uploaded against a vendor user), `list_entry` (an org-managed allow/block list face), or `retained_template` (an image-free biometric template stored on a User, listed under `/v3/biometric-templates/`). `session_id`, `session_number`, `status` and `api_service` are `null` for non-session sources. `imported` matches still populate `vendor_data`, `verification_date` and - when the vendor user has a name on file - `user_details` (with `full_name` only) from the vendor-user record; `retained_template` matches populate `vendor_user_id`, `vendor_data`, `biometric_template_id` and `verification_date`, while their image and identity fields are `null`; `list_entry` matches return all of these as `null`. */
