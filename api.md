@@ -2,7 +2,7 @@
 
 # API reference
 
-Every method of `@didit-protocol/sdk-node`: 552 methods, generated from `openapi/`. Path parameters are positional, the other fields go in one `params` object, and every method takes request options as its last argument. Every type named here is exported from the package. _Application scoped_ methods need the `organizationId` and `applicationId` client options; a _page_ can be iterated with `for await`. Webhook verification and Authentication are described in the README.
+Every method of `@didit-protocol/sdk-node`: 553 methods, generated from `openapi/`. Path parameters are positional, the other fields go in one `params` object, and every method takes request options as its last argument. Every type named here is exported from the package. _Application scoped_ methods need the `organizationId` and `applicationId` client options; a _page_ can be iterated with `for await`. Webhook verification and Authentication are described in the README.
 
 ## `didit.account`
 
@@ -793,9 +793,10 @@ Every method of `@didit-protocol/sdk-node`: 552 methods, generated from `openapi
 
 ## `didit.sandbox`
 
-| Method                          | HTTP                         | Returns                  | Notes |
-| ------------------------------- | ---------------------------- | ------------------------ | ----- |
-| `didit.sandbox.listScenarios()` | `GET /v1/sandbox/scenarios/` | `SandboxScenarioCatalog` |       |
+| Method                                         | HTTP                                          | Returns                  | Notes |
+| ---------------------------------------------- | --------------------------------------------- | ------------------------ | ----- |
+| `didit.sandbox.downloadFraudAttempt(fileName)` | `GET /v1/sandbox/fraud-attempts/{file_name}/` | `Blob`                   |       |
+| `didit.sandbox.listScenarios()`                | `GET /v1/sandbox/scenarios/`                  | `SandboxScenarioCatalog` |       |
 
 ## `didit.sessions`
 

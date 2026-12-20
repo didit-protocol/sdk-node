@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   API_ORIGIN,
+  BINARY,
   expectAuth,
   expectMatchesExample,
   mockClient,
@@ -11,6 +12,23 @@ import {
 } from "../helpers/mock-api.js";
 
 describe("sandbox", () => {
+  it("sandbox.download_fraud_attempt: GET /v1/sandbox/fraud-attempts/{file_name}/", async () => {
+    const { client, calls } = mockClient({ status: 200, body: BINARY, contentType: "image/jpeg" });
+    const result = await client.sandbox.downloadFraudAttempt("printed-copy.jpg");
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("GET");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v1/sandbox/fraud-attempts/printed-copy.jpg/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("image/jpeg");
+    expect(request.bodyText).toBe("");
+    expect(result).toBeInstanceOf(Blob);
+    expect(result.type).toBe("image/jpeg");
+    expect([...new Uint8Array(await result.arrayBuffer())]).toEqual([...BINARY]);
+  });
+
   it("sandbox.list_scenarios: GET /v1/sandbox/scenarios/", async () => {
     const { client, calls } = mockClient({
       status: 200,

@@ -9229,6 +9229,17 @@ export interface SandboxDeliveryConventionsEmailOptinPatterns {
   example: string;
 }
 
+export interface SandboxFraudAttemptSample {
+  /** The file's name, used in the download path. */
+  file_name: "printed-copy.jpg" | "screen-replay.jpg" | "screen-replay.mp4" | (string & {});
+  /** What the file shows. */
+  shows: string;
+  /** The `sandbox_scenario` slugs that produce this file's outcome. The file alone does not decide the outcome: create the session with one of these scenarios, then capture the file at the document step. */
+  scenarios: string[];
+  /** The path of `GET /v1/sandbox/fraud-attempts/{file_name}/` for this file. */
+  download_path: string;
+}
+
 export interface SandboxMagicValue {
   /** The risk the value stamps on the session. */
   risk: string;
@@ -9334,6 +9345,8 @@ export interface SandboxScenarioCatalog {
   /** Every risk a sandbox session can be stamped with, and the status it maps to. */
   risk_cases: SandboxRiskCase[];
   sample_identity: SandboxSampleIdentity;
+  /** Synthetic fraud-attempt files for anti-fraud pilots, each rendered from the sample Spain identity card. Download a file from its `download_path` with the credential that reads this catalog. */
+  fraud_attempt_samples: SandboxFraudAttemptSample[];
   delivery_conventions: SandboxDeliveryConventions;
   travel_rule: SandboxTestVasp;
 }

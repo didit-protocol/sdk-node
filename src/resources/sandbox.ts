@@ -6,14 +6,33 @@ import type { RequestOptions } from "../core/request-options.js";
 import { APIResource } from "../core/resource.js";
 import type { SandboxScenarioCatalog } from "../types/components.js";
 
+const SANDBOX_DOWNLOAD_FRAUD_ATTEMPT: OperationSpec = {
+  method: "GET",
+  path: "/v1/sandbox/fraud-attempts/{file_name}/",
+  response: "binary",
+  accept: "image/jpeg",
+};
 const SANDBOX_LIST_SCENARIOS: OperationSpec = { method: "GET", path: "/v1/sandbox/scenarios/" };
 
 /** `sandbox` */
 export class Sandbox extends APIResource {
   /**
+   * Download a synthetic fraud-attempt file
+   *
+   * Download one synthetic fraud-attempt file listed in the sandbox catalog's `fraud_attempt_samples`: `printed-copy.jpg` (JPEG), `screen-replay.jpg` (JPEG) or `screen-replay.mp4` (MP4). Each file shows the sample Spain identity card printed on paper or displayed on another screen, and carries no real personal data. Authenticate the way you read `GET /v1/sandbox/scenarios/`: your application's API key or access token, or a sandbox session's `Session-Token`. A scoped API key needs the Sessions Read permission (Sessions Write includes read). The file is returned as an attachment. It does not decide a session's outcome by itself: create the session with one of the file's `scenarios`, then capture the file at the document step. Upload the JPEG files as the front of the document or show them on a second screen; play the MP4 on a second screen and capture it with the camera, because the document upload accepts photos only. See [Sandbox & Test Data](/integration/sandbox-testing#fraud-attempt-samples).
+   *
+   * `GET /v1/sandbox/fraud-attempts/{file_name}/`
+   *
+   * @param fileName A `file_name` from the catalog's `fraud_attempt_samples`.
+   */
+  downloadFraudAttempt(fileName: string, options?: RequestOptions): APIPromise<Blob> {
+    return this._client.request(SANDBOX_DOWNLOAD_FRAUD_ATTEMPT, [fileName], undefined, options);
+  }
+
+  /**
    * List sandbox scenarios and Test VASP metadata
    *
-   * Read the sandbox catalog Didit serves for testing. Authenticate with your application's API key or access token; a sandbox session's `Session-Token` also reads it, narrowed to the scenarios that session's workflow can produce. A scoped API key needs the Sessions Read permission (Sessions Write includes read). Workflow and approved-only limits do not narrow the catalog, which holds no session data, and still apply on every session endpoint. `scenarios`, `magic_values`, `risk_cases`, `sample_identity` and `delivery_conventions` describe the mocked session outcomes and the values that trigger them. `travel_rule` is the Didit Test VASP: its identity, the `routes` it answers over, and each scenario's own `route`. Every Test VASP exchange runs in process inside Didit, so `TEST_VASP` is not a live network or email transport and no real VASP is contacted. Pick a Travel Rule scenario by its beneficiary wallet address or by a beneficiary name of the form `Didit Test VASP <suffix>`. See [Travel Rule sandbox testing](/transaction-monitoring/travel-rule-sandbox).
+   * Read the sandbox catalog Didit serves for testing. Authenticate with your application's API key or access token; a sandbox session's `Session-Token` also reads it, narrowed to the scenarios that session's workflow can produce. A scoped API key needs the Sessions Read permission (Sessions Write includes read). Workflow and approved-only limits do not narrow the catalog, which holds no session data, and still apply on every session endpoint. `scenarios`, `magic_values`, `risk_cases`, `sample_identity` and `delivery_conventions` describe the mocked session outcomes and the values that trigger them. `fraud_attempt_samples` lists synthetic fraud-attempt files for anti-fraud pilots (a printed copy, a screen-replay photo and a short screen-replay recording): download each from its `download_path` with the same credential and pair it with one of its `scenarios`. Sandbox simulates the document liveness score, so the scenario (or the `SANDBOX_OCR_PRINTED_COPY` or `SANDBOX_OCR_SCREEN_REPLAY` magic value in `expected_details.first_name`) decides the outcome, not the captured image. `travel_rule` is the Didit Test VASP: its identity, the `routes` it answers over, and each scenario's own `route`. Every Test VASP exchange runs in process inside Didit, so `TEST_VASP` is not a live network or email transport and no real VASP is contacted. Pick a Travel Rule scenario by its beneficiary wallet address or by a beneficiary name of the form `Didit Test VASP <suffix>`. See [Travel Rule sandbox testing](/transaction-monitoring/travel-rule-sandbox).
    *
    * `GET /v1/sandbox/scenarios/`
    */
