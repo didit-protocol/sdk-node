@@ -13522,7 +13522,7 @@ export interface TransactionDetail {
   remediation?: TransactionDetailRemediation | null;
   /** Pending end-user action required to complete this transaction, or null when there is none. The Didit SDKs auto-launch the action by default and refresh the transaction when it finishes. Two variants, discriminated by `type`: `verification_session` (a hosted verification session created by a rule action) and `wallet_ownership` (a wallet-ownership widget session auto-minted for a Travel Rule transfer that needs proof of wallet control, gated by the `auto_wallet_verification` Travel Rule setting). When both could apply, `wallet_ownership` takes precedence because it blocks the Travel Rule exchange. */
   action_required?: TransactionVerificationSessionAction | TransactionWalletOwnershipAction | null;
-  /** Cost of this transaction: `total_price` and `items`, one per charge, each with `usage_type`, `price`, `details` and `created_at`. A re-screen of the same transaction is a new item. */
+  /** Usage for this transaction, with `total_price` and one item per usage event. Each item contains `usage_type`, `price`, `details` and `created_at`. A free exchange can have a zero-priced `travel_rule` item. Each new screening adds a separate item. The value is `null` if there are no usage items. */
   cost_breakdown?: Record<string, unknown> | null;
 }
 
@@ -15635,13 +15635,13 @@ export interface TravelRuleWorkspace {
   /** Profile values taken from the directory entry: `vasp_id`, `legal_name`, `lei`, `jurisdiction`, `compliance_email`, `domains`. Nothing is written until the claim is made. */
   prefill?: Record<string, unknown>;
   domain?: TravelRuleWorkspaceDomain;
-  /** Receiving Travel Rule data is free. Sending is billed only after billing is enabled. */
+  /** When true, an organization's own outbound rate can apply to an exchange and passive or below-threshold outbound records count toward Transaction Monitoring. While false, the workspace pays neither base fee. Separate screening charges can apply. */
   billing_enabled?: boolean;
   billing_enabled_at?: Date | null;
   /** Whether the Didit network lists this VASP and, when not, each condition it still misses. Same shape as didit_network in GET /v3/travel-rule/settings/. */
   didit_network?: Record<string, unknown>;
   settings?: TravelRuleSettingsDetail;
-  /** Own-account outbound quote, or null when a flat Travel Rule quote is unavailable. Does not enable billing. */
+  /** Organization quote for one outbound exchange, or null if unavailable. Read the billing status separately. Requesting a quote leaves billing unchanged. */
   outbound_price?: TravelRuleWorkspaceOutboundPrice | null;
   /** Current profile licence for a granted claim, otherwise the submitted claim licence. Empty when not supplied. */
   licence?: string;
@@ -15676,11 +15676,11 @@ export interface TravelRuleWorkspaceDomainCodeResponse {
   txt?: TravelRuleWorkspaceTxtRecord;
 }
 
-/** Own-account outbound quote, or null when a flat Travel Rule quote is unavailable. Does not enable billing. */
+/** Organization quote for one outbound exchange, or null if unavailable. Read the billing status separately. Requesting a quote leaves billing unchanged. */
 export interface TravelRuleWorkspaceOutboundPrice {
-  /** List unit price as a decimal string. */
+  /** Public outbound price as a decimal string, currently `0.00`. */
   list_price: string;
-  /** Account unit price as a decimal string; null when the account contract does not price this usage. */
+  /** Your organization's outbound price as a decimal string. This can be an agreed rate or zero at the public price. The price can be null if unavailable. Billing must be enabled for a workspace to pay the rate. */
   effective_price: string | null;
   /** Quote currency for this account. */
   currency: string;
