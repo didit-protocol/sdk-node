@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.52.0](https://github.com/didit-protocol/sdk-node/compare/v2.51.0...v2.52.0) (2026-12-20)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([10b02da](https://github.com/didit-protocol/sdk-node/commit/10b02da198dc9b05fac3809d1f59eb7fac8fd61e))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response field `face_matches[].source_image` can now be null ([10b02da](https://github.com/didit-protocol/sdk-node/commit/10b02da198dc9b05fac3809d1f59eb7fac8fd61e))
+* **spec:** `POST /v3/session/import-shared/` response field `face_matches[].source_image` can now be null ([10b02da](https://github.com/didit-protocol/sdk-node/commit/10b02da198dc9b05fac3809d1f59eb7fac8fd61e))
+
 ## [2.51.0](https://github.com/didit-protocol/sdk-node/compare/v2.50.0...v2.51.0) (2026-12-20)
 
 
