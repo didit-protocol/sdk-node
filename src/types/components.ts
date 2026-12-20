@@ -9828,12 +9828,23 @@ export interface SessionDecisionDecisionTrace {
   warning_counts?: Record<string, number>;
   /** The warnings that set a `Declined` or `In Review` status. */
   status_warnings?: SessionDecisionDecisionTraceStatusWarnings[];
+  /** When a fixed `Approved` node approved the session, this array lists checks whose current status is `Declined` or `In Review`. Otherwise it is empty. A step override can change the list without changing the session `status`. An empty array does not prove every step passed. It excludes signatures. Read `signatures[].verdict` for the policy outcome and check each required signer's `status` for `signed`. */
+  checks_not_passed?: SessionDecisionDecisionTraceChecksNotPassed[];
 }
 
 /** The reviewer behind a manual decision. */
 export interface SessionDecisionDecisionTraceActor {
   user?: string | null;
   actor_type?: string | null;
+}
+
+export interface SessionDecisionDecisionTraceChecksNotPassed {
+  /** The payload list the check came from, for example `face_matches`. */
+  source: string;
+  /** The workflow node that ran the check. */
+  node_id: string | null;
+  /** The check's own status. */
+  check_status: "Declined" | "In Review" | (string & {});
 }
 
 export interface SessionDecisionDecisionTraceStatusWarnings {
