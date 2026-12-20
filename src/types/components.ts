@@ -2107,6 +2107,8 @@ export interface BankVerificationCountryCoverage {
   balances_note: string;
   /** Alphabetical, a fixed order that says nothing about size. */
   banks: BankVerificationCoverageBank[];
+  /** When true, the person searches for their bank during connection. Omitted for countries where you can show the bank picker directly. */
+  search_in_provider?: boolean;
 }
 
 /** Where Didit covers bank data and what is open today. No prices: see the bank verification pricing feed. */
@@ -2114,7 +2116,7 @@ export interface BankVerificationCoverage {
   /** When the catalogue was last refreshed. */
   updated_at: Date | null;
   open: BankVerificationCoverageAvailability;
-  /** What a read of any covered bank returns. */
+  /** Data a bank connection can return, subject to each bank’s capabilities and the access requested. */
   data_read: ("accounts" | "balances" | "transactions" | (string & {}))[];
   balances_note: string;
   /** Countries keyed by ISO 3166-1 alpha-3 code. */
@@ -2128,6 +2130,16 @@ export interface BankVerificationCoverageAvailability {
   bank_data_api_one_time: BankVerificationOneTimeAvailability;
   /** The Bank data API with ongoing access, for live applications. */
   bank_data_api_ongoing: BankVerificationOngoingAvailability;
+  /** Account checks verify ownership using account details. You can offer them in the listed countries even when there is no bank directory. */
+  account_check: BankVerificationCoverageAvailabilityAccountCheck;
+}
+
+/** Account checks verify ownership using account details. You can offer them in the listed countries even when there is no bank directory. */
+export interface BankVerificationCoverageAvailabilityAccountCheck {
+  /** True when at least one country supports account checks. */
+  live: boolean;
+  /** ISO 3166-1 alpha-3 country codes in alphabetical order. */
+  countries: string[];
 }
 
 /** One bank. Only what the catalogue has: a field nobody observed is left out. The id is a permanent public identifier. */
@@ -2138,9 +2150,9 @@ export interface BankVerificationCoverageBank {
   /** ISO 3166-1 alpha-3. */
   country: string;
   segments: ("personal" | "business" | (string & {}))[];
-  /** Access modes a link can use at this bank today, as far as the bank and its readiness go: `one_time`, plus `ongoing` only once Didit has marked the bank's route ready for ongoing access. The same value the authenticated institutions endpoint publishes. */
+  /** Supported access modes for this bank. Check the country’s `open` flags for availability in workflows and the Bank Data API. */
   access: ("one_time" | "ongoing" | (string & {}))[];
-  /** Days of transaction history a read can obtain. The same number the authenticated institutions endpoint publishes, so a cap applied there applies here. */
+  /** Maximum history window in days, or null when the limit is unknown. Transaction availability varies by bank. */
   history_days_max: number | null;
   pending_transactions: boolean | null;
   /** Whether the bank can be reached today: `operational`, `degraded` or `down`. */
@@ -2149,8 +2161,8 @@ export interface BankVerificationCoverageBank {
   consent_days_max?: number;
   /** Present only when the balance types were observed. */
   balance_types?: string[];
-  /** Present only for a logo Didit hosts. */
-  logo_url?: string;
+  /** URL of the logo hosted by Didit, or null when no verified copy is available. */
+  logo_url?: string | null;
 }
 
 export interface BankVerificationCoverageCountriesValue {
@@ -2160,6 +2172,8 @@ export interface BankVerificationCoverageCountriesValue {
   open: BankVerificationCoverageOpen;
   /** Path of the banks of this country, under `/v3/organization/bank-verification-coverage/`. */
   banks_url: string;
+  /** When true, the person searches for their bank during connection. Omitted for countries where you can show the bank picker directly. */
+  search_in_provider?: boolean;
 }
 
 export interface BankVerificationCoverageCountriesValueBanksBySegment {
@@ -3966,7 +3980,7 @@ export interface DigitalIdWalletApiWalletVerificationResult {
   expires_at: Date;
   next_action: DigitalIdWalletApiWalletNextAction | null;
   identity: DigitalIdWalletApiWalletIdentity | null;
-  /** The attributes the wallet shared, keyed as the wallet sent them (MitID sends `name`, `birthdate`, `uuid` and `sub`, among others; the normalized `full_name` and `date_of_birth` are on the ID verification result). A UAE PASS sign-in returns the verified identity attributes `name_ar`, `emirates_id_number` (absent for visitors), `nationality`, `gender`, `document_type`, `document_issue_date`, `document_expiry_date` and `user_type` (`SOP2` or `SOP3`), alongside the normalized `full_name` and `date_of_birth`, and never the UAE PASS UUID. */
+  /** The attributes the wallet shared, keyed as the wallet sent them (MitID sends `name`, `birthdate`, `uuid` and `sub`, among others; the normalized `full_name` and `date_of_birth` are on the ID verification result). A UAE PASS sign-in returns the verified identity attributes `name_ar`, `emirates_id_number` (absent for visitors), `nationality`, `gender`, `document_type`, `document_issue_date`, `document_expiry_date` and `user_type` (`SOP2` or `SOP3`), alongside the normalized `full_name` and `date_of_birth`, and never the UAE PASS UUID. A BankID Norway sign-in returns the person's national identity number twice, as `national_identity_number` and as the broker's own `socialno` claim, alongside `uniqueuserid` and the normalized `full_name` and `date_of_birth`. Both number keys are optional: they are absent when the person declines to share the number on the BankID consent screen, and the sign-in still completes on the name and date of birth. */
   attributes: Record<string, unknown> | null;
   level_of_assurance: string | null;
   verified_at: Date | null;
@@ -10739,7 +10753,7 @@ export interface SessionDecisionIdVerificationsWalletVerification {
   verified_at?: Date | null;
   /** Whether the signed assertion the wallet returned validated. */
   signature_valid?: boolean | null;
-  /** The attributes the wallet shared, keyed as the wallet sent them (MitID sends `name`, `birthdate`, `uuid` and `sub`, among others; the normalized `full_name` and `date_of_birth` are on the ID verification result). A UAE PASS sign-in returns the verified identity attributes `name_ar`, `emirates_id_number` (absent for visitors), `nationality`, `gender`, `document_type`, `document_issue_date`, `document_expiry_date` and `user_type` (`SOP2` or `SOP3`), alongside the normalized `full_name` and `date_of_birth`, and never the UAE PASS UUID. Declared `expected_details` stay optional: when a session declares them, a verified identity that contradicts them raises the expected-details warning (`FULL_NAME_MISMATCH_WITH_PROVIDED`, `DOB_MISMATCH_WITH_PROVIDED` or `IDENTIFICATION_NUMBER_MISMATCH_WITH_PROVIDED`), handled by the workflow's expected-details mismatch action. */
+  /** The attributes the wallet shared, keyed as the wallet sent them (MitID sends `name`, `birthdate`, `uuid` and `sub`, among others; the normalized `full_name` and `date_of_birth` are on the ID verification result). A UAE PASS sign-in returns the verified identity attributes `name_ar`, `emirates_id_number` (absent for visitors), `nationality`, `gender`, `document_type`, `document_issue_date`, `document_expiry_date` and `user_type` (`SOP2` or `SOP3`), alongside the normalized `full_name` and `date_of_birth`, and never the UAE PASS UUID. A BankID Norway sign-in returns the person's national identity number twice, as `national_identity_number` and as the broker's own `socialno` claim, alongside `uniqueuserid` and the normalized `full_name` and `date_of_birth`. Both number keys are optional: they are absent when the person declines to share the number on the BankID consent screen, and the sign-in still completes on the name and date of birth. Declared `expected_details` stay optional: when a session declares them, a verified identity that contradicts them raises the expected-details warning (`FULL_NAME_MISMATCH_WITH_PROVIDED`, `DOB_MISMATCH_WITH_PROVIDED` or `IDENTIFICATION_NUMBER_MISMATCH_WITH_PROVIDED`), handled by the workflow's expected-details mismatch action. */
   attributes?: Record<string, unknown>;
   /** Short-lived presigned URL to the portrait the wallet shared, where it shares one. */
   portrait?: string | null;
