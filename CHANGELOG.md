@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.50.0](https://github.com/didit-protocol/sdk-node/compare/v2.49.0...v2.50.0) (2026-12-20)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([f42d30d](https://github.com/didit-protocol/sdk-node/commit/f42d30df7afbd5f18a60fa1ce70e83dd6ac2f873))
+* **spec:** sync API spec 2026-12-20 ([21949e5](https://github.com/didit-protocol/sdk-node/commit/21949e543856091fdc1f0e14f5b60b0edd9bbf3e))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response field `liveness_checks[].video_url` can now be null ([f42d30d](https://github.com/didit-protocol/sdk-node/commit/f42d30df7afbd5f18a60fa1ce70e83dd6ac2f873))
+* **spec:** `POST /v3/session/import-shared/` response field `liveness_checks[].video_url` can now be null ([f42d30d](https://github.com/didit-protocol/sdk-node/commit/f42d30df7afbd5f18a60fa1ce70e83dd6ac2f873))
+
 ## [2.49.0](https://github.com/didit-protocol/sdk-node/compare/v2.48.0...v2.49.0) (2026-12-20)
 
 
