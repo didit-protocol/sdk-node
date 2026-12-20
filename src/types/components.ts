@@ -2542,7 +2542,7 @@ export interface BlocklistedItem {
   document_type: string | null;
   /** Document items: the document number, or the personal number when the document has none. */
   document_number: string | null;
-  /** Document items: front image of the document, short-lived signed URL, issued again on every call; `null` for a scoped API key without `media: read`. */
+  /** Document items: front image of the document, short-lived signed URL, issued again on every call; `null` for a scoped API key without `media: read`. When a blurred front-image variant was generated and stored for the document (at least one configured field in `document_blur_fields_by_country` for its issuing country was blurred on the front side at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs document fields for that country, this is the blurred image, the same one the session decision returns; otherwise the original front image is returned (for example, when only a back-side field such as MRZ was blurred). */
   front_image: string | null;
   /** Phone items: the phone number in E.164. */
   phone_number: string | null;
@@ -3571,7 +3571,7 @@ export interface ComplianceListEntry {
 export interface ComplianceListEntryMetadata {
   /** Face entries: short-lived signed URL, issued again on every call; `null` for a scoped API key without `media: read`. Absent when no image belongs to the entry. */
   reference_image_url?: string;
-  /** Document entries that carry a document front image: short-lived signed URL, issued again on every call; `null` for a scoped API key without `media: read`. */
+  /** Document entries that carry a document front image: short-lived signed URL, issued again on every call; `null` for a scoped API key without `media: read`. When a blurred front-image variant was generated and stored for the document (at least one configured field in `document_blur_fields_by_country` for its issuing country was blurred on the front side at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs document fields for that country, this is the blurred image, the same one the session decision returns; otherwise the original front image is returned (for example, when only a back-side field such as MRZ was blurred). */
   front_image_url?: string;
   /** Document entries taken from a session: holder's full name. */
   full_name?: string;
@@ -10584,7 +10584,7 @@ export interface SessionDecisionIdVerificationsMatches {
   is_blocklisted?: boolean;
   /** API service type of the matching session */
   api_service?: string | null;
-  /** URL of the front document image from the matching document */
+  /** URL of the front document image from the matching document. When a blurred front-image variant was generated and stored for the matching document (at least one configured field in `document_blur_fields_by_country` for its issuing country was blurred on the front side at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs document fields for that country when the match is recorded, this is the blurred image; otherwise the original front image is returned (for example, when only a back-side field such as MRZ was blurred). A match keeps the image it recorded, so matches recorded before blurred images were returned here can still return the original image. A scoped API key without `media: read` receives `null` instead of either image. */
   front_image_url?: string | null;
 }
 
@@ -15675,7 +15675,7 @@ export interface UserDetailItem {
   effective_name?: string | null;
   /** Lifecycle status of the user record (NOT a session status). `ACTIVE` is the default, `FLAGGED` marks the user for manual attention, `BLOCKED` prevents new sessions for this `vendor_data`. */
   status?: "ACTIVE" | "FLAGGED" | "BLOCKED" | (string & {});
-  /** Presigned URL of the user's portrait photo (expires after a few hours) */
+  /** Presigned URL of the user's portrait photo (expires after a few hours). When the portrait comes from an ID document with a stored blurred portrait variant (`Portrait` in `document_blur_fields_by_country` at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs `Portrait` when the portrait is recorded, this is the blurred portrait; otherwise the original image is returned. A portrait recorded before blurred portraits were returned here can still be the original. */
   portrait_image_url?: string | null;
   /** Total number of verification sessions for this user */
   session_count?: number;
@@ -15776,7 +15776,7 @@ export interface UserListItem {
   effective_name?: string | null;
   /** Lifecycle status of the user record (NOT a session status). `ACTIVE` is the default, `FLAGGED` marks the user for manual attention, `BLOCKED` prevents new sessions for this `vendor_data`. */
   status?: "ACTIVE" | "FLAGGED" | "BLOCKED" | (string & {});
-  /** Presigned URL of the user's portrait photo (expires after a few hours) */
+  /** Presigned URL of the user's portrait photo (expires after a few hours). When the portrait comes from an ID document with a stored blurred portrait variant (`Portrait` in `document_blur_fields_by_country` at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs `Portrait` when the portrait is recorded, this is the blurred portrait; otherwise the original image is returned. A portrait recorded before blurred portraits were returned here can still be the original. */
   portrait_image_url?: string | null;
   /** Total number of verification sessions for this user */
   session_count?: number;

@@ -85,7 +85,7 @@ export interface UsersCreateResponse {
   effective_name?: string | null;
   /** Lifecycle status of the user record (NOT a session status). `ACTIVE` is the default, `FLAGGED` marks the user for manual attention, `BLOCKED` prevents new sessions for this `vendor_data`. */
   status?: "ACTIVE" | "FLAGGED" | "BLOCKED" | (string & {});
-  /** Presigned URL of the user's portrait photo (expires after a few hours) */
+  /** Presigned URL of the user's portrait photo (expires after a few hours). When the portrait comes from an ID document with a stored blurred portrait variant (`Portrait` in `document_blur_fields_by_country` at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs `Portrait` when the portrait is recorded, this is the blurred portrait; otherwise the original image is returned. A portrait recorded before blurred portraits were returned here can still be the original. */
   portrait_image_url?: string | null;
   /** Total number of verification sessions for this user */
   session_count?: number;
