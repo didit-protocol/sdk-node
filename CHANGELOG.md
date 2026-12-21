@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.57.0](https://github.com/didit-protocol/sdk-node/compare/v2.56.0...v2.57.0) (2026-12-21)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-21 ([f258d0f](https://github.com/didit-protocol/sdk-node/commit/f258d0f702f5fd2aa5307b6b13a7a48f89642d67))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response field `signatures[].documents[].fields[].role` can now be null ([f258d0f](https://github.com/didit-protocol/sdk-node/commit/f258d0f702f5fd2aa5307b6b13a7a48f89642d67))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/validate/` response field `signatures[].documents[].fields[].role` can now be null ([f258d0f](https://github.com/didit-protocol/sdk-node/commit/f258d0f702f5fd2aa5307b6b13a7a48f89642d67))
+* **spec:** `POST /v3/session/import-shared/` response field `signatures[].documents[].fields[].role` can now be null ([f258d0f](https://github.com/didit-protocol/sdk-node/commit/f258d0f702f5fd2aa5307b6b13a7a48f89642d67))
+
 ## [2.56.0](https://github.com/didit-protocol/sdk-node/compare/v2.55.0...v2.56.0) (2026-12-21)
 
 
