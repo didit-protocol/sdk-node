@@ -12949,7 +12949,7 @@ export interface SetupVerifiedWorkflows {
 export interface SignatureField {
   /** Names the field in the results and in `sign.field_values`. Unique within the document. */
   key: string;
-  /** What the field holds. The signer applies their adopted `signature` and `initials`, types `text`, ticks a `checkbox`, and types an `email` when the session has no verified email. Didit fills `full_name` (the verified name), `date_signed` (the date of signing, in the signer's time zone), `data` (from `prefill`) and a verified `email`, and shows them read-only. There is no date picker type: use `text`. */
+  /** What the field holds. The signer applies their adopted `signature` and `initials`, types `text`, ticks a `checkbox`, and types an `email` when the session has no verified email. Didit fills `full_name` (the verified name), `date_signed` (the date of signing, in the signer's time zone), `data` (from `prefill`) and a verified `email`, and shows them read-only. There is no date picker type: use `text`. After an Advanced (AES) signing fails and goes back to review, the `date_signed` fields are cleared (`value` and `filled_at` are `null`) and Didit fills them again when the signer confirms the new code. */
   type:
     | "signature"
     | "initials"
@@ -13051,6 +13051,7 @@ export interface SignatureFieldResult {
     | "signing_time"
     | (string & {})
     | null;
+  /** When the field got its value. `null` while it is empty, and again for a `date_signed` field after an Advanced (AES) signing failed and went back to review, until the signer confirms a new code. */
   filled_at?: Date | null;
   /** Signature and initials only: the path of the applied image. See [Download a signature image](/sessions-api/electronic-signature/download-field-image). */
   image_url?: string | null;
@@ -13239,7 +13240,7 @@ export interface SignatureResultTimestamp {
 export interface SignatureResultValidation {
   /** `true` when every document is valid. `null` when the outcome of signing couldn't be confirmed. */
   valid?: boolean | null;
-  /** `signature_provider_outcome_unknown` while `valid` is `null` (the signing outcome is not known yet); `signature_provider_failed` when the qualified trust service provider ended a Qualified (QES) signing without a signature: the attempt is back at review and the signer can ask for a new code; `signature_document_invalid` when Didit can't sign a document as it was uploaded (for example a PDF whose structure can't be read for signing, or one its author certified so no changes are allowed): an Advanced (AES) signing ends with `status` `declined`, nothing is signed or charged, and `detail` asks for a corrected PDF and a new signing request. */
+  /** `signature_provider_outcome_unknown` while `valid` is `null` (the signing outcome is not known yet); `signature_provider_failed` when the signing ended without a signature (the qualified trust service provider for a Qualified (QES) signing, or Didit's own seal for an Advanced (AES) signing that failed before anything was stored): `status` is `review`, `valid` is `false`, nothing is signed or charged, and the signer can ask for a new code and sign again; it clears once the new code is confirmed. After a failed Advanced (AES) seal the signer's counters are restored so a new code can always be asked for: the failed confirmation's code check is given back (`confirmation.attempts` goes down by one, so the signer has that code check available again) and, when all five code sends were used, one send is given back so a new code can be requested. A Qualified (QES) failure restores neither, so its limit of five code sends never resets. The signing date that the failed confirmation computed is cleared too: each `date_signed` field has `value` `null` and `filled_at` `null` until the new code is confirmed, and values the signer entered are kept; `signature_document_invalid` when Didit can't sign a document as it was uploaded (for example a PDF whose structure can't be read for signing, or one its author certified so no changes are allowed): an Advanced (AES) signing ends with `status` `declined`, nothing is signed or charged, and `detail` asks for a corrected PDF and a new signing request. */
   reason?: string;
   /** Present with `signature_document_invalid`: what to do next, for example `Ask the sender for a corrected PDF and a new signing request.` */
   detail?: string;
