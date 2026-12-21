@@ -6524,7 +6524,7 @@
                   "front_image": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Front side of the identity document. Allowed extensions: `tiff`, `jpg`, `jpeg`, `png`, `webp`, `pdf`. Maximum upload size: **10 MB** (larger files are rejected with `400`). PDFs are rendered to an image before OCR; encrypted PDFs require `front_image_password`. Images are automatically compressed to ~0.5 MB and EXIF orientation is applied. Upload the full, uncropped capture with all four corners of the document visible."
+                    "description": "Front side of the identity document. Allowed extensions: `tiff`, `jpg`, `jpeg`, `png`, `webp`, `pdf`. Maximum upload size: **10 MB** (larger files are rejected with `400`). PDFs are rendered to an image before OCR; encrypted PDFs require `front_image_password`. Static single-frame images up to 80 megapixels are accepted; EXIF orientation is applied and images over ~2 MB are automatically compressed. Unsupported, corrupt, or multi-frame images return a field-level `400`. Upload the full, uncropped capture with all four corners of the document visible."
                   },
                   "front_image_password": {
                     "type": "string",
@@ -6534,7 +6534,7 @@
                   "back_image": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Back side of the document — send it whenever the document has one (many ID cards carry the MRZ or a barcode on the back; omitting it simply leaves the MRZ and back-side fields empty in the response — this endpoint does not raise a missing-MRZ warning). Same format and size limits as `front_image`. When omitted, `back_image` and back-side fields are `null` in the response."
+                    "description": "Back side of the document — send it whenever the document has one (many ID cards carry the MRZ or a barcode on the back; omitting it simply leaves the MRZ and back-side fields empty in the response — this endpoint does not raise a missing-MRZ warning). Same format, size, and static single-frame image limits as `front_image`. When omitted, `back_image` and back-side fields are `null` in the response."
                   },
                   "back_image_password": {
                     "type": "string",
@@ -7475,6 +7475,14 @@
                     "summary": "Uploaded PDF could not be converted to an image",
                     "value": {
                       "error": "Failed to convert front image PDF."
+                    }
+                  },
+                  "Invalid or unsupported image": {
+                    "summary": "Corrupt, oversized (>80 MP), multi-frame, or unsupported image",
+                    "value": {
+                      "front_image": [
+                        "Invalid image format or corrupt image."
+                      ]
                     }
                   }
                 }

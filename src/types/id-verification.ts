@@ -3,11 +3,11 @@
 import type { Uploadable } from "../core/uploads.js";
 
 export interface IdVerificationVerifyParams {
-  /** Front side of the identity document. Allowed extensions: `tiff`, `jpg`, `jpeg`, `png`, `webp`, `pdf`. Maximum upload size: **10 MB** (larger files are rejected with `400`). PDFs are rendered to an image before OCR; encrypted PDFs require `front_image_password`. Images are automatically compressed to ~0.5 MB and EXIF orientation is applied. Upload the full, uncropped capture with all four corners of the document visible. */
+  /** Front side of the identity document. Allowed extensions: `tiff`, `jpg`, `jpeg`, `png`, `webp`, `pdf`. Maximum upload size: **10 MB** (larger files are rejected with `400`). PDFs are rendered to an image before OCR; encrypted PDFs require `front_image_password`. Static single-frame images up to 80 megapixels are accepted; EXIF orientation is applied and images over ~2 MB are automatically compressed. Unsupported, corrupt, or multi-frame images return a field-level `400`. Upload the full, uncropped capture with all four corners of the document visible. */
   front_image: Uploadable;
   /** Password to decrypt `front_image` when it is an encrypted PDF. Sending an encrypted PDF without (or with a wrong) password returns `400`. */
   front_image_password?: string;
-  /** Back side of the document - send it whenever the document has one (many ID cards carry the MRZ or a barcode on the back; omitting it simply leaves the MRZ and back-side fields empty in the response - this endpoint does not raise a missing-MRZ warning). Same format and size limits as `front_image`. When omitted, `back_image` and back-side fields are `null` in the response. */
+  /** Back side of the document - send it whenever the document has one (many ID cards carry the MRZ or a barcode on the back; omitting it simply leaves the MRZ and back-side fields empty in the response - this endpoint does not raise a missing-MRZ warning). Same format, size, and static single-frame image limits as `front_image`. When omitted, `back_image` and back-side fields are `null` in the response. */
   back_image?: Uploadable;
   /** Password to decrypt `back_image` when it is an encrypted PDF. */
   back_image_password?: string;
