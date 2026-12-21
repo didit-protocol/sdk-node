@@ -5,9 +5,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    // tsup writes tsup.config.bundled_<random>.mjs while it loads its config and
-    // deletes it moments later; `eslint .` running beside a build must not read it.
-    ignores: ["dist/", "coverage/", "openapi/", "node_modules/", "tsup.config.bundled_*"],
+    ignores: ["dist/", "coverage/", "openapi/", "node_modules/"],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
