@@ -611,7 +611,7 @@ export const DATE_PLANS: Readonly<Record<string, DatePlan>> = {
     p: { results: { i: { p: { biometric_template_expires_at: 1 } } } },
   },
   SessionsCreateKybPartyDraftResponse: { p: { created_at: 1, updated_at: 1 } },
-  SessionsCreateResponse: { p: { expires_at: 1 } },
+  SessionsCreateResponse: { p: { expires_at: 1, signers: { i: "SignatureSigner" } } },
   SessionsDeleteResponse: { p: { biometric_template_expires_at: 1 } },
   SessionsImportsListActiveJobsResponse: { p: { results: { i: "ImportJobSummary" } } },
   SessionsImportsListErrorsResponse: { p: { results: { i: "SessionImportError" } } },
@@ -640,7 +640,9 @@ export const DATE_PLANS: Readonly<Record<string, DatePlan>> = {
   },
   SessionsReviewsCreateResponse: { p: { created_at: 1 } },
   SessionsReviewsListResponse: { p: { results: { i: "ReviewItem" } } },
+  SessionsSignaturesResendResponse: { p: { signatures: { i: "SignatureResult" } } },
   SessionsSignaturesValidateResponse: { p: { signatures: { i: "SignatureResult" } } },
+  SessionsSignaturesVoidResponse: { p: { signatures: { i: "SignatureResult" } } },
   SessionsUpdateFeatureStatusResponse: { p: { override: "FeatureStatusOverride" } },
   SessionsUpdateKybCompanyDataResponse: {
     p: { vat_checked_at: 1, confirmed_by_user_at: 1, last_console_edit_at: 1 },
@@ -693,8 +695,11 @@ export const DATE_PLANS: Readonly<Record<string, DatePlan>> = {
       signed_at: 1,
       expires_at: 1,
       email_sent_at: 1,
+      signers: { i: { p: { signed_at: 1, declined_at: 1, voided_at: 1, invite_sent_at: 1 } } },
+      voided_at: 1,
     },
   },
+  SignatureSigner: { p: { signed_at: 1, declined_at: 1, voided_at: 1, invite_sent_at: 1 } },
   TelegramLink: { p: { expires_at: 1 } },
   TransactionDetail: {
     p: {

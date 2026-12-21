@@ -1111,6 +1111,37 @@ describe("sessions", () => {
     expect([...new Uint8Array(await result.arrayBuffer())]).toEqual([...BINARY]);
   });
 
+  it("sessions.signatures.resend: POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/", async () => {
+    const { client, calls } = mockClient({
+      status: 200,
+      json: responseExample(
+        "POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/",
+      ),
+    });
+    const result = await client.sessions.signatures.resend(
+      "11111111-2222-3333-4444-555555555555",
+      "feature_signature",
+      "0e6c2a8e-6c2f-4b8e-9a51-3f2f6a7d9b10",
+    );
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("POST");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe(
+      "/v3/session/11111111-2222-3333-4444-555555555555/signatures/feature_signature/signers/0e6c2a8e-6c2f-4b8e-9a51-3f2f6a7d9b10/resend/",
+    );
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.bodyText).toBe("");
+    expectMatchesExample(
+      result,
+      responseExample(
+        "POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/",
+      ),
+    );
+  });
+
   it("sessions.signatures.validate: POST /v3/session/{sessionId}/signatures/{nodeId}/validate/", async () => {
     const { client, calls } = mockClient({
       status: 200,
@@ -1135,6 +1166,32 @@ describe("sessions", () => {
     expectMatchesExample(
       result,
       responseExample("POST /v3/session/{sessionId}/signatures/{nodeId}/validate/"),
+    );
+  });
+
+  it("sessions.signatures.void: POST /v3/session/{sessionId}/signatures/{nodeId}/void/", async () => {
+    const { client, calls } = mockClient({
+      status: 200,
+      json: responseExample("POST /v3/session/{sessionId}/signatures/{nodeId}/void/"),
+    });
+    const result = await client.sessions.signatures.void(
+      "11111111-2222-3333-4444-555555555555",
+      "feature_signature",
+    );
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("POST");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe(
+      "/v3/session/11111111-2222-3333-4444-555555555555/signatures/feature_signature/void/",
+    );
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.bodyText).toBe("");
+    expectMatchesExample(
+      result,
+      responseExample("POST /v3/session/{sessionId}/signatures/{nodeId}/void/"),
     );
   });
 

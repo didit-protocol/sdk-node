@@ -12501,8 +12501,20 @@ export interface SessionSignDocument {
   file_name: string;
   /** The file, base64-encoded. A PDF can have up to 20 MB and 100 pages, without a password, scripts or attached files. A Word file (`.docx`) can have up to 20 MB and is converted to PDF while the request runs, in at most 25 seconds; the PDF then has the same limits. Up to 5 Word files per session. A Word file with macros, tracked changes, links to external content or embedded objects is refused with `signature_document_not_supported`, and one that can't be converted returns `signature_document_conversion_failed`, each with a `reason`. */
   content_base64: string;
-  /** Optional fields to place on this document, up to 200. Pages and positions refer to the PDF, or to the converted PDF for a Word file. Without fields, the signer reads the document and agrees to it. */
+  /** Optional fields to place on this document, up to 100. Pages and positions refer to the PDF, or to the converted PDF for a Word file. Without fields, the signer reads the document and agrees to it. */
   fields?: SignatureField[];
+}
+
+/** One person who co-signs the same PDF. See [Co-signing](/core-technology/electronic-signature/overview#co-signing-one-pdf-with-several-signers). */
+export interface SessionSignSigner {
+  /** The signer's role key, unique in the request. Never `verified_person`, `legal_representative` or `key_people`. A field whose `role` is this key is filled by this signer only. When the step declares roles in `signature_signer_roles`, it must be one of them (`signature_signer_role_unknown` otherwise). */
+  role: string;
+  /** The name Didit shows for the signer. The evidence says the sender gave it and Didit did not verify it; the signer can type a different one. */
+  name: string;
+  /** Where Didit sends the invitation and, while the step emails the signed copy, the completed PDF. */
+  email: string;
+  /** Optional place in the signing order, from 1. Used when the step's `signature_signer_order` is `sequential`. */
+  order?: number;
 }
 
 /** One webhook delivery attempt recorded for a verification session, with the request headers and body recorded for it; `request_body_as_sent` says whether the API shows them unchanged. */
@@ -12945,32 +12957,33 @@ export interface SetupVerifiedWorkflows {
   full_id?: string | null;
 }
 
-/** A field to place on a session document: which signer fills it, how, and where. Give either a position (`page`, `x`, `y`, `width` and `height`) or an `anchor`. Positions are fractions of the page as it's displayed, from its top-left corner, rounded to 4 decimals, and the field must fit inside the page. A document takes up to 200 fields and one signer up to 500, and every role with fields on a document needs a `signature` or `initials` field there. See [Fields on the document](/core-technology/electronic-signature/overview#fields-on-the-document). */
+/** A field to place on a session document: which signer fills it, how, and where. Give either a position (`page`, `x`, `y`, `width` and `height`) or an `anchor`. Positions are fractions of the page as it's displayed, from its top-left corner, rounded to 4 decimals, and the field must fit inside the page. A document takes up to 100 fields and one signer up to 500, and every role with fields on a document needs a `signature` or `initials` field there. See [Fields on the document](/core-technology/electronic-signature/overview#fields-on-the-document). */
 export interface SignatureField {
   /** Names the field in the results and in `sign.field_values`. Unique within the document. */
   key: string;
-  /** What the field holds. The signer applies their adopted `signature` and `initials`, types `text`, ticks a `checkbox`, and types an `email` when the session has no verified email. Didit fills `full_name` (the verified name), `date_signed` (the date of signing, in the signer's time zone), `data` (from `prefill`) and a verified `email`, and shows them read-only. There is no date picker type: use `text`. After an Advanced (AES) signing fails and goes back to review, the `date_signed` fields are cleared (`value` and `filled_at` are `null`) and Didit fills them again when the signer confirms the new code. */
+  /** What the field holds. The signer applies their adopted `signature` and `initials`, types `text`, picks a `date`, ticks a `checkbox`, and types an `email` when the session has no verified email. Didit fills `full_name` (the verified name), `date_signed` (the date of signing, in the signer's time zone), `data` (from `prefill`) and a verified `email`, and shows them read-only. After an Advanced (AES) signing fails and goes back to review, the `date_signed` fields are cleared (`value` and `filled_at` are `null`) and Didit fills them again when the signer confirms the new code. */
   type:
     | "signature"
     | "initials"
     | "full_name"
     | "date_signed"
     | "text"
+    | "date"
     | "checkbox"
     | "email"
     | "data"
     | (string & {});
-  /** Who fills the field, with the `signature_signer` values. A step fills and stamps only the fields of its own signer. Defaults to the step's signer. */
-  role?: "verified_person" | "legal_representative" | "key_people" | (string & {});
+  /** Who fills this field: a built-in role (`verified_person`, `legal_representative`, `key_people`) or a custom co-signer role key (`^[a-z][a-z0-9_]{0,31}$`). Defaults to the step's signer. */
+  role?: string | null;
   /** Page number, from 1 to the document's page count. For a Word document, a page of the converted PDF. */
   page?: number;
   /** Left edge, as a fraction of the page width. */
   x?: number;
   /** Top edge, as a fraction of the page height. */
   y?: number;
-  /** Width, as a fraction of the page width. A signature is at least `0.12` wide. */
+  /** Width, as a fraction of the page width. At least `0.005`. */
   width?: number;
-  /** Height, as a fraction of the page height. A signature is at least `0.035` high. */
+  /** Height, as a fraction of the page height. At least `0.005`. */
   height?: number;
   /** Places a field by a piece of text in the document instead of a position. Didit doesn't remove the text from the PDF, so write it in the same color as the page background. When the text isn't found, the call returns `400` with `field_anchor_not_found`. See [Place fields by anchor text](/sessions-api/create-session#place-fields-by-anchor-text). */
   anchor?: SignatureFieldAnchor;
@@ -12980,16 +12993,18 @@ export interface SignatureField {
   label?: string;
   /** `text` and `email` only. */
   placeholder?: string | null;
-  /** Rules for a `text` field's value. The console preview, the signing flow and the API apply the same rules. */
+  /** Rules for a `text` field's value. The console preview, the signing flow and the API apply the same rules. For `date` fields, validates `date_format`, `min`, and `max`. */
   validation?: SignatureFieldValidation | null;
-  /** Where the value comes from: `identity.full_name`, `identity.first_name`, `identity.last_name`, `identity.date_of_birth` (`DD/MM/YYYY`), `identity.nationality`, `identity.document_number`, `identity.document_type`, `identity.issuing_country`, `identity.address`, `contact.email`, `contact.phone`, `company.name`, `company.registration_number`, `company.address`, `company.country` (KYB), `session.vendor_data`, `metadata.<key>` (a key of the session's `metadata`) or `api.<key>` (a key of `sign.field_values`). Required for `data`. `full_name` always uses `identity.full_name` and `email` uses `contact.email`. The values of `data`, `full_name` and verified `email` fields are fixed when the signer starts signing. */
+  /** Where the value comes from: `identity.full_name`, `identity.first_name`, `identity.last_name`, `identity.date_of_birth` (`DD/MM/YYYY`), `identity.nationality`, `identity.document_number`, `identity.document_type`, `identity.issuing_country`, `identity.address`, `contact.email`, `contact.phone`, `company.name`, `company.registration_number`, `company.address`, `company.country` (KYB), `session.vendor_data`, `metadata.<key>` (a key of the session's `metadata`) or `api.<key>` (a key of `sign.field_values`). Required for `data`. `full_name` always uses `identity.full_name` and `email` uses `contact.email`. The values of `data`, `full_name` and verified `email` fields are fixed when the signer starts signing. A `text` field takes `session.vendor_data`, `metadata.<key>` or `api.<key>`. */
   prefill?: string | null;
-  /** `text` and `email` only: the signer can change a pre-filled value. */
+  /** `text` fields only: lets the signer edit a pre-filled value. Default `false`. */
   editable_when_prefilled?: boolean;
   /** `checkbox` only: the box starts ticked. */
   checked_by_default?: boolean;
   /** `date_signed` only. */
   date_format?: "DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD" | "D MMMM YYYY" | (string & {});
+  /** `text` only: the value the field starts with when its `prefill` source has none. */
+  default_value?: string | null;
 }
 
 /** Places a field by a piece of text in the document instead of a position. Didit doesn't remove the text from the PDF, so write it in the same color as the page background. When the text isn't found, the call returns `400` with `field_anchor_not_found`. See [Place fields by anchor text](/sessions-api/create-session#place-fields-by-anchor-text). */
@@ -13021,8 +13036,10 @@ export interface SignatureFieldResult {
     | "checkbox"
     | "email"
     | "data"
+    | "date"
     | (string & {});
-  role?: "verified_person" | "legal_representative" | "key_people" | (string & {});
+  /** The signer role that filled the field: a built-in role (`verified_person`, `legal_representative`, `key_people`) or a custom co-signer role key. */
+  role?: string | null;
   label?: string;
   /** Page number, from 1. For a Word document, a page of the converted PDF. */
   page?: number;
@@ -13035,7 +13052,7 @@ export interface SignatureFieldResult {
   /** Height, as a fraction of the page height. */
   height?: number;
   required?: boolean;
-  /** A string for `text`, `email`, `full_name`, `date_signed` and `data`, a boolean for a `checkbox`, and `true` for an applied signature or initials. `null` when empty. */
+  /** A string for `text`, `email`, `full_name`, `date_signed` and `data`, a boolean for a `checkbox`, and `true` for an applied signature or initials. `null` when empty, a `YYYY-MM-DD` string for a `date` field. */
   value?: unknown;
   /** The value as stamped on the page: dates in the field's `date_format`, `Yes` or `No` for a checkbox, `Signed` for a signature or initials. */
   display_value?: string | null;
@@ -13057,9 +13074,11 @@ export interface SignatureFieldResult {
   image_url?: string | null;
   /** `source_empty` when a pre-filled field had no value in the session and `signature_field_data_missing_action` let the signer sign anyway. */
   value_unavailable_reason?: "source_empty" | (string & {}) | null;
+  /** For `text` fields, the value Didit pre-filled when the attempt started (`null` when nothing pre-filled it). */
+  prefilled_value?: string | null;
 }
 
-/** Rules for a `text` field's value. The console preview, the signing flow and the API apply the same rules. */
+/** Rules for a `text` field's value. The console preview, the signing flow and the API apply the same rules. For `date` fields, validates `date_format`, `min`, and `max`. */
 export interface SignatureFieldValidation {
   /** `letters`: letters in any script, spaces, hyphens and apostrophes. `number`: digits with an optional decimal separator. `pattern`: the value must match `pattern`. */
   kind?: "any" | "letters" | "number" | "email" | "pattern" | (string & {});
@@ -13070,6 +13089,12 @@ export interface SignatureFieldValidation {
   pattern?: string | null;
   /** Shown to the signer instead of the default error. */
   message?: string | null;
+  /** For `date` fields, the display and entry format. */
+  date_format?: "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY" | (string & {}) | null;
+  /** For `date` fields, the earliest allowed date (`YYYY-MM-DD`). */
+  min?: string | null;
+  /** For `date` fields, the latest allowed date (`YYYY-MM-DD`). */
+  max?: string | null;
 }
 
 /** One signer's result for one E-signature step. See the [E-signature report](/core-technology/electronic-signature/report-electronic-signature). */
@@ -13079,7 +13104,8 @@ export interface SignatureResult {
   /** The workflow step that produced it. */
   node_id?: string;
   /** Where the signer is in the step. Only `signed` means the documents are signed. */
-  status?: "intro" | "review" | "code" | "signing" | "signed" | "declined" | (string & {});
+  status?:
+    "intro" | "review" | "code" | "signing" | "signed" | "declined" | "voided" | (string & {});
   /** The step's outcome. A warning sets it through its rule; custom status rules apply after. */
   verdict?: "Not Finished" | "Approved" | "In Review" | "Declined" | (string & {});
   /** `simple` (default), `aes` or `qes` (Qualified electronic signature, QES, an add-on: a qualified trust service provider issues the signer a qualified certificate and signs after the signer enters the code it texts them). */
@@ -13119,6 +13145,24 @@ export interface SignatureResult {
   /** Not collected: always `null`. */
   place?: string | null;
   place_unavailable_reason?: "not_collected" | (string & {}) | null;
+  /** Co-signing: the signer's role key. */
+  signer_role?: string | null;
+  /** Co-signing: the signer's 1-based place in the order. */
+  signer_order?: number | null;
+  /** `multiple` when several people co-sign. */
+  signer_mode?: "single" | "multiple" | (string & {});
+  /** Co-signing order (`sequential` or `parallel`) when `signer_mode` is `multiple`, otherwise `null`. */
+  signer_order_mode?: "sequential" | "parallel" | (string & {}) | null;
+  /** Every co-signer of the step in signing order. Empty for single-signer steps. */
+  signers?: SignatureResultSigners[];
+  /** `true` when every other signer has signed. */
+  is_final_signer?: boolean;
+  all_signers_completed?: boolean;
+  /** The signature that completed the request. */
+  final_signature_id?: string | null;
+  voided_at?: Date | null;
+  /** A team member's email, or `api`. */
+  voided_by?: string | null;
 }
 
 /** The signature and initials the signer adopted for signature and initials fields. `null` until the signer adopts one. */
@@ -13226,6 +13270,24 @@ export interface SignatureResultSigner {
   roles?: string[];
   /** The KYC session that verified the signer. */
   identity_session_id?: string;
+  /** How the signer's name was supplied: `verified_id`, `declared` (typed by the signer), or `sender` (given by the sender on a co-signing request). */
+  name_source?: "verified_id" | "declared" | "sender" | (string & {}) | null;
+}
+
+export interface SignatureResultSigners {
+  id?: string;
+  role?: string;
+  label?: string;
+  order?: number;
+  name?: string | null;
+  email?: string | null;
+  status?:
+    "intro" | "review" | "code" | "signing" | "signed" | "declined" | "voided" | (string & {});
+  signing_url?: string | null;
+  signed_at?: Date | null;
+  declined_at?: Date | null;
+  voided_at?: Date | null;
+  invite_sent_at?: Date | null;
 }
 
 /** The RFC 3161 timestamp in the signature, issued by Didit. `null` until signed, and always `null` for a Simple signature. */
@@ -13330,8 +13392,80 @@ export interface SignatureResultWarnings {
     | "SIGNATURE_IDENTITY_NOT_VERIFIED"
     | "SIGNATURE_DOCUMENT_CHANGED"
     | "SIGNATURE_FIELD_DATA_MISSING"
+    | "SIGNATURE_VOIDED"
     | (string & {});
   node_id?: string;
+}
+
+/** One co-signer of an E-signature step, as `POST /v3/session/` returns it. */
+export interface SignatureSigner {
+  /** The signer's signature id. Use it as `signer_id` to resend the invitation, and as `signature_id` for evidence and validation. */
+  id?: string;
+  node_id?: string;
+  role?: string;
+  label?: string;
+  name?: string;
+  email?: string;
+  /** 1-based place in the signing order. */
+  order?: number;
+  /** Where the signer is in the step, as in `signatures[].status`. */
+  status?: string;
+  signed_at?: Date | null;
+  declined_at?: Date | null;
+  voided_at?: Date | null;
+  /** Set only for an invitation email that was accepted for delivery. */
+  invite_sent_at?: Date | null;
+  /** The session link with `?signer={token}`. This signer's link only. Not returned to an API key without **Sessions** write access. */
+  signing_url?: string;
+}
+
+/** One E-signature step of a live workflow. */
+export interface SignatureTemplate {
+  workflow_id?: string;
+  workflow_version_id?: string;
+  workflow_label?: string;
+  status?: string;
+  node_id?: string;
+  signature_level?: "simple" | "aes" | "qes" | (string & {});
+  /** `workflow`, `session` or `both`. */
+  documents_source?: string;
+  signer_mode?: "single" | "multiple" | (string & {});
+  signer_order?: "sequential" | "parallel" | (string & {});
+  /** Configured co-signer roles for the E-signature step. */
+  signer_roles?: SignatureTemplateSignerRoles[];
+  send_invite_email?: boolean;
+  documents?: SignatureTemplateDocument[];
+}
+
+export interface SignatureTemplateDocument {
+  document_id?: string;
+  library_document_id?: string | null;
+  title?: string;
+  file_name?: string;
+  pages?: number;
+  languages?: string[];
+  fields?: SignatureTemplateField[];
+}
+
+export interface SignatureTemplateField {
+  key?: string;
+  type?: string;
+  label?: string;
+  role?: string | null;
+  required?: boolean;
+  prefill?: string | null;
+  /** `text` fields only. */
+  default_value?: string | null;
+  /** `text` fields only. */
+  editable_when_prefilled?: boolean;
+}
+
+export interface SignatureTemplateSignerRoles {
+  key: string;
+  label: string;
+  order?: number;
+  default_name?: string | null;
+  default_email?: string | null;
 }
 
 export interface SimpleQuestionnaireElement {

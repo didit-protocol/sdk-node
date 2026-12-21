@@ -43,6 +43,7 @@ import { ReportTemplates } from "./report-templates.js";
 import { Reports } from "./reports.js";
 import { Sandbox } from "./sandbox.js";
 import { Sessions } from "./sessions.js";
+import { Signatures } from "./signatures.js";
 import { Transactions } from "./transactions.js";
 import { TravelRule } from "./travel-rule.js";
 import { Users } from "./users.js";
@@ -93,6 +94,7 @@ export abstract class DiditResources extends APIClient {
   readonly reports: Reports = new Reports(this);
   readonly sandbox: Sandbox = new Sandbox(this);
   readonly sessions: Sessions = new Sessions(this);
+  readonly signatures: Signatures = new Signatures(this);
   readonly transactions: Transactions = new Transactions(this);
   readonly travelRule: TravelRule = new TravelRule(this);
   readonly users: Users = new Users(this);
@@ -194,6 +196,7 @@ export {
   SessionsSignatures,
   SessionsWebhooks,
 } from "./sessions.js";
+export { Signatures } from "./signatures.js";
 export {
   Transactions,
   TransactionsNotes,
