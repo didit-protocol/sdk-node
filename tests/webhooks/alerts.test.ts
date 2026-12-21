@@ -442,7 +442,7 @@ describe("entry points and configuration", () => {
 
   it("throws TypeError for a parsed body", async () => {
     await expect(
-      verifyAlertWebhook(JSON.parse(TEST_BODY) as unknown as string, signed(TEST_BODY), SECRET),
+      verifyAlertWebhook(JSON.parse(TEST_BODY), signed(TEST_BODY), SECRET),
     ).rejects.toBeInstanceOf(TypeError);
   });
 });
