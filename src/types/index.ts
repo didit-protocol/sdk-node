@@ -38,6 +38,7 @@ export type * from "./regulatory-reports.js";
 export type * from "./report-templates.js";
 export type * from "./reports.js";
 export type * from "./sessions.js";
+export type * from "./signatures.js";
 export type * from "./transactions.js";
 export type * from "./travel-rule.js";
 export type * from "./users.js";

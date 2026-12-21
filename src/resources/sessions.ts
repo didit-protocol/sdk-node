@@ -76,8 +76,10 @@ import type {
   SessionsShareParams,
   SessionsShareResponse,
   SessionsSignaturesDownloadEvidenceParams,
+  SessionsSignaturesResendResponse,
   SessionsSignaturesValidateParams,
   SessionsSignaturesValidateResponse,
+  SessionsSignaturesVoidResponse,
   SessionsSimulateParams,
   SessionsSubmitKybPartiesParams,
   SessionsSubmitKybPartiesResponse,
@@ -225,10 +227,20 @@ const SESSIONS_SIGNATURES_DOWNLOAD_FIELD_IMAGE: OperationSpec = {
   response: "binary",
   accept: "image/png",
 };
+const SESSIONS_SIGNATURES_RESEND: OperationSpec = {
+  method: "POST",
+  path: "/v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/",
+  dates: { p: { signatures: { i: "SignatureResult" } } },
+};
 const SESSIONS_SIGNATURES_VALIDATE: OperationSpec = {
   method: "POST",
   path: "/v3/session/{sessionId}/signatures/{nodeId}/validate/",
   body: "json",
+  dates: { p: { signatures: { i: "SignatureResult" } } },
+};
+const SESSIONS_SIGNATURES_VOID: OperationSpec = {
+  method: "POST",
+  path: "/v3/session/{sessionId}/signatures/{nodeId}/void/",
   dates: { p: { signatures: { i: "SignatureResult" } } },
 };
 const SESSIONS_WEBHOOKS_LIST: OperationSpec = {
@@ -276,7 +288,7 @@ const SESSIONS_CREATE: OperationSpec = {
   method: "POST",
   path: "/v3/session/",
   body: "json",
-  dates: { p: { expires_at: 1 } },
+  dates: { p: { expires_at: 1, signers: { i: "SignatureSigner" } } },
 };
 const SESSIONS_CREATE_KYB_PARTY_DRAFT: OperationSpec = {
   method: "POST",
@@ -885,6 +897,35 @@ export class SessionsSignatures extends APIResource {
   }
 
   /**
+   * Resend a signer's invitation
+   *
+   * Email a pending co-signer their signing link again. Allowed once every 60 seconds per signer.
+   *
+   * Your custom-access API key needs **Sessions** write. Errors: `404` `signature_signer_not_found`; `409` `signature_already_signed`, `signature_waiting_previous_signer`, `signature_declined_by_signer`, `signature_signer_email_missing` or `signature_state_conflict`; `410` `signature_voided` or `signature_link_expired`; `429` `signature_resend_too_soon` with `resend_after`; `503` `signature_email_delivery_failed`.
+   *
+   * `POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/`
+   *
+   * Accepts `options.idempotencyKey` (header `Idempotency-Key`).
+   *
+   * @param sessionId The User Verification (KYC) or Business Verification (KYB) session.
+   * @param nodeId The E-signature step: `node_id` of the item in `signatures[]`.
+   * @param signerId The signer: `id` of the item in `signers[]` or `signatures[]`.
+   */
+  resend(
+    sessionId: string,
+    nodeId: string,
+    signerId: string,
+    options?: RequestOptions,
+  ): APIPromise<SessionsSignaturesResendResponse> {
+    return this._client.request(
+      SESSIONS_SIGNATURES_RESEND,
+      [sessionId, nodeId, signerId],
+      undefined,
+      options,
+    );
+  }
+
+  /**
    * Validate signatures again
    *
    * Re-check the signed documents of an E-signature step. Didit re-reads every signed PDF, checks its SHA-256 and, for an Advanced (AES) signature, validates the PAdES signature, the certificate, the revocation data and the timestamp (a Simple signature has no digital signature, so only the file integrity is checked), then saves the result in each signer's `validation` and returns the updated items. Nothing is signed again. Send `signature_id` to check one signer; without it, every signer of the step is checked, and the call fails if any of them hasn't signed.
@@ -905,6 +946,28 @@ export class SessionsSignatures extends APIResource {
     options?: RequestOptions,
   ): APIPromise<SessionsSignaturesValidateResponse> {
     return this._client.request(SESSIONS_SIGNATURES_VALIDATE, [sessionId, nodeId], params, options);
+  }
+
+  /**
+   * Void a signing request
+   *
+   * Cancel a co-signing request before every signer has signed. Every signer of the step who has not signed becomes `voided` with the verdict `Declined`, Didit records the `SIGNATURE_VOIDED` warning, and a session that is still undecided is declined. A signer's link then answers `410` with `signature_voided`. Repeating the call returns the voided step again.
+   *
+   * Your custom-access API key needs **Sessions** write (and **Decisions** write). Returns `409` with `signature_already_completed` once every signer has signed, and `409` with `signature_state_conflict` while a signer is signing.
+   *
+   * `POST /v3/session/{sessionId}/signatures/{nodeId}/void/`
+   *
+   * Accepts `options.idempotencyKey` (header `Idempotency-Key`).
+   *
+   * @param sessionId The User Verification (KYC) or Business Verification (KYB) session.
+   * @param nodeId The E-signature step: `node_id` of the item in `signatures[]`.
+   */
+  void(
+    sessionId: string,
+    nodeId: string,
+    options?: RequestOptions,
+  ): APIPromise<SessionsSignaturesVoidResponse> {
+    return this._client.request(SESSIONS_SIGNATURES_VOID, [sessionId, nodeId], undefined, options);
   }
 }
 

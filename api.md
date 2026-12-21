@@ -2,7 +2,7 @@
 
 # API reference
 
-Every method of `@didit-protocol/sdk-node`: 553 methods, generated from `openapi/`. Path parameters are positional, the other fields go in one `params` object, and every method takes request options as its last argument. Every type named here is exported from the package. _Application scoped_ methods need the `organizationId` and `applicationId` client options; a _page_ can be iterated with `for await`. Webhook verification and Authentication are described in the README.
+Every method of `@didit-protocol/sdk-node`: 556 methods, generated from `openapi/`. Path parameters are positional, the other fields go in one `params` object, and every method takes request options as its last argument. Every type named here is exported from the package. _Application scoped_ methods need the `organizationId` and `applicationId` client options; a _page_ can be iterated with `for await`. Webhook verification and Authentication are described in the README.
 
 ## `didit.account`
 
@@ -877,7 +877,9 @@ Every method of `@didit-protocol/sdk-node`: 553 methods, generated from `openapi
 | `didit.sessions.signatures.downloadDocument(sessionId, nodeId, documentId)`                                        | `GET /v3/session/{sessionId}/signatures/{nodeId}/documents/{documentId}/file/` | `Blob`                               |                  |
 | `didit.sessions.signatures.downloadEvidence(sessionId, nodeId, params?: SessionsSignaturesDownloadEvidenceParams)` | `GET /v3/session/{sessionId}/signatures/{nodeId}/evidence/`                    | `Blob`                               |                  |
 | `didit.sessions.signatures.downloadFieldImage(sessionId, nodeId, fieldId)`                                         | `GET /v3/session/{sessionId}/signatures/{nodeId}/fields/{fieldId}/image/`      | `Blob`                               |                  |
+| `didit.sessions.signatures.resend(sessionId, nodeId, signerId)`                                                    | `POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/`  | `SessionsSignaturesResendResponse`   | `idempotencyKey` |
 | `didit.sessions.signatures.validate(sessionId, nodeId, params?: SessionsSignaturesValidateParams)`                 | `POST /v3/session/{sessionId}/signatures/{nodeId}/validate/`                   | `SessionsSignaturesValidateResponse` | `idempotencyKey` |
+| `didit.sessions.signatures.void(sessionId, nodeId)`                                                                | `POST /v3/session/{sessionId}/signatures/{nodeId}/void/`                       | `SessionsSignaturesVoidResponse`     | `idempotencyKey` |
 
 ## `didit.sessions.webhooks`
 
@@ -886,6 +888,12 @@ Every method of `@didit-protocol/sdk-node`: 553 methods, generated from `openapi
 | `didit.sessions.webhooks.list(sessionId)`                  | `GET /v3/session/{sessionId}/webhooks/`                      | `SessionWebhookDelivery[]` |                  |
 | `didit.sessions.webhooks.resend(sessionId, webhookUuid)`   | `POST /v3/session/{sessionId}/webhook/{webhook_uuid}/resend` | `SessionWebhookDelivery`   | `idempotencyKey` |
 | `didit.sessions.webhooks.retrieve(sessionId, webhookUuid)` | `GET /v3/session/{sessionId}/webhook/{webhook_uuid}`         | `SessionWebhookDelivery`   |                  |
+
+## `didit.signatures`
+
+| Method                             | HTTP                            | Returns                           | Notes |
+| ---------------------------------- | ------------------------------- | --------------------------------- | ----- |
+| `didit.signatures.listTemplates()` | `GET /v3/signatures/templates/` | `SignaturesListTemplatesResponse` |       |
 
 ## `didit.transactions`
 
