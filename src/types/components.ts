@@ -12451,8 +12451,9 @@ export interface SessionImportJob {
   resumes_at?: Date | null;
   status_mapping?: Record<string, string>;
   is_dry_run?: boolean;
-  /** What a dry run found: `total`, `by_status`, `already_in_didit`, `same_person`, `not_finished`, `failed`, `unmapped_statuses` and `checks` (only the checks that fired, the same list as the job's `checks`). */
+  /** What a dry run found: `total`, `by_status`, `already_in_didit`, `same_person`, `not_finished`, `failed`, `unmapped_statuses` and `checks` (only the checks that fired, the same list as the job's `checks`). A row with an invalid or future `biometric_consent_at` is counted in `dry_run_summary.failed` and in none of the other counts, as the import itself rejects it. */
   dry_run_summary?: Record<string, unknown>;
+  /** Whether face templates are built from the imported selfies. */
   face_templates_enabled?: boolean;
   lawful_basis_confirmed_at?: Date | null;
   not_finished_count?: number;
@@ -12481,6 +12482,12 @@ export interface SessionImportJob {
   undone_at?: Date | null;
   /** Who undid the import. */
   undone_by?: string | null;
+  /** Version of the attestation wording the operator confirmed; `null` when nobody attested. */
+  biometric_attestation_version?: string | null;
+  /** Whether the operator attested a lawful basis for the job's selfies and liveness videos. */
+  biometric_attestation_covers_selfies?: boolean;
+  /** Whether the job was started with `skip_selfies`: no selfie or liveness video is ingested. */
+  biometric_skip_selfies?: boolean;
 }
 
 export interface SessionSignDocument {

@@ -676,8 +676,12 @@ export interface SessionsImportsCreateParams {
   dry_run?: boolean;
   /** Build face templates from the imported selfies and search them against the application's faces and blocklist. Matches are flagged for review only. Requires `lawful_basis_confirmed`. */
   face_templates?: boolean;
-  /** Confirms you have a lawful basis to share these selfies with Didit as processor. */
+  /** Attest that you have a lawful basis to share the selfies and liveness videos of this import with Didit as processor. Without it, the import keeps every KYC record and leaves the face media out, unless a record carries its own `biometric_consent_at`. A record of a person in a US state whose law covers biometrics (Illinois, Texas, Colorado) needs its own `biometric_consent_at` whatever you attest. Required for `face_templates`. */
   lawful_basis_confirmed?: boolean;
+  /** Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own `biometric_consent_at`, and no face template is built. Cannot be combined with `face_templates`. */
+  skip_selfies?: boolean;
+  /** Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where. */
+  biometric_attestation_version?: string;
   /** Canonical CSV or NDJSON file. Use NDJSON for large imports. Maximum upload size 25 MB (use `source_file_url` for bigger files). Mutually exclusive with `source_file_url`. */
   file?: Uploadable;
 }
@@ -747,6 +751,12 @@ export interface SessionsImportsRetryParams {
   credentials?: Record<string, string>;
   /** The record IDs or export file again, for `api_ids` and `export_file` providers. */
   file?: Uploadable;
+  /** Attest lawful basis for ingesting selfies and liveness videos on the retry. File and API retries create a new job and require re-attesting; in-place Sumsub provider resumes preserve the original job's recorded attestation unless you override it. */
+  lawful_basis_confirmed?: boolean;
+  /** Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own `biometric_consent_at`, and no face template is built. Cannot be combined with `face_templates`. */
+  skip_selfies?: boolean;
+  /** Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where. */
+  biometric_attestation_version?: string;
 }
 
 export interface SessionsImportsStartParams {
@@ -757,8 +767,12 @@ export interface SessionsImportsStartParams {
   >;
   /** Build face templates from the imported selfies and search them against the application's faces and blocklist. Matches are flagged for review only. Requires `lawful_basis_confirmed`. */
   face_templates?: boolean;
-  /** Confirms you have a lawful basis to share these selfies with Didit as processor. */
+  /** Sent on its own, it replaces the attestation saved on the job: `true` records a new attestation, `false` withdraws it (and turns `face_templates` off). Left out, the saved attestation is kept, so a request that only changes `face_templates` never wipes it. */
   lawful_basis_confirmed?: boolean;
+  /** Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own `biometric_consent_at`, and no face template is built. Cannot be combined with `face_templates`. Sending `false` lifts a skip chosen on the dry run. Sending `true` clears the attestation and `face_templates`. */
+  skip_selfies?: boolean;
+  /** Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where. */
+  biometric_attestation_version?: string;
 }
 
 export interface SessionsListAmlScreeningHistoryParams {
