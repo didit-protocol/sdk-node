@@ -1,9 +1,0 @@
-node_modules/
-dist/
-tsup.config.bundled_*
-coverage/
-*.tsbuildinfo
-.pnpm-store/
-.DS_Store
-.env
-.env.*
