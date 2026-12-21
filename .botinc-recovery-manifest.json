@@ -1,1 +1,1 @@
-{"source_head":"9986d09730a33e2c95189f2bf09880e6bbbfc3f2","incomplete":0,"base":"9986d09730a33e2c95189f2bf09880e6bbbfc3f2","before":{".gitattributes":"100644 blob f02dcdce26313ffb04da81f3d6de408681ca1103"},"deleted":null,"source_changed":[]}
+{"source_head":"9986d09730a33e2c95189f2bf09880e6bbbfc3f2","incomplete":0,"base":"9986d09730a33e2c95189f2bf09880e6bbbfc3f2","before":{".gitattributes":"100644 blob f02dcdce26313ffb04da81f3d6de408681ca1103","tests/build-artifacts.test.ts":"100644 blob 4887301343a985b089a9297deacc974b13a314d3"},"deleted":null,"source_changed":[]}
