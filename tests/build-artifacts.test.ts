@@ -28,7 +28,9 @@ describe("tsup's temporary config bundle", () => {
   });
 
   it("is never committed", () => {
-    expect(readFileSync(at(".gitignore"), "utf8").split("\n")).toContain("tsup.config.bundled_*");
+    expect(readFileSync(at(".gitignore"), "utf8").split(/\r?\n/)).toContain(
+      "tsup.config.bundled_*",
+    );
   });
 
   it("does not hide the real tsup config from ESLint or Prettier", async () => {
