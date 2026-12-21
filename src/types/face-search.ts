@@ -15,6 +15,26 @@ export interface FaceSearchSearchParams {
   vendor_data?: string;
   /** Optional JSON object stored with the session (when `save_api_request=true`) and echoed back. In multipart requests, send it as a JSON-encoded string field - it is parsed into an object. */
   metadata?: Record<string, unknown>;
+  /** Optional. The processing basis of this request, recorded on the saved session. Unknown keys return `400`. How long the biometric data is kept is set by the application's retention settings and by the statutory limit of a covered state, never by the request. Recorded only when `save_api_request=true`, because that is when the request is saved as a session. In multipart requests, send it as a JSON-encoded string field. */
+  processing?: FaceSearchSearchParamsProcessing;
+  /** Optional. Explicit biometric consent you already collected from the person, recorded on the saved session as `status: "given"` with trigger `customer_collected`. See [Biometric consent](/getting-started/biometric-consent). Recorded only when `save_api_request=true`, because that is when the request is saved as a session. In multipart requests, send it as a JSON-encoded string field. */
+  biometric_consent?: FaceSearchSearchParamsBiometricConsent;
+}
+
+/** Optional. Explicit biometric consent you already collected from the person, recorded on the saved session as `status: "given"` with trigger `customer_collected`. See [Biometric consent](/getting-started/biometric-consent). Recorded only when `save_api_request=true`, because that is when the request is saved as a session. In multipart requests, send it as a JSON-encoded string field. */
+export interface FaceSearchSearchParamsBiometricConsent {
+  /** When the person gave explicit biometric consent (ISO 8601). Cannot be in the future. */
+  given_at: string | Date;
+  /** Version id of the consent text the person accepted, in your own records. */
+  text_version: string;
+}
+
+/** Optional. The processing basis of this request, recorded on the saved session. Unknown keys return `400`. How long the biometric data is kept is set by the application's retention settings and by the statutory limit of a covered state, never by the request. Recorded only when `save_api_request=true`, because that is when the request is saved as a session. In multipart requests, send it as a JSON-encoded string field. */
+export interface FaceSearchSearchParamsProcessing {
+  /** Why the biometric data is processed (free text, for example `authentication` or `fraud_prevention`). */
+  purposes?: string[];
+  /** Where the person is: ISO 3166-2 subdivision codes (`US-IL`, `ES-M`) or US state codes (`IL`). Every covered state in the list is recorded, so `["US-NY", "US-IL"]` puts the person under the Illinois limit too. A subdivision of another country never matches the US state with the same letters (`MX-CO` is not Colorado). */
+  jurisdictions?: string[];
 }
 
 export interface FaceSearchSearchResponse {
