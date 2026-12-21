@@ -211,7 +211,7 @@ export const DATE_PLANS: Readonly<Record<string, DatePlan>> = {
   CasesRoutingRulesListResponse: { p: { results: { i: "CaseRoutingRule" } } },
   CasesTeamsListResponse: { p: { results: { i: "CaseReviewTeam" } } },
   ComplianceList: { p: { last_entry_added_at: 1, created_at: 1, updated_at: 1 } },
-  ComplianceListEntry: { p: { created_at: 1 } },
+  ComplianceListEntry: { p: { created_at: 1, expires_at: 1 } },
   CustomerMessagingCaseRequest: {
     p: { expires_at: 1, delivered_at: 1, cancelled_at: 1, responded_at: 1, created_at: 1 },
   },

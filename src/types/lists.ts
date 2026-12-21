@@ -45,6 +45,12 @@ export interface ListsEntriesCreateParams {
   comment?: string;
   /** Free-form JSON stored with the entry and returned as stored. Use `reference_type` and `reference_id` so the console links back to the source. `reference_image_url` and `front_image_url` are set by Didit only and are dropped if you send them. For an entry read from a session, Didit's keys are merged with yours. */
   metadata?: ListsEntriesCreateParamsMetadata;
+  /** Only with a document-capture `face_image_source` (`front_image_camera_front` or `back_image_camera_front`); sent with any other entry, including one taken from a session's liveness face, it is refused with a `400` (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, User deletion, or covered US state caps, rather than using these fields). How many days the face is kept before Didit removes it from the list. Defaults to 365. Send either `expires_in_days` or `expires_at`, not both. The application's biometric retention and the statutory cap of the person's state can shorten it: the entry's `expires_at` in the response is the date that applies. */
+  expires_in_days?: number | null;
+  /** Only with a document-capture `face_image_source` (`front_image_camera_front` or `back_image_camera_front`); sent with any other entry, including one taken from a session's liveness face, it is refused with a `400` (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, User deletion, or covered US state caps, rather than using these fields). When Didit removes the face from the list (ISO 8601, in the future, at most 3650 days ahead), instead of `expires_in_days`. Shortened the same way. */
+  expires_at?: string | Date | null;
+  /** Only with a document-capture `face_image_source` (`front_image_camera_front` or `back_image_camera_front`); sent with any other entry, including one taken from a session's liveness face, it is refused with a `400` (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, User deletion, or covered US state caps, rather than using these fields). ISO 3166-2 subdivision of the person (for example `US-IL`; a US state may also be sent as `IL`). A US state with a statutory retention cap shortens the entry's `expires_at`. Subdivisions of other countries or non-capped US states are stored without shortening it. A value that is not a subdivision is refused with a `400`. */
+  jurisdiction?: string;
 }
 
 /** Free-form JSON stored with the entry and returned as stored. Use `reference_type` and `reference_id` so the console links back to the source. `reference_image_url` and `front_image_url` are set by Didit only and are dropped if you send them. For an entry read from a session, Didit's keys are merged with yours. */
@@ -82,6 +88,12 @@ export interface ListsEntriesUploadFaceParams {
   image: string;
   /** Optional free-text note, such as the reason for listing. */
   comment?: string;
+  /** How many days the face is kept before Didit removes it from the list. Defaults to 365. Send either `expires_in_days` or `expires_at`, not both. The application's biometric retention and the statutory cap of the person's state can shorten it: the entry's `expires_at` in the response is the date that applies. */
+  expires_in_days?: number | null;
+  /** When Didit removes the face from the list (ISO 8601, in the future and at most 3650 days from now), instead of `expires_in_days`. Shortened the same way. */
+  expires_at?: string | Date | null;
+  /** ISO 3166-2 subdivision of the person (for example `US-IL`; a US state may also be sent as `IL`). A US state with a statutory retention cap shortens the entry's `expires_at`. Subdivisions of other countries are stored and never shorten it. A value that is not a subdivision is refused with a `400`. */
+  jurisdiction?: string;
 }
 
 export interface ListsListParams {
