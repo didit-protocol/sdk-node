@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.59.0](https://github.com/didit-protocol/sdk-node/compare/v2.58.0...v2.59.0) (2026-12-22)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-22 ([570485f](https://github.com/didit-protocol/sdk-node/commit/570485f09d8a62dec768943c43a738922d2b7d3e))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response field `signatures[].signer.name_source` no longer has the enum value `"verified_id"` ([570485f](https://github.com/didit-protocol/sdk-node/commit/570485f09d8a62dec768943c43a738922d2b7d3e))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/` response field `signatures[].signer.name_source` no longer has the enum value `"verified_id"` ([570485f](https://github.com/didit-protocol/sdk-node/commit/570485f09d8a62dec768943c43a738922d2b7d3e))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/validate/` response field `signatures[].signer.name_source` no longer has the enum value `"verified_id"` ([570485f](https://github.com/didit-protocol/sdk-node/commit/570485f09d8a62dec768943c43a738922d2b7d3e))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/void/` response field `signatures[].signer.name_source` no longer has the enum value `"verified_id"` ([570485f](https://github.com/didit-protocol/sdk-node/commit/570485f09d8a62dec768943c43a738922d2b7d3e))
+* **spec:** `POST /v3/session/` response field `signers[].name` can now be null ([570485f](https://github.com/didit-protocol/sdk-node/commit/570485f09d8a62dec768943c43a738922d2b7d3e))
+* **spec:** `POST /v3/session/import-shared/` response field `signatures[].signer.name_source` no longer has the enum value `"verified_id"` ([570485f](https://github.com/didit-protocol/sdk-node/commit/570485f09d8a62dec768943c43a738922d2b7d3e))
+
 ## [2.58.0](https://github.com/didit-protocol/sdk-node/compare/v2.57.0...v2.58.0) (2026-12-22)
 
 
