@@ -595,7 +595,7 @@ export interface PhoneSendCodeParamsOptions {
   code_size?: number;
   /** BCP-47 locale used to localize the verification message (e.g., `en-US`, `fr`, `es`). Invalid formats return `400`. */
   locale?: string;
-  /** Preferred delivery channel. If the channel is unavailable for the destination country or number, the message automatically falls back to SMS - the send still reports `Success`. A new `sms` send to a fixed line is read out in a call instead only under the conditions in **Fixed lines** in the operation description: it never applies to a send that repeats or reuses the pending code, to a destination without voice delivery, when your routing settings do not allow voice, or in a sandbox application. */
+  /** Preferred delivery channel. Leave it out to follow your [`channel_order`](/standalone-apis/phone-settings-update): until you save one, the code goes by WhatsApp first, and to most numbers in Uzbekistan (+998) by Telegram first. If the channel is unavailable for the destination country or number, the message automatically falls back to SMS, and the send still reports `Success`. A new `sms` send to a fixed line is read out in a call instead only under the conditions in **Fixed lines** in the operation description: it never applies to a send that repeats or reuses the pending code, to a destination without voice delivery, when your routing settings do not allow voice, or in a sandbox application. */
   preferred_channel?:
     "whatsapp" | "sms" | "telegram" | "voice" | "rcs" | "viber" | "zalo" | (string & {});
   /** When `true`, the send is white-labelled: if your application has no SMS sender name, the SMS names your white-label public name instead ("123456 is your verification code for Acme Bank"). Your SMS sender name, when set, is used with or without this flag. Applies to SMS messages, including an SMS fallback from another channel; WhatsApp codes are sent with a fixed message and are not branded. Defaults to `false`. */
@@ -650,7 +650,7 @@ export interface PhoneSettingsUpdateParamsVerification {
   resend_limit?: number;
   /** A new code cancels the previous one. */
   cancel_on_resend?: boolean;
-  /** The default order. */
+  /** The order a send that names no channel follows, and the order [moving to the next channel](/standalone-apis/phone-verifications-next) walks. Until you save your own, it is `silent`, `whatsapp`, `sms`, except for numbers in Uzbekistan (+998), where Telegram goes before WhatsApp: `silent`, `telegram`, `whatsapp`, `sms`. Uzbekistan keeps `silent`, `whatsapp`, `sms` for a send with your own `code`, which WhatsApp carries whatever it is, while the send's code or your saved `code_length` is longer than 8 digits, which Telegram does not carry, and when your application switched SMS off or closed it there, because a code Telegram cannot deliver moves to SMS. An order you save, an empty one included, applies in every country. */
   channel_order?: (
     | "silent"
     | "sms"
@@ -666,7 +666,7 @@ export interface PhoneSettingsUpdateParamsVerification {
     | "passkey"
     | (string & {})
   )[];
-  /** conversion picks the route and channel with the best conversion per country over 7 days; fixed keeps your order. */
+  /** How the SMS route of a code is picked. `conversion` (the default): Didit picks the route in every country and rests one whose codes are not being entered. `fixed`: the `route` you set for a country in [the country settings](/standalone-apis/phone-countries) goes first, and the other route is used when that one cannot take the code. It never changes the channel, which `channel_order` decides. */
   routing?: "conversion" | "fixed" | (string & {});
   /** Voice policy. */
   voice?: PhoneSettingsUpdateParamsVerificationVoice;
