@@ -306,7 +306,7 @@ export interface AMLScreeningHits {
   /** Date when match was first seen */
   first_seen?: Date;
   properties?: AMLScreeningHitsProperties;
-  /** Weighted identity confidence score (0-100) calculated from name similarity, date of birth, and country matching. Used to determine if hit is a False Positive or Possible Match. */
+  /** Weighted identity confidence score (0-100) calculated from name similarity, date of birth, and country matching. Used to determine if hit is a False Positive or Possible Match. For a company hit whose name exactly equals one of the record's aliases in any script, at least the higher of 75 and the match score threshold, rounded up (see `score_breakdown.score_floor`). */
   match_score?: number | null;
   /** Entity risk score (0-100). Used to determine final AML status (Approved/In Review/Declined) based on the highest risk_score among non-False-Positive hits. */
   risk_score?: number;
@@ -494,7 +494,11 @@ export interface AMLScreeningHitsScoreBreakdown {
   document_number_match_type?: "MATCH" | "NEUTRAL" | "HARD_MISMATCH" | (string & {});
   /** Human-readable description of the document number effect on the score. */
   document_number_effect?: string;
-  /** Final weighted match score (0-100). */
+  /** Minimum match score applied to a company hit because the screened name exactly equals one of the record's aliases in any script, after ignoring case, spacing, quotes, edge punctuation and a recognized leading legal form (for example `АО`, `ПАО`, `JSC`). The value is the higher of 75 and the match score threshold, rounded up. Present only when it raised `total_score`; absent otherwise. */
+  score_floor?: number;
+  /** Why `score_floor` was applied. Present only together with `score_floor`. */
+  score_floor_reason?: "exact_company_alias" | (string & {});
+  /** Final weighted match score (0-100). Never below `score_floor` when that field is present. */
   total_score?: number;
 }
 
