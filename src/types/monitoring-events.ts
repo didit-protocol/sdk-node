@@ -288,15 +288,15 @@ export interface MonitoringEventsRetrieveEnrichmentMetricsResponse {
   events_ingested: number;
   /** Items rejected inside batch requests (server and device lanes). A rejected single-event request is not counted. */
   events_rejected: number;
-  /** Events whose public IP address was resolved, from the cache or freshly. */
+  /** Events whose public IP address was resolved, from the cache or freshly. An event whose lookup was skipped because the organization could not pay for it is not counted. */
   enrichment_lookups: number;
-  /** Lookups answered from the cache. */
+  /** Lookups answered from the cache or from an already stored record. */
   enrichment_cache_hits: number;
-  /** Lookups that needed a fresh resolution of the address. */
+  /** Lookups a remote IP provider answered, either a first lookup or a refresh of a stored record. Answers from the local fallback database are not counted. */
   enrichment_provider_calls: number;
   /** Low-value telemetry events whose address was not already known. They never trigger a fresh resolution of their own. */
   enrichment_skipped_low_value: number;
-  /** Addresses that needed a fresh resolution. */
+  /** Addresses whose first stored record these events created, whichever source answered. Only a first record created by a remote provider is charged (`event_ip_lookup`). */
   unique_ips_seen: number;
   /** The `days` value applied after clamping. */
   period_days: number;
@@ -304,7 +304,7 @@ export interface MonitoringEventsRetrieveEnrichmentMetricsResponse {
   cache_hit_rate: number | null;
   /** `unique_ips_seen / events_ingested`, rounded to 4 decimals. Null when no events were ingested. */
   unique_ip_ratio: number | null;
-  /** Fresh resolutions per 1000 ingested events, rounded to 2 decimals. Null when no events were ingested. */
+  /** Remote provider lookups per 1000 ingested events, rounded to 2 decimals. Null when no events were ingested. */
   provider_calls_per_1k_events: number | null;
 }
 
