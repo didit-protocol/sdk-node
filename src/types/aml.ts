@@ -30,7 +30,7 @@ export interface AmlScreenParams {
   aml_dob_weight?: number;
   /** Weight of country/nationality in the per-hit match score. */
   aml_country_weight?: number;
-  /** Per-hit cutoff: hits with `match_score` below this are `False Positive` (excluded from risk assessment); at or above are `Unreviewed` possible matches. */
+  /** Per-hit cutoff: hits with `match_score` below this are `False Positive` (excluded from risk assessment); at or above are `Unreviewed` possible matches. For a company hit, when the screened name exactly equals one of the record's aliases in any script, `match_score` and `score_breakdown.total_score` are at least the higher of 75 and this threshold, rounded up, so the hit starts as `Unreviewed`. Raising the threshold can therefore raise both scores for the same evidence. When this applies, `score_breakdown.score_floor` gives the minimum and `score_breakdown.score_floor_reason` is `exact_company_alias`. */
   aml_match_score_threshold?: number;
   /** Also search news media for negative coverage. Adds up to ~30 s of latency while results are gathered - use a ≥60 s client timeout. */
   include_adverse_media?: boolean;
@@ -83,7 +83,7 @@ export interface AmlScreenResponseAmlHits {
   match?: boolean | null;
   /** DEPRECATED weighted match score in the 0–1 range. Use `match_score` instead. */
   score?: number | null;
-  /** Identity confidence (0–100). Compared against `aml_match_score_threshold` to split False Positives from Possible Matches. */
+  /** Identity confidence (0–100). Compared against `aml_match_score_threshold` to split False Positives from Possible Matches. For a company hit whose name exactly equals one of the record's aliases in any script, at least the higher of 75 and `aml_match_score_threshold`, rounded up (see `score_breakdown.score_floor`). */
   match_score?: number | null;
   /** Entity risk score (0–100). The highest `risk_score` among non-false-positive hits becomes the top-level `aml.score`. */
   risk_score?: number | null;
@@ -213,7 +213,11 @@ export interface AmlScreenResponseAmlHitsScoreBreakdown {
   document_number_match_type?: "MATCH" | "NEUTRAL" | "HARD_MISMATCH" | (string & {}) | null;
   /** Human-readable description of the document-number effect. */
   document_number_effect?: string | null;
-  /** Final weighted match score (0–100) - mirrors `match_score`. */
+  /** Minimum match score applied to a company hit because the screened name exactly equals one of the record's aliases in any script, after ignoring case, spacing, quotes, edge punctuation and a recognized leading legal form (for example `АО`, `ПАО`, `JSC`). The value is the higher of 75 and the match score threshold, rounded up. Present only when it raised `total_score`; absent otherwise. */
+  score_floor?: number;
+  /** Why `score_floor` was applied. Present only together with `score_floor`. */
+  score_floor_reason?: "exact_company_alias" | (string & {});
+  /** Final weighted match score (0–100) - mirrors `match_score`. Never below `score_floor` when that field is present. */
   total_score?: number | null;
 }
 
