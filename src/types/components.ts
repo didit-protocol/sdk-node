@@ -9661,7 +9661,7 @@ export interface SessionDecisionAssignee {
 export interface SessionDecisionBiometricConsent {
   /** Whether the session must collect explicit biometric consent. Never goes back to `false`. */
   required?: boolean;
-  /** Why consent is required, or how it was satisfied. `declared_state`: you declared a covered state (`user_state`, or a US address in `expected_details`). `ip_state`: the person's IP is in a covered state (Illinois, Texas, Colorado). `ip_unknown`: the evidence places the person in the US but the state cannot be told (the IP is in the US with no state, or cannot be located while your details or the document place the person in the US). `document_issuer`: the identity document was issued by a covered state. `forced`: the application's mode is Always. `customer_collected`: you sent `biometric_consent` when creating the session. `null` while not required. */
+  /** Why consent is required, or how it was satisfied. `declared_state`: you declared a covered state or Quebec (`user_state`, or a US address in `expected_details`). `ip_state`: the person's IP is in Illinois, Texas, Colorado or Quebec. `ip_unknown`: the evidence places the person in the US but the state cannot be told (the IP is in the US with no state, or cannot be located while your details or the document place the person in the US). `document_issuer`: the identity document was issued by a covered state or Quebec. `forced`: the application's mode is Always. `customer_collected`: you sent `biometric_consent` when creating the session. `null` while not required. */
   trigger?:
     | "declared_state"
     | "ip_state"
@@ -9671,8 +9671,9 @@ export interface SessionDecisionBiometricConsent {
     | "customer_collected"
     | (string & {})
     | null;
-  /** `not_required`; `pending` (required and not given: the person has not answered yet, or `reason` says why it was not collected); `given`; `declined` (a decline was recorded and the session ended as `Declined`; no Didit screen offers a decline today). */
-  status?: "not_required" | "pending" | "given" | "declined" | (string & {});
+  /** `not_required`; `pending` (required and not given: the person has not answered yet, or `reason` says why it was not collected); `given`; `declined` (the person declined and the session ended as `Declined`); `alternative_selected` (Quebec only: the person chose the verification that uses no biometrics, `verification_mode` is `non_biometric_alternative`, and the session's face data was deleted. The session goes to `In Review` for a person to decide; this value stays after they do, so read the session's own `status` for the outcome). */
+  status?:
+    "not_required" | "pending" | "given" | "declined" | "alternative_selected" | (string & {});
   /** When consent was given. For `customer_collected`, the `given_at` you sent. */
   given_at?: Date | null;
   /** When a decline was recorded. */
@@ -9711,7 +9712,7 @@ export interface SessionDecisionBiometricConsent {
   declared_state?: string | null;
   /** ISO 3166-2 subdivision that issued the identity document, read at ID capture. */
   document_state?: string | null;
-  /** US states (USPS codes, for example `IL`) whose biometric law covers the person. `US` when the evidence places the person in the US but no state is known. Empty when none applies. */
+  /** Jurisdictions whose biometric law covers the person: US states as USPS codes (for example `IL`), and `CA-QC` for Quebec. `US` when the evidence places the person in the US but no state is known. Empty when none applies. */
   jurisdictions?: string[];
   /** The shortest biometric retention limit, in months, among `jurisdictions`. `null` when none applies. */
   retention_months?: number | null;
@@ -9720,8 +9721,12 @@ export interface SessionDecisionBiometricConsent {
     "BIOMETRIC_CONSENT_UNSUPPORTED_SDK" | "BIOMETRIC_CONSENT_DECLINED" | (string & {}) | null;
   /** `BIOMETRIC_CONSENT_DECLINED` when a recorded decline ended the session, otherwise `null`. */
   decline_reason?: "BIOMETRIC_CONSENT_DECLINED" | (string & {}) | null;
-  /** When the decline deleted the session's face images, videos and face templates. `null` unless a decline was recorded. */
+  /** When the decline, or the Quebec alternative, deleted the session's face images, videos and face templates. `null` unless a decline or the alternative was recorded. */
   face_data_deleted_at?: Date | null;
+  /** Id of the record Didit wrote with the person's answer. Quote it when you ask Didit about the answer. Also set for consent you collected yourself (`customer_collected`). `null` while the person has not answered. */
+  receipt_id?: string | null;
+  /** `non_biometric_alternative` when the person chose the verification that uses no biometrics (`status: "alternative_selected"`, Quebec only), otherwise `null`. */
+  verification_mode?: "non_biometric_alternative" | (string & {}) | null;
 }
 
 /** Contact details supplied when the session was created (used for notification emails, prefilled phone/email verification, and communication language). `null` when neither an email nor a phone number was provided. */
@@ -16726,7 +16731,7 @@ export interface WebhookConfig {
   face_retention_policy: "delete_with_session" | "retain_until_user_deleted" | (string & {});
   /** Retention period, in days, of biometric templates under `retain_until_user_deleted`. Required when that policy is set. */
   face_retention_days: number | null;
-  /** When the hosted flow and the native SDKs ask the person for explicit biometric consent before a face capture. `auto` (default) asks only where a trigger applies: a declared state, the person's IP, or the identity document's issuer is in Illinois, Texas or Colorado, or the person looks to be in the US without a known state. `always` asks every person whose workflow captures a face. `never` never shows the step, and you collect consent yourself before the selfie. Each change is recorded in the audit log. See [Biometric consent](https://docs.didit.me/getting-started/biometric-consent). */
+  /** When the hosted flow and the native SDKs ask the person for explicit biometric consent before a face capture. `auto` (default) asks only where a trigger applies: a declared state, the person's IP, or the identity document's issuer is in Illinois, Texas, Colorado or Quebec, or the person looks to be in the US without a known state. `always` asks every person whose workflow captures a face. `never` never shows the step, and you collect consent yourself before the selfie. Each change is recorded in the audit log. See [Biometric consent](https://docs.didit.me/getting-started/biometric-consent). */
   biometric_consent_mode?: "auto" | "always" | "never" | (string & {});
   /** Every event type a destination can subscribe to, with a display label. */
   available_events: WebhookConfigAvailableEvents[];
