@@ -12513,8 +12513,8 @@ export interface SessionSignDocument {
 export interface SessionSignSigner {
   /** The signer's role key, unique in the request. Never `verified_person`, `legal_representative` or `key_people`. A field whose `role` is this key is filled by this signer only. When the step declares roles in `signature_signer_roles`, it must be one of them (`signature_signer_role_unknown` otherwise). */
   role: string;
-  /** The name Didit shows for the signer. The evidence says the sender gave it and Didit did not verify it; the signer can type a different one. */
-  name: string;
+  /** The name Didit shows for the signer, 2 to 200 characters. The evidence says the sender gave it and Didit did not verify it. Leave it out, or send `null` or an empty string, when you do not know who signs: the signer then types their own name before signing. */
+  name?: string | null;
   /** Where Didit sends the invitation and, while the step emails the signed copy, the completed PDF. */
   email: string;
   /** Optional place in the signing order, from 1. Used when the step's `signature_signer_order` is `sequential`. */
@@ -13274,8 +13274,8 @@ export interface SignatureResultSigner {
   roles?: string[];
   /** The KYC session that verified the signer. */
   identity_session_id?: string;
-  /** How the signer's name was supplied: `verified_id`, `declared` (typed by the signer), or `sender` (given by the sender on a co-signing request). */
-  name_source?: "verified_id" | "declared" | "sender" | (string & {}) | null;
+  /** How the signer's name was supplied: `verified` (from the ID checked in the session), `declared` (typed by the signer), or `sender` (given by the sender on a co-signing request). */
+  name_source?: "verified" | "declared" | "sender" | (string & {}) | null;
 }
 
 export interface SignatureResultSigners {
@@ -13408,7 +13408,8 @@ export interface SignatureSigner {
   node_id?: string;
   role?: string;
   label?: string;
-  name?: string;
+  /** The name the sender gave, or the one the signer typed. `null` until a signer sent without a name signs. */
+  name?: string | null;
   email?: string;
   /** 1-based place in the signing order. */
   order?: number;
