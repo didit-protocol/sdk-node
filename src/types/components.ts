@@ -10302,7 +10302,7 @@ export interface SessionDecisionIdVerifications {
   assurance?: "documentary" | "data_match" | "cryptographic" | (string & {});
   /** Catalog wallet id when `verification_method` is `wallet` (`mitid`, `bankid_se`, `itsme`, ...). `null` otherwise. */
   wallet_provider?: string | null;
-  /** Why a non-document method did not end the ID step. Set when a lookup or a wallet sign-in failed: on the document verification the user continued with when the country's fallback switch was `fallback_to_document` (`action` is `fallback_to_document`), or on the declined report when it was `decline`. For a wallet sign-in that is tied to the verification attempt (such as EUDI and Diia), it reflects only failures of the current attempt: after a reviewer resubmits the step it is `null` again unless the new attempt falls back itself. `null` otherwise. */
+  /** Why a non-document method did not end the ID step. Set when a lookup or a wallet sign-in failed: on the document verification the user continued with when the country's fallback switch was `fallback_to_document` (`action` is `fallback_to_document`), or on the declined report when it was `decline`. For a wallet sign-in that is tied to the verification attempt (such as EUDI and Diia), it reflects only failures of the current attempt: after a reviewer resubmits the step it is `null` again unless the new attempt fails itself and either falls back to document capture (`action` is `fallback_to_document`) or is declined (`action` is `decline`). `null` otherwise. */
   fallback_from?: SessionDecisionIdVerificationsFallbackFrom | null;
   /** Registry evidence. Present only when `verification_method` is `id_lookup`; `null` otherwise. */
   id_lookup?: SessionDecisionIdVerificationsIdLookup | null;
@@ -10538,7 +10538,7 @@ export interface SessionDecisionIdVerificationsExtraFields {
   [key: string]: unknown;
 }
 
-/** Why a non-document method did not end the ID step. Set when a lookup or a wallet sign-in failed: on the document verification the user continued with when the country's fallback switch was `fallback_to_document` (`action` is `fallback_to_document`), or on the declined report when it was `decline`. For a wallet sign-in that is tied to the verification attempt (such as EUDI and Diia), it reflects only failures of the current attempt: after a reviewer resubmits the step it is `null` again unless the new attempt falls back itself. `null` otherwise. */
+/** Why a non-document method did not end the ID step. Set when a lookup or a wallet sign-in failed: on the document verification the user continued with when the country's fallback switch was `fallback_to_document` (`action` is `fallback_to_document`), or on the declined report when it was `decline`. For a wallet sign-in that is tied to the verification attempt (such as EUDI and Diia), it reflects only failures of the current attempt: after a reviewer resubmits the step it is `null` again unless the new attempt fails itself and either falls back to document capture (`action` is `fallback_to_document`) or is declined (`action` is `decline`). `null` otherwise. */
 export interface SessionDecisionIdVerificationsFallbackFrom {
   /** The method that failed. */
   method?: "id_lookup" | "wallet" | (string & {});
