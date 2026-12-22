@@ -522,7 +522,7 @@ export class Bank extends APIResource {
    *
    * A one-time connection has no consent to renew: it answers `409 one_time_connection`, and a new link reads the bank again.
    *
-   * Until the consent has 30 days left or fewer it answers `409 renewal_not_needed`; after `consent.renewable_until` it answers `409 renewal_window_expired` and the person connects again.
+   * If the connection is `renewal_required`, you can renew immediately even with more than 30 days left. An active connection returns `409 renewal_not_needed` while more than 30 days remain. After `consent.renewable_until` it answers `409 renewal_window_expired` and the person connects again.
    *
    * Needs an API key with write access to Bank data, because this operation changes something: a full-access key has it, and a scoped key needs `bank-data` write in its scopes. Otherwise the call answers `403 bank_data_access_denied`.
    *
