@@ -13931,7 +13931,7 @@ export interface TransactionListTravelRule {
   originator_data?: Record<string, unknown>;
   /** Beneficiary party. For an inbound transfer the counterparty's values are masked until ownership is confirmed. */
   beneficiary_data?: Record<string, unknown>;
-  /** The name comparison that decided the transfer (score and strictness). Null until one ran. The compared names are masked together with the parties. */
+  /** `matched` tells you whether the names matched. When another organization supplies the name for comparison, you receive only `matched`. Comparisons against your own records can include `score` and other details. `name_match` is null until a comparison runs. */
   name_match?: Record<string, unknown> | null;
   /** Field-by-field comparison of the transfer's party data with what the other side knows about the wallet holder. It names fields and results, never values, so it stays readable while the counterparty's data is masked. Null until a comparison ran. */
   data_match?: TravelRuleDataMatch | null;
@@ -14348,7 +14348,7 @@ export interface TransactionTravelRule {
   originator_data?: Record<string, unknown>;
   /** Beneficiary party. For an inbound transfer the counterparty's values are masked until ownership is confirmed. */
   beneficiary_data?: Record<string, unknown>;
-  /** The name comparison that decided the transfer (score and strictness). Null until one ran. The compared names are masked together with the parties. */
+  /** `matched` tells you whether the names matched. When another organization supplies the name for comparison, you receive only `matched`. Comparisons against your own records can include `score` and other details. `name_match` is null until a comparison runs. */
   name_match?: Record<string, unknown> | null;
   /** Field-by-field comparison of the transfer's party data with what the other side knows about the wallet holder. It names fields and results, never values, so it stays readable while the counterparty's data is masked. Null until a comparison ran. */
   data_match?: TravelRuleDataMatch | null;
@@ -14938,11 +14938,11 @@ export interface TravelRuleMessageAttachmentFiles {
   file_size?: number;
 }
 
-/** The name comparison that decided the transfer, or null until one ran. While the parties are masked, and on the other customer's copy of an INTERNAL exchange, `transfer_name`, `compared_name`, `matched_names` and `mismatched_names` are hidden. `score` and `matched` can disagree: `matched` follows the strictness, `score` is the similarity of the two full names. */
+/** `matched` tells you whether the names matched. When another organization supplies the name for comparison, you receive only `matched`. Comparisons against your own records can include `score` and other details. `name_match` is null until a comparison runs. */
 export interface TravelRuleNameMatch {
-  /** Similarity of the two full names, 0 to 100. 0 when either name is blank. */
+  /** Similarity of the two full names on a scale from 0 to 100. An omitted `score` means no score was shared. */
   score?: number;
-  /** Whether the names satisfy `strictness`. The transfer's outcome follows `data_match`, which compares every field, so a transfer can be COUNTERPARTY_MISMATCHED_DATA while this is true. */
+  /** Whether the names matched under the configured rule. Use this value even when `score` is absent. A transfer can still be `COUNTERPARTY_MISMATCHED_DATA` if another field differs. */
   matched?: boolean;
   /** How `matched` was decided: none (`NONE`), exact_token (`STRICT`), token_subset (`DEFAULT`), token_containment (`CONTAINS`) or sequence_ratio (`FUZZY`). */
   method?:
@@ -14953,7 +14953,7 @@ export interface TravelRuleNameMatch {
     | "sequence_ratio"
     | (string & {});
   strictness?: "NONE" | "STRICT" | "CONTAINS" | "DEFAULT" | "FUZZY" | (string & {});
-  /** wallet_holder: the holder recorded for the wallet. counterparty_vasp: the name the counterparty answered on the email response page, or the Didit Test VASP's answer in sandbox. */
+  /** `wallet_holder` identifies a comparison with the holder in your records. `counterparty_vasp` can appear in sandbox for an answer from the Didit Test VASP. */
   compared_with?: "wallet_holder" | "counterparty_vasp" | (string & {});
   /** The name on the transfer. */
   transfer_name?: string;
@@ -15358,7 +15358,7 @@ export interface TravelRuleTransferDetail {
   originator_data?: Record<string, unknown>;
   /** Beneficiary party. For an inbound transfer the counterparty's values are masked until ownership is confirmed. */
   beneficiary_data?: Record<string, unknown>;
-  /** The name comparison that decided the transfer, or null until one ran. While the parties are masked, and on the other customer's copy of an INTERNAL exchange, `transfer_name`, `compared_name`, `matched_names` and `mismatched_names` are hidden. `score` and `matched` can disagree: `matched` follows the strictness, `score` is the similarity of the two full names. */
+  /** `matched` tells you whether the names matched. When another organization supplies the name for comparison, you receive only `matched`. Comparisons against your own records can include `score` and other details. `name_match` is null until a comparison runs. */
   name_match?: TravelRuleNameMatch | null;
   /** Field-by-field comparison of the transfer's party data with what the other side knows about the wallet holder. It names fields and results, never values, so it stays readable while the counterparty's data is masked. Null until a comparison ran. */
   data_match?: TravelRuleDataMatch | null;
@@ -15430,7 +15430,7 @@ export interface TravelRuleTransferDetailTimeline {
   status?: string;
   at?: Date;
   detail?: string;
-  /** The name comparison this entry decided, next to `detail`. Absent on entries that compared no name. */
+  /** The name comparison for this timeline entry. When another organization supplies the name for comparison, only `matched` is returned. Absent on entries where no names were compared. */
   name_match?: TravelRuleNameMatch | null;
   /** Present only on the entry of a transition a failed delivery caused: `email_undeliverable` or `delivery_failed`, the value the transfer's `reason` reports. */
   reason?: string;
