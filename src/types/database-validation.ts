@@ -279,7 +279,7 @@ export interface DatabaseValidationValidateResponseDatabaseValidationWarnings {
   feature?: string;
   /** Machine-readable risk identifier. */
   risk?: string;
-  /** Extra context for the warning, when available. */
+  /** Extra context for the warning, when available. On `COULD_NOT_PERFORM_DATABASE_VALIDATION`, `services` lists each check that ran without a usable answer, once, and `reason`, when present, is the warning's `long_description`. Beside `DATABASE_VALIDATION_NO_MATCH`, `reason` gives each listed check's own reason, or else the cause its `outcome_code` names: `INCONCLUSIVE`, the search ran but could not confirm or rule out a match; `BIOMETRIC_IMAGE_UNUSABLE`, the source could not use the submitted data; `REGISTRY_UNAVAILABLE` or `REGISTRY_ERROR`, the source did not return a result; `INVALID_INPUT` or `INVALID_DOCUMENT_FORMAT`, the source refused the submitted data; a missing or other outcome, the source did not return a definitive result. See [Database Validation warnings](/core-technology/database-validation/database-validation-warnings#which-checks-the-could-not-perform-warning-lists). */
   additional_data?: Record<string, unknown> | null;
   /** `warning`, `information`, or `error` - how the risk affected the outcome. */
   log_type?: string;
