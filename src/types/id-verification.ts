@@ -155,8 +155,6 @@ export interface IdVerificationVerifyResponseIdVerificationBarcodes {
   position?: Record<string, unknown> | null;
   /** Decoded payload. */
   data?: string;
-  /** Raw (undecoded) payload, when different. */
-  data_raw?: string;
   /** `front` or `back`. */
   side?: string | null;
 }
