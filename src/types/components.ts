@@ -2540,7 +2540,7 @@ export interface BillingTopUpInvoicePresented {
 
 /** When the live biometric data of this session is scheduled to be deleted. */
 export interface BiometricRetention {
-  /** Codes of the US states whose biometric rules set a deletion limit for this person (`US` when the state is unknown). Empty when none applies. */
+  /** Codes of the US states whose biometric rules set a deletion limit for this person (`US` when the state is unknown). Empty when none applies. More than one can be listed, and the shortest limit among them applies to `deletes_at`. Each of these counts: `user_state`; the US address in `expected_details`, when no `user_state` is sent or `biometric_consent` is sent; the person's IP; and the state that issued the ID document. The IP, the ID document and an address on its own count only when the workflow captures a face. A document read by the ID Verification API also counts when its request is saved (`save_api_request`), for everything with the same `vendor_data`. */
   jurisdictions: string[];
   /** The scheduled deletion date of the live biometric data (face images and templates) of this session, from your application's retention setting and, where one applies, the legal limit for the person's jurisdiction. `null` when no date applies yet. */
   deletes_at: Date | null;
@@ -9714,7 +9714,7 @@ export interface SessionDecisionBiometricConsent {
   declared_state?: string | null;
   /** ISO 3166-2 subdivision that issued the identity document, read at ID capture. */
   document_state?: string | null;
-  /** Jurisdictions whose biometric law covers the person: US states as USPS codes (for example `IL`), and `CA-QC` for Quebec. `US` when the evidence places the person in the US but no state is known. Empty when none applies. */
+  /** Jurisdictions whose biometric law covers the person: US states as USPS codes (for example `IL`), and `CA-QC` for Quebec. `US` when the evidence places the person in the US but no state is known. Empty when none applies. More than one can be listed, and the shortest limit among them applies. Each of these counts: `user_state`; the US address in `expected_details`, when no `user_state` is sent or `biometric_consent` is sent; the person's IP; and the state that issued the ID document. The IP, the ID document and an address on its own count only when the workflow captures a face. */
   jurisdictions?: string[];
   /** The shortest biometric retention limit, in months, among `jurisdictions`. `null` when none applies. */
   retention_months?: number | null;
