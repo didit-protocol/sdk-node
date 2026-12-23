@@ -71,7 +71,7 @@ export interface AccountRegisterParams {
 export interface AccountResendOtpParams {
   /** Email of the pending (unverified) account. */
   email: string;
-  /** Password chosen at registration. */
+  /** Password sent in the latest `POST /programmatic/register/` request. */
   password: string;
 }
 
