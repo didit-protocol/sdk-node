@@ -1415,7 +1415,9 @@ export interface BankBalance {
   amount: string;
   /** ISO 4217 currency code. */
   currency: string;
+  /** Bank-reported balance reference date (YYYY-MM-DD), where the bank supplies one. For when Didit last fetched balances, read the top-level `last_synced_at` field on the balances response. */
   reference_date: string | null;
+  /** Bank-reported timestamp of the last change to this balance, where the bank supplies one (nullable, and distinct from the top-level `last_synced_at` fetch timestamp). In the United States, automatic scheduled syncs update transactions only and leave the previous balance snapshot unchanged until you call an optional paid on-demand refresh (when `balances` is in `scopes_granted`). */
   last_change_at: Date | null;
   /** Whether an overdraft limit is included, where the bank says. */
   credit_limit_included: boolean | null;
@@ -1425,7 +1427,7 @@ export interface BankBalance {
 export interface BankBalances {
   account_id: string;
   balances: BankBalance[];
-  /** When the balances were last fetched from the bank. */
+  /** When the balances were last fetched from the bank, or `null` when balances have not been fetched yet (for example before the first explicit refresh on connections where balances are fetched only on demand). */
   last_synced_at: Date | null;
 }
 
@@ -1595,7 +1597,7 @@ export interface BankConnectionSync {
   status: "pending" | "ok" | "failing" | (string & {});
   /** Result of the first sync. The connection becomes `active` on `succeeded` or `partial`, and `failed` when no account succeeded. */
   initial_status: "pending" | "succeeded" | "partial" | "failed" | (string & {});
-  /** `true` only when `initial_status` is `succeeded`: accounts, balances and recent transactions are readable. */
+  /** `true` only when `initial_status` is `succeeded`: accounts and recent transactions are readable, along with balances on routes that fetch balances automatically (on routes where balances are fetched only on explicit on-demand refresh, balances populate on the first refresh). */
   initial_complete: boolean;
   /** `true` when the history backfill ended, for any reason. Ranges it could not get are in each account's `history_coverage.missing_ranges`. */
   history_complete: boolean;
@@ -1609,7 +1611,7 @@ export interface BankConnectionSync {
   last_error: BankSyncError | null;
   /** How many times a day the automatic sync runs for this connection, between one and four depending on the bank. Where the bank allows more unattended reads, at least two a day always remain for live syncs. */
   frequency_per_day: number;
-  /** How many live syncs (`refresh_connection`) are left today within the bank's limit: the tightest budget's `remaining`. `null` where the bank sets no limit. Live syncs are included in the monthly price. */
+  /** How many live syncs (`refresh_connection`) are left today within the bank's limit: the tightest budget's `remaining`. `null` where the bank sets no daily limit. Included in the monthly price in the UK and Europe; optional and billed per refreshed account where on-demand refreshes are priced separately (such as $0.15 per refreshed account in the United States). */
   live_syncs_left_today: number | null;
 }
 
@@ -1771,7 +1773,7 @@ export interface BankLinkEndUser {
 
 /** The reason a link ended `failed`. Nothing was published or charged. */
 export interface BankLinkError {
-  /** Why the link failed. A failed link is not an HTTP error: the link reads with `status: failed` and this object. `bank_cancelled` means the person backed out or declined at the bank, and `bank_unavailable` that the bank could not be reached, did not accept the sign-in, did not make its accounts available in time after sign-in, or the connection could not be completed. The link's `status` tells whether it ended: a person who cancels or declines at the bank, a bank that cannot be reached, a sign-in the bank does not accept, a bank that takes too long to make accounts available after sign-in, and an unexpected error while the connection is completed leave the link `opened` and return the person to try again, to the list of banks on a first connection and to the renewal's own step on a renewal, until the tries are used up (the fifth attempt at the bank). A failure that trying again cannot fix ends the link at once. One of them is also reported as `bank_unavailable`: what comes back from the bank does not belong to the sign-in this link started, so the link reads `failed` and the business creates a new link. The same code therefore has two meanings, and the link's `status` tells them apart: `opened` means the person can try again, `failed` means the link ended. Branch on `status`, not on the code alone. A link ended by the simulate operation fails at once. A renew link whose connection changed meanwhile reads `renewal_not_needed` or `renewal_window_expired`. */
+  /** Why the link failed. A failed link is not an HTTP error: the link reads with `status: failed` and this object. `bank_cancelled` means the person backed out or declined at the bank, and `bank_unavailable` that the bank could not be reached, did not accept the sign-in, did not make its accounts available in time after sign-in, or the connection could not be completed. The link's `status` tells whether it ended: a person who cancels or declines at the bank, a bank that cannot be reached, a sign-in the bank does not accept, a bank that takes too long to make accounts available after sign-in, and an unexpected error while the connection is completed leave the link `opened` and return the person to try again, to the list of banks on a first connection and to the renewal's own step on a renewal, until the tries are used up (the fifth attempt at the bank). A failure that trying again cannot fix ends the link at once. One of them is also reported as `bank_unavailable`: what comes back from the bank does not belong to the sign-in this link started, so the link reads `failed` and the business creates a new link. The same code therefore has two meanings, and the link's `status` tells them apart: `opened` means the person can try again, `failed` means the link ended. Branch on `status`, not on the code alone. A link ended by the simulate operation fails at once. A renew link whose connection changed meanwhile reads `renewal_not_needed` or `renewal_window_expired`. On routes where balances are fetched only on explicit on-demand refresh, withholding `transactions` on an ongoing connect or renewal link always ends `failed` with `reduced_grant`, even if `accept_reduced_grant: true`. */
   code:
     | "duplicate_conflict"
     | "renewal_login_mismatch"
@@ -1910,7 +1912,7 @@ export interface BankSignInPricingOneTimeData {
 export interface BankSignInPricingOngoing {
   /** `true` only where at least one bank offers ongoing access in this country. */
   available: boolean;
-  /** List price per active connection per calendar month, a decimal string with 4 decimals in USD. `null` when not available. Ongoing access is billed per active connection per month, with every account, reads, refreshes within the bank's limits and renewals included; the current price is on the pricing page (https://docs.didit.me/getting-started/pricing). Amounts in examples are illustrative; the price for a country is shown on the pricing page. */
+  /** List price per active connection per calendar month, a decimal string with 4 decimals in USD. `null` when not available. Ongoing access is billed per active connection per month with every account, automatic updates, API reads and renewals included. In the UK and Europe, on-demand refreshes within bank limits are included in the monthly price; in markets with separate paid on-demand refreshes (such as the United States), optional on-demand refreshes are billed separately per refreshed account and are not returned as a separate field in this schema - see https://docs.didit.me/getting-started/bank-verification-pricing for current per-account refresh list prices and https://docs.didit.me/getting-started/pricing for country monthly prices. Amounts in examples are illustrative. */
   price_usd_per_month: string | null;
 }
 
@@ -1949,7 +1951,7 @@ export interface BankSyncCompleted {
   finished_at: Date | null;
   /** What the run did, per account and resource. */
   results: BankSyncRunResult[];
-  /** Why the run failed as a whole. `null` when it did not. Errors of single accounts and resources are in `results`. */
+  /** Why the run failed as a whole. `null` when it did not. Errors of single accounts and resources are in `results`. For paid on-demand refreshes (`trigger: "requested"`), asynchronous pre-provider admission failures after queueing report `refresh_insufficient_balance`, `refresh_rate_missing`, or `refresh_billing_channel_unsupported` (distinct from synchronous `402 insufficient_credits`, `403 contract_rate_missing`, and `403 refresh_billing_channel_unsupported` refusals) and never pause the active connection. If credits expire or the billing channel changes only after the bank has already accepted the refresh, Didit releases the hold without charging and completes delivery. */
   error: BankSyncCompletedError | null;
   /** How the sync ended. */
   outcome: "succeeded" | "partial" | "failed" | (string & {});
@@ -1957,7 +1959,7 @@ export interface BankSyncCompleted {
   balances_changed: boolean;
 }
 
-/** Why the run failed as a whole. `null` when it did not. Errors of single accounts and resources are in `results`. */
+/** Why the run failed as a whole. `null` when it did not. Errors of single accounts and resources are in `results`. For paid on-demand refreshes (`trigger: "requested"`), asynchronous pre-provider admission failures after queueing report `refresh_insufficient_balance`, `refresh_rate_missing`, or `refresh_billing_channel_unsupported` (distinct from synchronous `402 insufficient_credits`, `403 contract_rate_missing`, and `403 refresh_billing_channel_unsupported` refusals) and never pause the active connection. If credits expire or the billing channel changes only after the bank has already accepted the refresh, Didit releases the hold without charging and completes delivery. */
 export interface BankSyncCompletedError {
   code: string;
   message: string;
@@ -1984,11 +1986,11 @@ export interface BankSyncRun {
   finished_at: Date | null;
   /** What the run did, per account and resource. */
   results: BankSyncRunResult[];
-  /** Why the run failed as a whole. `null` when it did not. Errors of single accounts and resources are in `results`. */
+  /** Why the run failed as a whole. `null` when it did not. Errors of single accounts and resources are in `results`. For paid on-demand refreshes (`trigger: "requested"`), asynchronous pre-provider admission failures after queueing report `refresh_insufficient_balance`, `refresh_rate_missing`, or `refresh_billing_channel_unsupported` (distinct from synchronous `402 insufficient_credits`, `403 contract_rate_missing`, and `403 refresh_billing_channel_unsupported` refusals) and never pause the active connection. If credits expire or the billing channel changes only after the bank has already accepted the refresh, Didit releases the hold without charging and completes delivery. */
   error: BankSyncRunError | null;
 }
 
-/** Why the run failed as a whole. `null` when it did not. Errors of single accounts and resources are in `results`. */
+/** Why the run failed as a whole. `null` when it did not. Errors of single accounts and resources are in `results`. For paid on-demand refreshes (`trigger: "requested"`), asynchronous pre-provider admission failures after queueing report `refresh_insufficient_balance`, `refresh_rate_missing`, or `refresh_billing_channel_unsupported` (distinct from synchronous `402 insufficient_credits`, `403 contract_rate_missing`, and `403 refresh_billing_channel_unsupported` refusals) and never pause the active connection. If credits expire or the billing channel changes only after the bank has already accepted the refresh, Didit releases the hold without charging and completes delivery. */
 export interface BankSyncRunError {
   code: string;
   message: string;
@@ -9843,6 +9845,7 @@ export interface SessionDecisionDatabaseValidationsWarnings {
     | "SIGNATURE"
     | (string & {});
   risk?: string;
+  /** Extra context for the warning, when available. On `COULD_NOT_PERFORM_DATABASE_VALIDATION`, `services` lists each check that ran without a usable answer, once, and `reason`, when present, is the warning's `long_description`. Beside `DATABASE_VALIDATION_NO_MATCH`, `reason` gives each listed check's own reason, or else the cause its `outcome_code` names: `INCONCLUSIVE`, the search ran but could not confirm or rule out a match; `BIOMETRIC_IMAGE_UNUSABLE`, the source could not use the submitted data; `REGISTRY_UNAVAILABLE` or `REGISTRY_ERROR`, the source did not return a result; `INVALID_INPUT` or `INVALID_DOCUMENT_FORMAT`, the source refused the submitted data; a missing or other outcome, the source did not return a definitive result. See [Database Validation warnings](/core-technology/database-validation/database-validation-warnings#which-checks-the-could-not-perform-warning-lists). */
   additional_data?: Record<string, unknown> | null;
   log_type?: string;
   short_description?: string;
@@ -10798,7 +10801,7 @@ export interface SessionDecisionIdVerificationsWarnings {
     | (string & {});
   /** Machine-readable risk code. In ID verification warnings, `SELFIE_MATCH_NOT_COMPUTED` means document selfie matching is enabled but the front-camera comparison never ran because the client reported no front-camera frame (`front_camera_image_unavailable`); it resolves to `In Review` by default or `Declined` when `document_selfie_portrait_match_not_computed_action` is `DECLINE`. */
   risk?: string;
-  /** Additional contextual data about the warning. For a risk the capture's integrity reports raise (`FRAME_INJECTION_SUSPECTED`, `INJECTION_ATTACK_DETECTED`, `VIRTUAL_CAMERA_DETECTED`, `EXTERNAL_CAPTURE_DEVICE_DETECTED`, `SCREEN_CAPTURE_DURING_CAPTURE`, and `DEVICE_ROOTED_OR_JAILBROKEN` or `DEVICE_APP_TAMPERED` when the app attestation of a capture's report failed) it holds what those reports showed: `source` (`capture_integrity`), `reasons`, `captures`, `platforms` and `records`, at the top of the object or, when another signal raised the warning, under `capture_integrity`. `reasons`, `captures` and `platforms` each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. `records` is the number of reports that raised the risk, stored or not, and is not limited. */
+  /** Additional contextual data about the warning. `DOCUMENT_SIDES_MISMATCH` carries `{"front_back_holder_names_differ": true}` when the names printed on the front and back share no word (the evidence never contains either name). `DATA_INCONSISTENT` carries `mismatched_fields` and the values each side printed under `front` and `back`; on a workflow whose Returned data excludes a field, the quoted values of that field are omitted from the warning, while `mismatched_fields` still lists the field names. For a risk the capture's integrity reports raise (`FRAME_INJECTION_SUSPECTED`, `INJECTION_ATTACK_DETECTED`, `VIRTUAL_CAMERA_DETECTED`, `EXTERNAL_CAPTURE_DEVICE_DETECTED`, `SCREEN_CAPTURE_DURING_CAPTURE`, and `DEVICE_ROOTED_OR_JAILBROKEN` or `DEVICE_APP_TAMPERED` when the app attestation of a capture's report failed) it holds what those reports showed: `source` (`capture_integrity`), `reasons`, `captures`, `platforms` and `records`, at the top of the object or, when another signal raised the warning, under `capture_integrity`. `reasons`, `captures` and `platforms` each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. `records` is the number of reports that raised the risk, stored or not, and is not limited. */
   additional_data?: Record<string, unknown> | null;
   /** Type of log: information, warning, or error */
   log_type?: string;
@@ -16945,7 +16948,7 @@ export interface WorkflowDetail {
   is_editable?: boolean;
   /** Public URL that starts a session with this workflow. */
   workflow_url?: string;
-  /** Graph structure of the workflow (nodes and edges). `null` for simple workflows. Rule conditions in the graph, and in the workflow's feature status rules, name workflow field paths. Two Proof of Address PDF forensics paths read the same decision that raises `SUSPECTED_DOCUMENT_MANIPULATION`: `poa.overlay_manipulation_detected` is `true` when text re-typeset over the PDF is a standing finding, and `poa.image_anomalies_detected` is `true` when an image pasted into the PDF is a standing finding corroborated by editing evidence. Both are `false` when nothing was found or the finding was withheld or not corroborated, and empty for image uploads (JPEG or PNG), which get no PDF structure analysis. A rule saved under the former paths `poa.document_metadata.overlay_manipulation.detected` and `poa.document_metadata.image_anomalies.detected` is returned under these paths and evaluates the same way. Each feature node's `config` holds the keys described under `SimpleWorkflowFeature.config` and the [feature configs reference](/management-api/workflows/feature-configs), for example the OCR node's `document_not_fully_visible_action` (`DECLINE`, `REVIEW` or `NO_ACTION`, default `NO_ACTION`). */
+  /** Graph structure of the workflow (nodes and edges). `null` for simple workflows. Rule conditions in the graph, and in the workflow's feature status rules, name workflow field paths. Two Proof of Address PDF forensics paths read the same decision that raises `SUSPECTED_DOCUMENT_MANIPULATION`: `poa.overlay_manipulation_detected` is `true` when text re-typeset over the PDF is a standing finding, and `poa.image_anomalies_detected` is `true` when an image pasted into the PDF is a standing finding corroborated by editing evidence. Both are `false` when nothing was found or the finding was withheld or not corroborated, and empty for image uploads (JPEG or PNG), which get no PDF structure analysis. A rule saved under the former paths `poa.document_metadata.overlay_manipulation.detected` and `poa.document_metadata.image_anomalies.detected` is returned under these paths and evaluates the same way. Each feature node's `config` holds the keys described under `SimpleWorkflowFeature.config` and the [feature configs reference](/management-api/workflows/feature-configs), for example the OCR node's `document_not_fully_visible_action` (`DECLINE`, `REVIEW` or `NO_ACTION`, default `NO_ACTION`). An OCR node that lists `image_capture_methods_allowed` uses exactly that list, and an empty list `[]` means camera only. An OCR node that omits the key uses the workflow's own `image_capture_methods_allowed`. */
   workflow_graph?: Record<string, unknown> | null;
   /** Enabled features joined with `" + "`, for example `"OCR + LIVENESS"`. */
   features?: string;
