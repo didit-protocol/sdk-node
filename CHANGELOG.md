@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.62.0](https://github.com/didit-protocol/sdk-node/compare/v2.61.0...v2.62.0) (2026-12-23)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-23 ([e24b218](https://github.com/didit-protocol/sdk-node/commit/e24b218ac36bd10f0a0cc0740416fa91c7c3333e))
+
+
+### API changes that can break typed code
+
+* **spec:** `POST /v3/id-verification/` response field `id_verification.barcodes[].data_raw` was removed ([e24b218](https://github.com/didit-protocol/sdk-node/commit/e24b218ac36bd10f0a0cc0740416fa91c7c3333e))
+
 ## [2.61.0](https://github.com/didit-protocol/sdk-node/compare/v2.60.0...v2.61.0) (2026-12-23)
 
 
