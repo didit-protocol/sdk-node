@@ -2536,11 +2536,11 @@ export interface BillingTopUpInvoicePresented {
   currency?: string;
 }
 
-/** When the live biometric data of this session is deleted. */
+/** When the live biometric data of this session is scheduled to be deleted. */
 export interface BiometricRetention {
   /** Codes of the US states whose biometric rules set a deletion limit for this person (`US` when the state is unknown). Empty when none applies. */
   jurisdictions: string[];
-  /** The date the live biometric data (face images and templates) of this session is deleted, from your application's retention setting and, where one applies, the legal limit for the person's jurisdiction. `null` when no date applies yet. */
+  /** The scheduled deletion date of the live biometric data (face images and templates) of this session, from your application's retention setting and, where one applies, the legal limit for the person's jurisdiction. `null` when no date applies yet. */
   deletes_at: Date | null;
 }
 
@@ -9641,7 +9641,7 @@ export interface SessionDecision {
   biometric_consent?: SessionDecisionBiometricConsent | null;
   /** The item's latest Investigator review, or null when it never had one. Carried by the V3 session and business session decision (and so by `status.updated` webhooks). */
   investigator?: InvestigatorBlock | null;
-  /** When the live biometric data of this session is deleted. */
+  /** When the live biometric data of this session is scheduled to be deleted. */
   biometric_retention?: BiometricRetention;
   /** The result of a Fraud Check API call. `null` for every other session. */
   fraud_check?: Record<string, unknown> | null;
