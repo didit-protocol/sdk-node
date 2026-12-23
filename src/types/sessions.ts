@@ -2101,7 +2101,7 @@ export interface SessionsUploadKybDocumentsParams {
   documents: Uploadable[];
   /** One entry per file in `documents`, in the same order: the password of a protected PDF, empty for any other file. */
   document_passwords?: string[];
-  /** Required document group this upload answers. */
+  /** Required document group this upload answers. For Australian companies (AU) only, set document_group=COMPANY_DETAILS while that group is pending to file a REGISTRY_EXCERPT there. */
   document_group?:
     | "LEGAL_PRESENCE"
     | "COMPANY_DETAILS"
