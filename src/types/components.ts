@@ -13627,7 +13627,7 @@ export interface TransactionDetail {
   direction?: "INBOUND" | "OUTBOUND" | (string & {});
   /** Current monitoring verdict. Transactions are created `APPROVED`; rules may flip them to `IN_REVIEW`/`DECLINED` synchronously. */
   status?: "APPROVED" | "IN_REVIEW" | "DECLINED" | "AWAITING_USER" | (string & {});
-  /** How the record originated: `LIVE` for transactions submitted through the API or SDK, `IMPORTED` for transactions loaded through the console import. */
+  /** How the record originated: `LIVE` for transactions submitted directly through the API or SDK, `IMPORTED` for transactions loaded by an import job, from the console or the import API. */
   source?: "LIVE" | "IMPORTED" | (string & {});
   /** Transaction amount as a decimal string with trailing zeros stripped (e.g. `"1500"`, `"0.5"`, `"0.123456789012345678"`). Up to 18 decimal places. */
   amount?: string;
