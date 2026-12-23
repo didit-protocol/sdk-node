@@ -10293,6 +10293,7 @@ export interface SessionDecisionFaceMatchesWarnings {
     | "SIGNATURE"
     | (string & {});
   risk?: string;
+  /** Risk-specific context, or `null`. For a risk the capture's integrity reports raise (`FRAME_INJECTION_SUSPECTED`, `INJECTION_ATTACK_DETECTED`, `VIRTUAL_CAMERA_DETECTED`, `EXTERNAL_CAPTURE_DEVICE_DETECTED`, `SCREEN_CAPTURE_DURING_CAPTURE`, and `DEVICE_ROOTED_OR_JAILBROKEN` or `DEVICE_APP_TAMPERED` when the app attestation of a capture's report failed) it holds what those reports showed: `source` (`capture_integrity`), `reasons`, `captures`, `platforms` and `records`, at the top of the object or, when another signal raised the warning, under `capture_integrity`. `reasons`, `captures` and `platforms` each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. `records` is the number of reports that raised the risk, stored or not, and is not limited. */
   additional_data?: Record<string, unknown> | null;
   log_type?: string;
   short_description?: string;
@@ -10797,7 +10798,7 @@ export interface SessionDecisionIdVerificationsWarnings {
     | (string & {});
   /** Machine-readable risk code. In ID verification warnings, `SELFIE_MATCH_NOT_COMPUTED` means document selfie matching is enabled but the front-camera comparison never ran because the client reported no front-camera frame (`front_camera_image_unavailable`); it resolves to `In Review` by default or `Declined` when `document_selfie_portrait_match_not_computed_action` is `DECLINE`. */
   risk?: string;
-  /** Additional contextual data about the warning */
+  /** Additional contextual data about the warning. For a risk the capture's integrity reports raise (`FRAME_INJECTION_SUSPECTED`, `INJECTION_ATTACK_DETECTED`, `VIRTUAL_CAMERA_DETECTED`, `EXTERNAL_CAPTURE_DEVICE_DETECTED`, `SCREEN_CAPTURE_DURING_CAPTURE`, and `DEVICE_ROOTED_OR_JAILBROKEN` or `DEVICE_APP_TAMPERED` when the app attestation of a capture's report failed) it holds what those reports showed: `source` (`capture_integrity`), `reasons`, `captures`, `platforms` and `records`, at the top of the object or, when another signal raised the warning, under `capture_integrity`. `reasons`, `captures` and `platforms` each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. `records` is the number of reports that raised the risk, stored or not, and is not limited. */
   additional_data?: Record<string, unknown> | null;
   /** Type of log: information, warning, or error */
   log_type?: string;
@@ -11500,6 +11501,7 @@ export interface SessionDecisionLivenessChecksWarnings {
     | "SIGNATURE"
     | (string & {});
   risk?: string;
+  /** Risk-specific context, or `null`. For a risk the capture's integrity reports raise (`FRAME_INJECTION_SUSPECTED`, `INJECTION_ATTACK_DETECTED`, `VIRTUAL_CAMERA_DETECTED`, `EXTERNAL_CAPTURE_DEVICE_DETECTED`, `SCREEN_CAPTURE_DURING_CAPTURE`, and `DEVICE_ROOTED_OR_JAILBROKEN` or `DEVICE_APP_TAMPERED` when the app attestation of a capture's report failed) it holds what those reports showed: `source` (`capture_integrity`), `reasons`, `captures`, `platforms` and `records`, at the top of the object or, when another signal raised the warning, under `capture_integrity`. `reasons`, `captures` and `platforms` each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. `records` is the number of reports that raised the risk, stored or not, and is not limited. */
   additional_data?: Record<string, unknown> | null;
   log_type?: string;
   short_description?: string;
