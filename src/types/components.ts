@@ -13070,11 +13070,15 @@ export interface SignatureFieldResult {
   /** Height, as a fraction of the page height. */
   height?: number;
   required?: boolean;
-  /** A string for `text`, `email`, `full_name`, `date_signed` and `data`, a boolean for a `checkbox`, and `true` for an applied signature or initials. `null` when empty, a `YYYY-MM-DD` string for a `date` field. */
+  /** A string for `text`, `email`, `full_name`, `date_signed` and `data`, a `YYYY-MM-DD` string for a `date` field, and a boolean for a `checkbox`. For an applied signature or initials, an object: `method` (`typed` or `drawn`), `typed_text` (the name the signer signs under, or its initials, with single spaces; `null` when drawn), `font` (the handwriting style of a typed one, or `null`), `image_sha256` and `device` (`phone`, `tablet` or `desktop`). A typed name is as long as the signer's name. At the Advanced and Qualified levels it is always the verified name. At the Simple level it is verified only when `signer.name_source` is `verified`. `null` when empty. */
   value?: unknown;
-  /** The value as stamped on the page: dates in the field's `date_format`, `Yes` or `No` for a checkbox, `Signed` for a signature or initials. */
+  /** The value as text: dates in the field's `date_format`, `Checked` or `Not checked` for a checkbox, and the typed name or initials for a typed signature or initials. `null` for a drawn one. */
   display_value?: string | null;
-  /** Where the value came from: `signer` (typed, ticked or applied by the signer), `identity` (the verified ID), `contact` (the verified email or phone), `company` (the verified company), `session` (`vendor_data`), `metadata`, `api` (`sign.field_values`) or `signing_time` (the date signed). */
+  /**
+   * Never returned.
+   *
+   * @deprecated
+   */
   value_source?:
     | "signer"
     | "identity"
@@ -13088,10 +13092,22 @@ export interface SignatureFieldResult {
     | null;
   /** When the field got its value. `null` while it is empty, and again for a `date_signed` field after an Advanced (AES) signing failed and went back to review, until the signer confirms a new code. */
   filled_at?: Date | null;
-  /** Signature and initials only: the path of the applied image. See [Download a signature image](/sessions-api/electronic-signature/download-field-image). */
+  /**
+   * Never returned. Use `image_file`.
+   *
+   * @deprecated
+   */
   image_url?: string | null;
-  /** `source_empty` when a pre-filled field had no value in the session and `signature_field_data_missing_action` let the signer sign anyway. */
-  value_unavailable_reason?: "source_empty" | (string & {}) | null;
+  /** Signature and initials only: the path of the applied image. See [Download a signature image](/sessions-api/electronic-signature/download-field-image). */
+  image_file?: string | null;
+  /** Why a field filled by Didit has no value: `not_verified` (the identity or contact was not verified), `not_applicable` (a company field on a person's own signature), `not_provided` (the source has no value) or `set_at_confirmation` (a signing date before the signer confirms). Otherwise `null`. */
+  value_unavailable_reason?:
+    | "not_verified"
+    | "not_applicable"
+    | "not_provided"
+    | "set_at_confirmation"
+    | (string & {})
+    | null;
   /** For `text` fields, the value Didit pre-filled when the attempt started (`null` when nothing pre-filled it). */
   prefilled_value?: string | null;
 }
@@ -13141,7 +13157,11 @@ export interface SignatureResult {
   /** The RFC 3161 timestamp in the signature, issued by Didit. `null` until signed, and always `null` for a Simple signature. */
   timestamp?: SignatureResultTimestamp | null;
   documents?: SignatureResultDocuments[];
-  /** The signature and initials the signer adopted for signature and initials fields. `null` until the signer adopts one. */
+  /**
+   * Never returned. Read each signature or initials in `documents[].fields[].value`.
+   *
+   * @deprecated
+   */
   adopted_signature?: SignatureResultAdoptedSignature | null;
   /** When the signer agreed, on the review screen, to sign the documents electronically. Set when any document has fields. */
   electronic_signature_consent_at?: Date | null;
@@ -13183,9 +13203,9 @@ export interface SignatureResult {
   voided_by?: string | null;
 }
 
-/** The signature and initials the signer adopted for signature and initials fields. `null` until the signer adopts one. */
+/** Never returned. Read each signature or initials in `documents[].fields[].value`. */
 export interface SignatureResultAdoptedSignature {
-  /** `typed`: the verified name in a handwriting style. `drawn`: drawn with a finger or a mouse. */
+  /** `typed` or `drawn`. */
   method?: "typed" | "drawn" | (string & {});
   /** The handwriting style of a typed signature. `null` when drawn. */
   font?: string | null;
@@ -13245,7 +13265,11 @@ export interface SignatureResultDocuments {
   consent?: boolean;
   /** Path of the signed PDF, once signed. See [Download a signed document](/sessions-api/electronic-signature/download-signed-document). */
   signed_file?: string | null;
-  /** `fields` for a document with fields, `read_and_agree` for a document without. */
+  /**
+   * Never returned. `fields` is empty for a document without fields.
+   *
+   * @deprecated
+   */
   mode?: "fields" | "read_and_agree" | (string & {});
   /** `pdf`, or `docx` for a Word document Didit converted to PDF. */
   source_format?: "pdf" | "docx" | (string & {});
@@ -13288,7 +13312,7 @@ export interface SignatureResultSigner {
   roles?: string[];
   /** The KYC session that verified the signer. */
   identity_session_id?: string;
-  /** How the signer's name was supplied: `verified` (from the ID checked in the session), `declared` (typed by the signer), or `sender` (given by the sender on a co-signing request). */
+  /** Simple level only: how the signer's name was supplied. `verified` (from the ID checked in the session), `declared` (typed by the signer), or `sender` (given by the sender on a co-signing request). Advanced and Qualified signatures always use the verified name and don't return this field. */
   name_source?: "verified" | "declared" | "sender" | (string & {}) | null;
 }
 
