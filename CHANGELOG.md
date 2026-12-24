@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.64.0](https://github.com/didit-protocol/sdk-node/compare/v2.63.0...v2.64.0) (2026-12-24)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-24 ([121cfa4](https://github.com/didit-protocol/sdk-node/commit/121cfa486adf07ac755be4efc236b50d0c8ba3c8))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response field `signatures[].documents[].fields[].value_unavailable_reason` no longer has the enum value `"source_empty"` ([121cfa4](https://github.com/didit-protocol/sdk-node/commit/121cfa486adf07ac755be4efc236b50d0c8ba3c8))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/` response field `signatures[].documents[].fields[].value_unavailable_reason` no longer has the enum value `"source_empty"` ([121cfa4](https://github.com/didit-protocol/sdk-node/commit/121cfa486adf07ac755be4efc236b50d0c8ba3c8))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/validate/` response field `signatures[].documents[].fields[].value_unavailable_reason` no longer has the enum value `"source_empty"` ([121cfa4](https://github.com/didit-protocol/sdk-node/commit/121cfa486adf07ac755be4efc236b50d0c8ba3c8))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/void/` response field `signatures[].documents[].fields[].value_unavailable_reason` no longer has the enum value `"source_empty"` ([121cfa4](https://github.com/didit-protocol/sdk-node/commit/121cfa486adf07ac755be4efc236b50d0c8ba3c8))
+* **spec:** `POST /v3/session/import-shared/` response field `signatures[].documents[].fields[].value_unavailable_reason` no longer has the enum value `"source_empty"` ([121cfa4](https://github.com/didit-protocol/sdk-node/commit/121cfa486adf07ac755be4efc236b50d0c8ba3c8))
+
 ## [2.63.0](https://github.com/didit-protocol/sdk-node/compare/v2.62.0...v2.63.0) (2026-12-23)
 
 
