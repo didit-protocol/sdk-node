@@ -9677,7 +9677,7 @@ export interface SessionDecisionBiometricConsent {
     | "customer_collected"
     | (string & {})
     | null;
-  /** `not_required`; `pending` (required and not given: the person has not answered yet, or `reason` says why it was not collected); `given`; `declined` (the person declined and the session ended as `Declined`); `alternative_selected` (Quebec only: the person chose the verification that uses no biometrics, `verification_mode` is `non_biometric_alternative`, and the session's face data was deleted. The session goes to `In Review` for a person to decide; this value stays after they do, so read the session's own `status` for the outcome). */
+  /** `not_required`; `pending` (required and not given: the person has not answered yet, or `reason` says why it was not collected. A finished session can still say so: when a selfie was taken before the need was known and the person never answered, the session goes to `In Review` instead of `Approved`); `given`; `declined` (the person declined and the session ended as `Declined`); `alternative_selected` (Quebec only: the person chose the verification that uses no biometrics, `verification_mode` is `non_biometric_alternative`, and the session's face data was deleted. The session goes to `In Review` for a person to decide; this value stays after they do, so read the session's own `status` for the outcome). */
   status?:
     "not_required" | "pending" | "given" | "declined" | "alternative_selected" | (string & {});
   /** When consent was given. For `customer_collected`, the `given_at` you sent. */
@@ -10244,7 +10244,7 @@ export interface SessionDecisionFaceMatches {
   source_image?: string | null;
   /** URL of the target image used for comparison */
   target_image?: string;
-  /** Face match verification warnings */
+  /** Face match verification warnings. `FACE_MATCH_NOT_COMPUTED` with `additional_data` `{"reason": "new_document_not_compared"}` means a new document was submitted after this face match and the selfie was not compared with it. The report keeps its `status` and `score`, and only the session is affected: it resolves to `In Review` where it would have been `Approved`, and `face_match_not_computed_action` does not apply. A session that is `In Review` for another reason carries the warning too, and one that is `Declined` for another reason stays `Declined`. */
   warnings?: SessionDecisionFaceMatchesWarnings[];
   /** Whether the eyes, mouth and face are covered in the captured image. Returned by `GET /v3/session/{sessionId}/decision/` only; it is not part of webhook payloads. `null` when no coverage reading exists. */
   face_coverage?: SessionDecisionFaceMatchesFaceCoverage | null;
@@ -14934,7 +14934,7 @@ export interface TravelRuleMessage {
   kind?: "MESSAGE" | "DOCUMENT_REQUEST" | (string & {});
   /** `OUTBOUND` is what the reader's own side sent. In the pickup portal the direction is from the counterparty's side. */
   direction?: "INBOUND" | "OUTBOUND" | (string & {});
-  /** Who wrote it on its own side: a console user's email or an API key label, or the other VASP's name. */
+  /** Who wrote it on its own side: a console user's email or an API key label, or the other VASP's name. On the public pickup portal, a message from the sending VASP carries that company's name instead of the person or API key, or an empty string when its company name is withheld. */
   author?: string;
   body?: string;
   /** What a DOCUMENT_REQUEST asks for, in the requester's words. */
@@ -14952,7 +14952,7 @@ export interface TravelRuleMessageAttachment {
   uuid?: string;
   label?: string | null;
   note?: string | null;
-  /** Who attached it. In the pickup portal, a file you sent shows your VASP name, never the person or API key behind it. */
+  /** Who attached it. On the public pickup portal, a file from the sending VASP shows that company's name, never the person or API key behind it, or an empty string when its company name is withheld. */
   uploaded_by?: string | null;
   created_at?: Date;
   files?: TravelRuleMessageAttachmentFiles[];
@@ -15617,14 +15617,16 @@ export interface TravelRuleVaspReviewer {
 }
 
 export interface TravelRuleWalletLookup {
-  /** `book`: the wallet is in your address book (`entry_id`). `didit`: exactly one other Didit participant has proven ownership of it (`vasp_name`, `proof_state`). `ambiguous`: more than one other participant has proven it, so nothing about them is returned. `none`: no match. */
+  /** `book`: the wallet is in your address book (`entry_id`). `didit`: exactly one other Didit participant has proven ownership of it (`proof_state`). `vasp_name` and `vasp_name_confirmed` come with it only when Didit can show that company's name. `ambiguous`: more than one other participant has proven it, so nothing about them is returned. `none`: no match. */
   match: "book" | "didit" | "ambiguous" | "none" | (string & {});
   /** Always `false`: no public directory is searched. */
   directory_checked: boolean;
   /** Your address book entry. Only with `match: book`. */
   entry_id?: string;
-  /** Legal name of the participant that proved the wallet. Only with `match: didit`. */
+  /** Company name of the participant that proved the wallet. Only with `match: didit` when Didit can display a company name; omitted when the name is withheld. */
   vasp_name?: string;
+  /** Whether Didit confirmed `vasp_name` (`true`) or the participant supplied it (`false`). Only present alongside `vasp_name`. */
+  vasp_name_confirmed?: boolean;
   /** Only with `match: didit`. */
   proof_state?: "verified" | (string & {});
 }
