@@ -15241,7 +15241,7 @@ export interface TravelRuleSettingsDetail {
   compliance_email?: string;
   /** Allow your VASP profile to appear in the Didit network. Defaults to true. Listing requires a live eligible application, Travel Rule enabled, a legal name and a confirmed compliance email. Didit can check a public registration or review an LEI confirmed by GLEIF. An invited VASP can also prove a claim to a registered directory entry. See didit_network.missing for the remaining steps. */
   is_discoverable?: boolean;
-  /** When true, an inbound TRP inquiry whose beneficiary wallet is a verified address-book entry with a matching name is approved automatically. When false, that inquiry waits in ON_HOLD for you to approve or deny it with the ownership endpoint. INTERNAL-rail and after-deposit transfers are not affected. Default true. */
+  /** Defaults to true. For inbound inquiries that use this setting, Didit can approve a request automatically after the wallet and beneficiary checks pass and a reply address is available. Set it to false to review matching requests in ON_HOLD on networks that can wait. VerifyVASP requires an immediate answer, so Didit declines requests that need manual approval. A verified match on the Didit network can still complete automatically. */
   inbound_auto_accept?: boolean;
   /** When true, the wallet-ownership widget offers self-declaration as a fallback proof method. Default true. */
   allow_self_declaration?: boolean;
@@ -15259,7 +15259,7 @@ export interface TravelRuleSettingsDetail {
   sunrise_jurisdictions?: string[];
   /** What an expired transfer does to its transaction when the counterparty is a directory entry whose responsiveness is UNRESPONSIVE: HOLD, REJECT or PROCEED, as for timeout_outcome. Empty (the default) follows timeout_outcome. sunrise_policy applies first when both fit. */
   non_responsive_policy?: "" | "HOLD" | "REJECT" | "PROCEED" | (string & {});
-  /** Read-only. Your VASP's own travel address - the encoded inbound TRP inquiry endpoint other VASPs use to reach you. Empty while `is_enabled` is false. */
+  /** Your VASP's read-only travel address. Empty while Travel Rule is off. Incoming TRP requests are unavailable. */
   travel_address?: string;
   /** Networks opted out of platform membership. Does not disable your connected own memberships or provision unavailable networks. */
   disabled_networks?: ("GTR" | "TRUST" | "VERIFYVASP" | "SYGNA" | (string & {}))[];
@@ -16512,7 +16512,7 @@ export interface WalletAddressEntry {
   address_hash?: string;
   /** The destination tag or memo that is part of the wallet on a memo network (XRP, XLM, EOS, ATOM, HBAR); `""` for the whole address. An entry with a memo matches only transfers naming that memo; one without matches the whole address. */
   memo?: string;
-  /** Your per-wallet travel address for this wallet: give it to the sending VASP so its TRP inquiry names this wallet. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved. */
+  /** This travel address identifies a single wallet. Incoming TRP requests are unavailable. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved. */
   receiving_travel_address?: string;
   ownership_proof?: TravelRuleWalletOwnershipProof;
   /** Current wallet label, exactly as saved. */
@@ -16527,7 +16527,7 @@ export interface WalletAddressEntryUpdateResponse {
   holder_vendor_data?: string;
   entity_type?: string;
   travel_address?: string;
-  /** Your per-wallet travel address for this wallet: give it to the sending VASP so its TRP inquiry names this wallet. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved. */
+  /** This travel address identifies a single wallet. Incoming TRP requests are unavailable. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved. */
   receiving_travel_address?: string;
   /** Current wallet label, exactly as saved. */
   label?: string;
