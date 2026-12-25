@@ -26,6 +26,7 @@ const ANALYTICS_RETRIEVE: OperationSpec = {
     "tag",
     "transaction_type",
     "action_type",
+    "currency_type",
   ],
 };
 const ANALYTICS_RETRIEVE_TODAY: OperationSpec = {
