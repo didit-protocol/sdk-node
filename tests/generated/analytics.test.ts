@@ -27,6 +27,7 @@ describe("analytics", () => {
       branch_path_ids: "default",
       transaction_type: "finance",
       action_type: "withdrawal",
+      currency_type: "crypto",
     });
     expect(calls).toHaveLength(1);
     const request = calls[0]!;
@@ -42,6 +43,7 @@ describe("analytics", () => {
       branch_path_ids: "default",
       transaction_type: "finance",
       action_type: "withdrawal",
+      currency_type: "crypto",
     });
     expectAuth(request, "api_key");
     expect(request.headers.get("accept")).toBe("application/json");
