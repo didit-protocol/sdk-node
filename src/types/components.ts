@@ -10375,7 +10375,7 @@ export interface SessionDecisionIdVerifications {
   gender?: string;
   /** Raw address from document */
   address?: string;
-  /** Formatted full address */
+  /** Formatted full address. In Latin script when the address was read in Latin script and a Latin-script name exists for the place. */
   formatted_address?: string;
   /** Place of birth from document */
   place_of_birth?: string;
@@ -10387,7 +10387,7 @@ export interface SessionDecisionIdVerifications {
   extra_fields?: SessionDecisionIdVerificationsExtraFields;
   /** Parsed Machine-Readable Zone (MRZ) fields extracted from the document. `null` if no MRZ was detected. */
   mrz?: SessionDecisionIdVerificationsMrz | null;
-  /** Structured address details */
+  /** Structured address details. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged. */
   parsed_address?: SessionDecisionIdVerificationsParsedAddress;
   /** Additional document verification files */
   extra_files?: string[];
@@ -10681,7 +10681,7 @@ export interface SessionDecisionIdVerificationsMrz {
   mrz_key?: string;
 }
 
-/** Structured address details */
+/** Structured address details. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged. */
 export interface SessionDecisionIdVerificationsParsedAddress {
   city?: string;
   label?: string;
@@ -11816,8 +11816,9 @@ export interface SessionDecisionPoaVerifications {
   expiration_date?: string | null;
   /** Raw address from the proof of address document */
   poa_address?: string;
-  /** Formatted address from the proof of address document */
+  /** Formatted address from the proof of address document. In Latin script when the address was read in Latin script and a Latin-script name exists for the place. */
   poa_formatted_address?: string;
+  /** Structured, geocoded breakdown of the proof of address document address. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged. */
   poa_parsed_address?: SessionDecisionPoaVerificationsPoaParsedAddress;
   /** Account-holder / addressee name extracted from the POA document, used for name matching. `null` when no name could be extracted. */
   name_on_document?: string | null;
@@ -11827,10 +11828,10 @@ export interface SessionDecisionPoaVerifications {
   name_match_score_id_verification?: number | null;
   /** Expected raw address for verification */
   expected_details_address?: string | null;
-  /** Expected formatted address for verification */
+  /** Expected formatted address for verification. In Latin script when the expected address is in Latin script and a Latin-script name exists for the place. */
   expected_details_formatted_address?: string | null;
-  /** Expected parsed address details for verification */
-  expected_details_parsed_address?: Record<string, unknown>;
+  /** Expected parsed address details for verification. When the expected address is in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged. */
+  expected_details_parsed_address?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddress;
   /** Additional banking and contact details extracted from the document. */
   extra_fields?: SessionDecisionPoaVerificationsExtraFields;
   /** Additional proof of address files */
@@ -11902,6 +11903,91 @@ export interface SessionDecisionPoaVerificationsDocumentMetadataOverlayManipulat
   page_height?: number;
 }
 
+/** Expected parsed address details for verification. When the expected address is in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged. */
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddress {
+  /** Type of address (Street, Avenue, etc) */
+  address_type?: string;
+  /** Primary street address */
+  street_1?: string;
+  /** Secondary street address */
+  street_2?: string | null;
+  /** City name */
+  city?: string;
+  /** Region or state name */
+  region?: string;
+  /** Two-letter country code */
+  country?: string;
+  /** Postal code */
+  postal_code?: string;
+  /** Whether geocoding confirmed that the expected address exists. */
+  is_verified?: boolean;
+  /** Geocoded coordinates of the address supplied as `expected_details.address` when the session was created, not of the address printed on the document. When the two differ, use `poa_parsed_address.document_location` for the document. */
+  document_location?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressDocumentLocation;
+  /** Canonical geocoded address string. */
+  formatted_address?: string;
+  /** Raw geocoder result for the address, including coordinates. */
+  raw_results?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResults;
+}
+
+/** Geocoded coordinates of the address supplied as `expected_details.address` when the session was created, not of the address printed on the document. When the two differ, use `poa_parsed_address.document_location` for the document. */
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddressDocumentLocation {
+  /** Latitude coordinate */
+  latitude?: number;
+  /** Longitude coordinate */
+  longitude?: number;
+}
+
+/** Raw geocoder result for the address, including coordinates. */
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResults {
+  types?: string[];
+  geometry?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometry;
+  place_id?: string;
+  formatted_address?: string;
+  navigation_points?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsNavigationPoints[];
+  address_components?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsAddressComponents[];
+}
+
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsAddressComponents {
+  types?: string[];
+  long_name?: string;
+  short_name?: string;
+}
+
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometry {
+  location?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryLocation;
+  viewport?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewport;
+  location_type?: string;
+}
+
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryLocation {
+  lat?: number;
+  lng?: number;
+}
+
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewport {
+  northeast?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewportNortheast;
+  southwest?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewportSouthwest;
+}
+
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewportNortheast {
+  lat?: number;
+  lng?: number;
+}
+
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewportSouthwest {
+  lat?: number;
+  lng?: number;
+}
+
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsNavigationPoints {
+  location?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsNavigationPointsLocation;
+}
+
+export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsNavigationPointsLocation {
+  latitude?: number;
+  longitude?: number;
+}
+
 /** Additional banking and contact details extracted from the document. */
 export interface SessionDecisionPoaVerificationsExtraFields {
   bank_account_number?: string | null;
@@ -11915,6 +12001,7 @@ export interface SessionDecisionPoaVerificationsExtraFields {
   additional_names?: string[];
 }
 
+/** Structured, geocoded breakdown of the proof of address document address. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged. */
 export interface SessionDecisionPoaVerificationsPoaParsedAddress {
   /** Type of address (Street, Avenue, etc) */
   address_type?: string;
@@ -11931,12 +12018,67 @@ export interface SessionDecisionPoaVerificationsPoaParsedAddress {
   /** Postal code */
   postal_code?: string;
   document_location?: SessionDecisionPoaVerificationsPoaParsedAddressDocumentLocation;
+  /** Canonical geocoded address string. */
+  formatted_address?: string;
+  /** Raw geocoder result for the address, including coordinates. */
+  raw_results?: SessionDecisionPoaVerificationsPoaParsedAddressRawResults;
 }
 
 export interface SessionDecisionPoaVerificationsPoaParsedAddressDocumentLocation {
   /** Latitude coordinate */
   latitude?: number;
   /** Longitude coordinate */
+  longitude?: number;
+}
+
+/** Raw geocoder result for the address, including coordinates. */
+export interface SessionDecisionPoaVerificationsPoaParsedAddressRawResults {
+  types?: string[];
+  geometry?: SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometry;
+  place_id?: string;
+  formatted_address?: string;
+  navigation_points?: SessionDecisionPoaVerificationsPoaParsedAddressRawResultsNavigationPoints[];
+  address_components?: SessionDecisionPoaVerificationsPoaParsedAddressRawResultsAddressComponents[];
+}
+
+export interface SessionDecisionPoaVerificationsPoaParsedAddressRawResultsAddressComponents {
+  types?: string[];
+  long_name?: string;
+  short_name?: string;
+}
+
+export interface SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometry {
+  location?: SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryLocation;
+  viewport?: SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewport;
+  location_type?: string;
+}
+
+export interface SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryLocation {
+  lat?: number;
+  lng?: number;
+}
+
+export interface SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewport {
+  northeast?: SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewportNortheast;
+  southwest?: SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewportSouthwest;
+}
+
+export interface SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewportNortheast {
+  lat?: number;
+  lng?: number;
+}
+
+export interface SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewportSouthwest {
+  lat?: number;
+  lng?: number;
+}
+
+export interface SessionDecisionPoaVerificationsPoaParsedAddressRawResultsNavigationPoints {
+  location?: SessionDecisionPoaVerificationsPoaParsedAddressRawResultsNavigationPointsLocation;
+}
+
+export interface SessionDecisionPoaVerificationsPoaParsedAddressRawResultsNavigationPointsLocation {
+  latitude?: number;
   longitude?: number;
 }
 
@@ -14723,7 +14865,7 @@ export interface TravelRuleDataSharingFields {
 /** Audit record of the moment the counterparty's data was unmasked. Null while the data is still masked, and for outbound transfers. */
 export interface TravelRuleDataUnmasked {
   at?: Date;
-  /** What confirmed ownership: ownership_confirmed (your confirmation through the console or the API), wallet_proof (a wallet proof in the widget, or an INTERNAL inbound transfer, set when it is created), address_book_match (a verified address-book wallet), own_verified_wallet (your user's own verified wallet), inquiry_approved (your approval of an inbound TRP inquiry or a GTR or Sygna message), known_payment_method (a wallet your user already paid with) or travel_address (the per-wallet travel address named the wallet). */
+  /** What confirmed ownership: ownership_confirmed (your confirmation through the console or the API), wallet_proof (a wallet proof in the widget, or an INTERNAL inbound transfer delivered to a recipient that proved the wallet, set when it is created; one delivered to a named member without wallet proof records ownership_confirmed when the member confirms the beneficiary), address_book_match (a verified address-book wallet), own_verified_wallet (your user's own verified wallet), inquiry_approved (your approval of an inbound TRP inquiry or a GTR or Sygna message), known_payment_method (a wallet your user already paid with) or travel_address (the per-wallet travel address named the wallet). */
   reason?:
     | "ownership_confirmed"
     | "wallet_proof"
