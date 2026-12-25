@@ -111,7 +111,7 @@ export interface IdVerificationVerifyResponseIdVerification {
   gender?: string | null;
   /** Address exactly as printed on the document. */
   address?: string | null;
-  /** Geocoded, normalized version of `address`. */
+  /** Geocoded, normalized version of `address`. In Latin script when the address was read in Latin script and a Latin-script name exists for the place. */
   formatted_address?: string | null;
   place_of_birth?: string | null;
   /** `UNKNOWN` unless the document prints marital status. */
@@ -122,7 +122,7 @@ export interface IdVerificationVerifyResponseIdVerification {
   extra_fields?: Record<string, unknown> | null;
   /** Parsed machine-readable zone. An **empty object** (`{}`) when the document has no MRZ or it could not be read - also check the `warnings` list in that case. Dates inside the MRZ use the raw `YYMMDD` format. */
   mrz?: IdVerificationVerifyResponseIdVerificationMrz;
-  /** Structured, geocoded breakdown of `address`. `null` when the document carries no address or it could not be parsed. */
+  /** Structured, geocoded breakdown of `address`. `null` when the document carries no address or it could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged. */
   parsed_address?: IdVerificationVerifyResponseIdVerificationParsedAddress | null;
   /** Empty on a clean approval. Every entry explains one detected risk; entries with `log_type: "error"` set `status` to `Declined`. Without one, an entry with `log_type: "warning"` sets it to `In Review`: `DOCUMENT_LIVENESS_NOT_COMPUTED`, or `DOCUMENT_SIDES_MISMATCH` when the `back_image` repeats the front. */
   warnings?: IdVerificationVerifyResponseIdVerificationWarnings[];
@@ -214,7 +214,7 @@ export interface IdVerificationVerifyResponseIdVerificationMrz {
   mrz_key?: string;
 }
 
-/** Structured, geocoded breakdown of `address`. `null` when the document carries no address or it could not be parsed. */
+/** Structured, geocoded breakdown of `address`. `null` when the document carries no address or it could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged. */
 export interface IdVerificationVerifyResponseIdVerificationParsedAddress {
   street_1?: string | null;
   street_2?: string | null;
@@ -224,7 +224,7 @@ export interface IdVerificationVerifyResponseIdVerificationParsedAddress {
   country?: string | null;
   postal_code?: string | null;
   address_type?: string | null;
-  /** Canonical geocoded address string. */
+  /** Canonical geocoded address string. In Latin script when the address was read in Latin script and a Latin-script name exists for the place. */
   formatted_address?: string | null;
   /** Raw geocoding payload (`address_components`, `geometry.location`, `place_id`, …) for advanced consumers. */
   raw_results?: Record<string, unknown>;
