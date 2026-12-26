@@ -10692,7 +10692,7 @@ export interface SessionDecisionIdVerificationsParsedAddress {
   category?: string;
   street_1?: string;
   street_2?: string | null;
-  /** Whether the address has been verified */
+  /** Whether geocoding matched the address. `true` does not confirm the street: a partial match can also return `true`, with a `street_1` that differs from the address given. */
   is_verified?: boolean;
   postal_code?: string;
   raw_results?: SessionDecisionIdVerificationsParsedAddressRawResults;
@@ -11919,7 +11919,7 @@ export interface SessionDecisionPoaVerificationsExpectedDetailsParsedAddress {
   country?: string;
   /** Postal code */
   postal_code?: string;
-  /** Whether geocoding confirmed that the expected address exists. */
+  /** Whether geocoding matched the address. `true` does not confirm the street: a partial match can also return `true`, with a `street_1` that differs from the address given. */
   is_verified?: boolean;
   /** Geocoded coordinates of the address supplied as `expected_details.address` when the session was created, not of the address printed on the document. When the two differ, use `poa_parsed_address.document_location` for the document. */
   document_location?: SessionDecisionPoaVerificationsExpectedDetailsParsedAddressDocumentLocation;

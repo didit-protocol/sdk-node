@@ -232,7 +232,7 @@ export interface IdVerificationVerifyResponseIdVerificationParsedAddress {
   document_location?: IdVerificationVerifyResponseIdVerificationParsedAddressDocumentLocation | null;
   /** Which document field the address was read from. */
   label?: string | null;
-  /** Whether geocoding confirmed the address exists. */
+  /** Whether geocoding matched the address. `true` does not confirm the street: a partial match can also return `true`, with a `street_1` that differs from the address given. */
   is_verified?: boolean;
   /** Address category (e.g. `Residential`, `Commercial`). */
   category?: string | null;
