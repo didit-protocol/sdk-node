@@ -15401,7 +15401,7 @@ export interface TravelRuleSettingsDetail {
   sunrise_jurisdictions?: string[];
   /** What an expired transfer does to its transaction when the counterparty is a directory entry whose responsiveness is UNRESPONSIVE: HOLD, REJECT or PROCEED, as for timeout_outcome. Empty (the default) follows timeout_outcome. sunrise_policy applies first when both fit. */
   non_responsive_policy?: "" | "HOLD" | "REJECT" | "PROCEED" | (string & {});
-  /** Your VASP's read-only travel address. Empty while Travel Rule is off. Incoming TRP requests are unavailable. */
+  /** Your VASP's read-only travel address. Empty while Travel Rule is off. Other VASPs send TRP requests to it. Receiving them is implemented, but no exchange with a VASP outside Didit has completed yet. */
   travel_address?: string;
   /** Networks opted out of platform membership. Does not disable your connected own memberships or provision unavailable networks. */
   disabled_networks?: ("GTR" | "TRUST" | "VERIFYVASP" | "SYGNA" | (string & {}))[];
@@ -16656,7 +16656,7 @@ export interface WalletAddressEntry {
   address_hash?: string;
   /** The destination tag or memo that is part of the wallet on a memo network (XRP, XLM, EOS, ATOM, HBAR); `""` for the whole address. An entry with a memo matches only transfers naming that memo; one without matches the whole address. */
   memo?: string;
-  /** This travel address identifies a single wallet. Incoming TRP requests are unavailable. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved. */
+  /** This travel address identifies a single wallet. Other VASPs send TRP requests for the wallet to it. Receiving them is implemented, but no exchange with a VASP outside Didit has completed yet. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved. */
   receiving_travel_address?: string;
   ownership_proof?: TravelRuleWalletOwnershipProof;
   /** Current wallet label, exactly as saved. */
@@ -16671,7 +16671,7 @@ export interface WalletAddressEntryUpdateResponse {
   holder_vendor_data?: string;
   entity_type?: string;
   travel_address?: string;
-  /** This travel address identifies a single wallet. Incoming TRP requests are unavailable. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved. */
+  /** This travel address identifies a single wallet. Other VASPs send TRP requests for the wallet to it. Receiving them is implemented, but no exchange with a VASP outside Didit has completed yet. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved. */
   receiving_travel_address?: string;
   /** Current wallet label, exactly as saved. */
   label?: string;

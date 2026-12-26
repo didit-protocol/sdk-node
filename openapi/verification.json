@@ -124889,7 +124889,7 @@
           },
           "travel_address": {
             "type": "string",
-            "description": "Your VASP's read-only travel address. Empty while Travel Rule is off. Incoming TRP requests are unavailable."
+            "description": "Your VASP's read-only travel address. Empty while Travel Rule is off. Other VASPs send TRP requests to it. Receiving them is implemented, but no exchange with a VASP outside Didit has completed yet."
           },
           "disabled_networks": {
             "type": "array",
@@ -125207,7 +125207,7 @@
           "receiving_travel_address": {
             "type": "string",
             "readOnly": true,
-            "description": "This travel address identifies a single wallet. Incoming TRP requests are unavailable. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved."
+            "description": "This travel address identifies a single wallet. Other VASPs send TRP requests for the wallet to it. Receiving them is implemented, but no exchange with a VASP outside Didit has completed yet. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved."
           },
           "ownership_proof": {
             "allOf": [
@@ -161092,7 +161092,7 @@
           "receiving_travel_address": {
             "type": "string",
             "readOnly": true,
-            "description": "This travel address identifies a single wallet. Incoming TRP requests are unavailable. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved."
+            "description": "This travel address identifies a single wallet. Other VASPs send TRP requests for the wallet to it. Receiving them is implemented, but no exchange with a VASP outside Didit has completed yet. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved."
           },
           "label": {
             "type": "string",
