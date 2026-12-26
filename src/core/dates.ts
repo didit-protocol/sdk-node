@@ -15,6 +15,15 @@ export type DatePlan =
 const DATE_TIME =
   /^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?([Zz]|[+-]\d{2}:?\d{2})?$/;
 
+const DAYS_IN_MONTH = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
+
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (month < 1 || month > 12 || day < 1) return false;
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const maxDay = month === 2 && isLeap ? 29 : (DAYS_IN_MONTH[month] ?? 0);
+  return day <= maxDay;
+}
+
 function toDate(value: string): Date | string {
   // Fast reject non-ISO strings before running regex (YYYY-MM-DDTHH:MM is at least 16 chars).
   if (value.length < 16 || value.charCodeAt(4) !== 0x2d || value.charCodeAt(7) !== 0x2d) {
@@ -22,6 +31,15 @@ function toDate(value: string): Date | string {
   }
   const match = DATE_TIME.exec(value);
   if (!match) return value;
+  if (
+    !isValidCalendarDate(
+      Number(value.slice(0, 4)),
+      Number(value.slice(5, 7)),
+      Number(value.slice(8, 10)),
+    )
+  ) {
+    return value;
+  }
   // A date-time without a zone is read as UTC, the zone the API works in
   // (JavaScript would otherwise read it in the host's local time zone).
   const normalized =
