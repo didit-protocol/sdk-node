@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.70.0](https://github.com/didit-protocol/sdk-node/compare/v2.69.0...v2.70.0) (2026-12-26)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-25 ([dde6caf](https://github.com/didit-protocol/sdk-node/commit/dde6caf0c8bd2b22d264ab57bf311552264818a3))
+* **spec:** sync API spec 2026-12-26 ([2fc2308](https://github.com/didit-protocol/sdk-node/commit/2fc2308f304ccdd8ce805e0a5e9a1dc18d386408))
+
+
+### API changes that can break typed code
+
+* **spec:** `POST /v3/poa/` response field `poa.poa_parsed_address.formatted_address` was removed ([2fc2308](https://github.com/didit-protocol/sdk-node/commit/2fc2308f304ccdd8ce805e0a5e9a1dc18d386408))
+* **spec:** `POST /v3/poa/` response field `poa.poa_parsed_address.raw_results` was removed ([2fc2308](https://github.com/didit-protocol/sdk-node/commit/2fc2308f304ccdd8ce805e0a5e9a1dc18d386408))
+
 ## [2.69.0](https://github.com/didit-protocol/sdk-node/compare/v2.68.0...v2.69.0) (2026-12-25)
 
 
