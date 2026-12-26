@@ -236,13 +236,86 @@ describe("render", () => {
     );
   });
 
-  it("generates one test per operation", () => {
-    const tests = [...files.entries()].filter(([path]) => path.startsWith("tests/generated/"));
+  it("generates one test per operation across deterministic batched files", () => {
+    const tests = [...files.entries()]
+      .filter(([path]) => path.startsWith("tests/generated/"))
+      .sort(([a], [b]) => a.localeCompare(b));
+    expect(tests.map(([path]) => path)).toEqual([
+      "tests/generated/batch-1.test.ts",
+      "tests/generated/batch-2.test.ts",
+      "tests/generated/batch-3.test.ts",
+      "tests/generated/batch-4.test.ts",
+    ]);
     const count = tests.reduce(
       (n, [, content]) => n + (content.match(/\n {2}it\(/g) ?? []).length,
       0,
     );
     expect(count).toBe(methods.length);
+    const describes = tests
+      .flatMap(([, content]) => [...content.matchAll(/^describe\("([^"]+)",/gm)].map((m) => m[1]))
+      .sort();
+    expect(describes).toEqual(["account", "cases", "things", "uploads"]);
+  });
+
+  it("balances many resources into four deterministic test files with separate describe blocks", () => {
+    const counts = { alpha: 5, beta: 4, gamma: 3, delta: 2, epsilon: 1, zeta: 1 };
+    const paths: Record<string, Record<string, unknown>> = {};
+    const overlay: Record<string, unknown> = {};
+    for (const [resource, n] of Object.entries(counts)) {
+      for (let i = 1; i <= n; i++) {
+        const route = `/v3/${resource}/${i}/`;
+        paths[route] = { get: json({ type: "object", properties: { ok: { type: "boolean" } } }) };
+        overlay[`GET ${route}`] = naming(resource, `op_${i}`);
+      }
+    }
+    const dir = specDir({ verification: openapi(paths), overlay });
+    const first = render(load(dir));
+    const second = render(load(dir));
+    const generated = [...first.files.entries()]
+      .filter(([path]) => path.startsWith("tests/generated/"))
+      .sort(([a], [b]) => a.localeCompare(b));
+
+    expect(generated.map(([path]) => path)).toEqual([
+      "tests/generated/batch-1.test.ts",
+      "tests/generated/batch-2.test.ts",
+      "tests/generated/batch-3.test.ts",
+      "tests/generated/batch-4.test.ts",
+    ]);
+    for (const [path, content] of generated) {
+      expect(second.files.get(path)).toBe(content);
+    }
+    const perBatch = generated.map(([, content]) => (content.match(/\n {2}it\(/g) ?? []).length);
+    expect(perBatch.reduce((a, b) => a + b, 0)).toBe(16);
+    expect(Math.max(...perBatch) - Math.min(...perBatch)).toBeLessThanOrEqual(1);
+    const describes = generated
+      .flatMap(([, content]) => [...content.matchAll(/^describe\("([^"]+)",/gm)].map((m) => m[1]))
+      .sort();
+    expect(describes).toEqual(Object.keys(counts).sort());
+  });
+
+  it("emits no empty batch files when fewer than four resources exist", () => {
+    const dir = specDir({
+      verification: openapi({
+        "/v3/one/": { get: json({ type: "object", properties: { id: { type: "string" } } }) },
+        "/v3/two/": { delete: { responses: { "204": { description: "gone" } } } },
+      }),
+      overlay: {
+        "GET /v3/one/": naming("one", "get"),
+        "DELETE /v3/two/": naming("two", "delete"),
+      },
+    });
+    const rendered = render(load(dir));
+    const generated = [...rendered.files.entries()]
+      .filter(([path]) => path.startsWith("tests/generated/"))
+      .sort(([a], [b]) => a.localeCompare(b));
+    expect(generated.map(([path]) => path)).toEqual([
+      "tests/generated/batch-1.test.ts",
+      "tests/generated/batch-2.test.ts",
+    ]);
+    // The 204-only batch does not import unused example helpers.
+    const twoBatch = generated.find(([, content]) => content.includes('describe("two"'))![1];
+    expect(twoBatch).not.toContain("responseExample");
+    expect(twoBatch).not.toContain("expectMatchesExample");
   });
 });
 
