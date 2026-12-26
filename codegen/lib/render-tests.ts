@@ -2,7 +2,7 @@
 // HTTP layer checks the method, the path (ids filled, application scope
 // expanded), the query, the body encoding and the response parsing.
 
-import { byCodePoint, kebab } from "./naming.ts";
+import { byCodePoint } from "./naming.ts";
 import type { Field, Method } from "./operations.ts";
 import { isObject, type Json, type JsonObject, type Spec } from "./spec.ts";
 
@@ -286,22 +286,67 @@ function renderCase(method: Method): Case {
   };
 }
 
+const TEST_BATCH_COUNT = 4;
+
+interface ResourceGroup {
+  segment: string;
+  path: string;
+  methods: Method[];
+}
+
 export function renderTests(children: Map<string, ResourceNodeLike>): Map<string, string> {
-  const out = new Map<string, string>();
+  const groups: ResourceGroup[] = [];
   for (const [segment, node] of [...children.entries()].sort(([a], [b]) => byCodePoint(a, b))) {
-    const all: Method[] = [];
+    const methods: Method[] = [];
     const walk = (n: ResourceNodeLike): void => {
-      all.push(...n.methods);
+      methods.push(...n.methods);
       for (const c of n.children.values()) walk(c);
     };
     walk(node);
-    all.sort((a, b) => byCodePoint(`${a.resource}.${a.name}`, `${b.resource}.${b.name}`));
-    const cases = all.map(renderCase);
-    const usesBinary = all.some((m) => m.response.kind === "binary");
-    const imports = ["expectAuth", "expectMatchesExample", "mockClient", "responseExample"];
+    if (!methods.length) continue;
+    methods.sort((a, b) => byCodePoint(`${a.resource}.${a.name}`, `${b.resource}.${b.name}`));
+    groups.push({ segment, path: node.path, methods });
+  }
+  const out = new Map<string, string>();
+  if (!groups.length) return out;
+
+  const batchCount = Math.min(TEST_BATCH_COUNT, groups.length);
+  const batches: { count: number; groups: ResourceGroup[] }[] = Array.from(
+    { length: batchCount },
+    () => ({ count: 0, groups: [] }),
+  );
+  const ordered = groups
+    .slice()
+    .sort((a, b) => b.methods.length - a.methods.length || byCodePoint(a.segment, b.segment));
+  for (const group of ordered) {
+    let target = batches[0]!;
+    for (const batch of batches) {
+      if (batch.count < target.count) target = batch;
+    }
+    target.groups.push(group);
+    target.count += group.methods.length;
+  }
+
+  batches.forEach((batch, index) => {
+    const batchGroups = batch.groups.slice().sort((a, b) => byCodePoint(a.segment, b.segment));
+    const all = batchGroups.flatMap((g) => g.methods);
+    const imports = ["expectAuth", "mockClient"];
+    if (all.some((m) => m.response.kind === "json" || m.response.kind === "page")) {
+      imports.push("expectMatchesExample", "responseExample");
+    }
     if (all.some((m) => m.op.api === "account")) imports.push("ACCOUNT_ORIGIN");
     if (all.some((m) => m.op.api !== "account")) imports.push("API_ORIGIN");
-    if (usesBinary) imports.unshift("BINARY");
+    if (all.some((m) => m.response.kind === "binary")) imports.push("BINARY");
+    const blocks = batchGroups.map((group) => {
+      const cases = group.methods.map(renderCase);
+      return [
+        `describe(${JSON.stringify(group.path)}, () => {`,
+        cases
+          .map((c) => `  it(${JSON.stringify(c.title)}, async () => {\n${c.code}\n  });`)
+          .join("\n\n"),
+        "});",
+      ].join("\n");
+    });
     const lines = [
       HEADER,
       "",
@@ -309,14 +354,10 @@ export function renderTests(children: Map<string, ResourceNodeLike>): Map<string
       "",
       `import { ${imports.sort().join(", ")} } from "../helpers/mock-api.js";`,
       "",
-      `describe(${JSON.stringify(node.path)}, () => {`,
-      cases
-        .map((c) => `  it(${JSON.stringify(c.title)}, async () => {\n${c.code}\n  });`)
-        .join("\n\n"),
-      "});",
+      blocks.join("\n\n"),
       "",
     ];
-    out.set(`tests/generated/${kebab(segment)}.test.ts`, lines.join("\n"));
-  }
+    out.set(`tests/generated/batch-${index + 1}.test.ts`, lines.join("\n"));
+  });
   return out;
 }
