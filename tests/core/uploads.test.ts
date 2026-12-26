@@ -207,7 +207,9 @@ describe("multipart bodies", () => {
       () =>
         (async function* () {
           const shared = Uint8Array.of(1);
+          await Promise.resolve();
           yield shared;
+          await Promise.resolve();
           shared[0] = 2;
           yield shared;
         })(),
@@ -261,6 +263,7 @@ describe("multipart bodies", () => {
       let advances = 0;
       async function* chunks(): AsyncGenerator<Uint8Array> {
         advances++;
+        await Promise.resolve();
         yield new Uint8Array([1, 2, 3]);
       }
       const { fetch, calls } = fakeFetch(() => ({ json: {} }));
