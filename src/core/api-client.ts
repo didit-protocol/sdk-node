@@ -298,254 +298,57 @@ function setHeader(headers: Headers, name: string, value: string): void {
   }
 }
 
-const OBJECT_PROTO = Object.prototype;
-const NOT_BOXED = Symbol();
-const isRawJSON: ((value: unknown) => boolean) | undefined = (
-  JSON as { isRawJSON?: (value: unknown) => boolean }
-).isRawJSON;
-
-function unboxPrimitive(value: object): unknown {
-  let n: number;
-  try {
-    n = Number.prototype.valueOf.call(value);
-  } catch {
-    try {
-      return String.prototype.valueOf.call(value);
-    } catch {
-      try {
-        return Boolean.prototype.valueOf.call(value);
-      } catch {
-        try {
-          BigInt.prototype.valueOf.call(value);
-        } catch {
-          return NOT_BOXED;
-        }
-        throw new TypeError("a BigInt cannot be sent as JSON");
-      }
-    }
+function jsonReplacer(_key: string, v: unknown): unknown {
+  if (typeof v === "number" && !Number.isFinite(v)) {
+    throw new TypeError(`${v} cannot be sent as JSON`);
   }
-  if (!Number.isFinite(n)) throw new TypeError(`${n} cannot be sent as JSON`);
-  return n;
-}
-
-function setOwnDataProperty(out: Record<string, unknown>, key: string, value: unknown): void {
-  if (key === "__proto__") {
-    Object.defineProperty(out, key, {
-      value,
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    });
-  } else {
-    out[key] = value;
-  }
-}
-
-function snapshotObject(value: object, depth: number, stripToJSON: boolean): unknown {
-  // Spread copies own enumerable properties via V8's fast object-clone path,
-  // invoking any getter or Proxy `get` trap once so `JSON.stringify` never reads `value` again.
-  const out: Record<string, unknown> = { ...(value as Record<string, unknown>) };
-  if (stripToJSON && typeof out.toJSON === "function") {
-    delete out.toJSON;
-  }
-  for (const key in out) {
-    const v = out[key];
-    if (v === null || typeof v === "string" || typeof v === "boolean" || v === undefined) continue;
-    if (typeof v === "number") {
-      if (!Number.isFinite(v)) throw new TypeError(`${v} cannot be sent as JSON`);
-      continue;
-    }
-    if (typeof v === "object" || typeof v === "function") {
-      setOwnDataProperty(out, key, snapshotJsonValue(v, key, depth + 1));
-    } else if (typeof v === "bigint") {
-      throw new TypeError("a BigInt cannot be sent as JSON");
-    }
-  }
-  return out;
-}
-
-function snapshotArray(value: readonly unknown[], depth: number): unknown[] {
-  const len = value.length;
-  const out = new Array<unknown>(len);
-  for (let i = 0; i < len; i++) {
-    const item = value[i];
-    if (
-      item === null ||
-      typeof item === "string" ||
-      typeof item === "boolean" ||
-      item === undefined
-    ) {
-      out[i] = item;
-    } else if (typeof item === "number") {
-      if (!Number.isFinite(item)) throw new TypeError(`${item} cannot be sent as JSON`);
-      out[i] = item;
-    } else if (typeof item === "object" || typeof item === "function") {
-      out[i] = snapshotJsonValue(item, `${i}`, depth + 1);
-    } else if (typeof item === "bigint") {
-      throw new TypeError("a BigInt cannot be sent as JSON");
-    } else {
-      out[i] = undefined;
-    }
-  }
-  return out;
-}
-
-function snapshotAfterToJSON(value: unknown, depth: number): unknown {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "boolean" ||
-    value === undefined
-  ) {
-    return value;
-  }
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new TypeError(`${value} cannot be sent as JSON`);
-    return value;
-  }
-  if (typeof value === "bigint") throw new TypeError("a BigInt cannot be sent as JSON");
-  if (typeof value !== "object") return undefined;
-  if (depth > 64) return snapshotDeepJsonValue(value, "", new Set(), false);
-  if (Array.isArray(value)) return snapshotArray(value as readonly unknown[], depth);
-  const proto: unknown = Object.getPrototypeOf(value);
-  if (proto !== OBJECT_PROTO) {
-    if (proto === null) {
-      if (isRawJSON?.(value)) return value;
-    } else {
-      const unboxed = unboxPrimitive(value);
-      if (unboxed !== NOT_BOXED) return unboxed;
-    }
-  }
-  return snapshotObject(value, depth, true);
-}
-
-function snapshotDeepJsonValue(
-  value: unknown,
-  key: string,
-  seen: Set<object>,
-  allowToJSON: boolean,
-): unknown {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "boolean" ||
-    value === undefined
-  ) {
-    return value;
-  }
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new TypeError(`${value} cannot be sent as JSON`);
-    return value;
-  }
-  if (typeof value === "bigint") throw new TypeError("a BigInt cannot be sent as JSON");
-  if (typeof value !== "object" && typeof value !== "function") return undefined;
-  if (allowToJSON) {
-    const toJSON = (value as { toJSON?: unknown }).toJSON;
-    if (typeof toJSON === "function") {
-      return snapshotDeepJsonValue(
-        (toJSON as (k: string) => unknown).call(value, key),
-        key,
-        seen,
-        false,
-      );
-    }
-  }
-  if (typeof value === "function") return undefined;
-  if (seen.has(value)) throw new TypeError("Converting circular structure to JSON");
-  seen.add(value);
-  try {
-    if (Array.isArray(value)) {
-      const items = value as readonly unknown[];
-      const out = new Array<unknown>(items.length);
-      for (let i = 0; i < items.length; i++) {
-        out[i] = snapshotDeepJsonValue(items[i], `${i}`, seen, true);
-      }
-      return out;
-    }
-    const proto: unknown = Object.getPrototypeOf(value);
-    if (proto !== OBJECT_PROTO) {
-      if (proto === null) {
-        if (isRawJSON?.(value)) return value;
-      } else {
-        const unboxed = unboxPrimitive(value);
-        if (unboxed !== NOT_BOXED) return unboxed;
-      }
-    }
-    const out: Record<string, unknown> = { ...(value as Record<string, unknown>) };
-    if (!allowToJSON && typeof out.toJSON === "function") {
-      delete out.toJSON;
-    }
-    for (const prop in out) {
-      const v = out[prop];
-      if (typeof v === "number") {
-        if (!Number.isFinite(v)) throw new TypeError(`${v} cannot be sent as JSON`);
-      } else if (typeof v === "bigint") {
-        throw new TypeError("a BigInt cannot be sent as JSON");
-      } else if ((typeof v === "object" && v !== null) || typeof v === "function") {
-        setOwnDataProperty(out, prop, snapshotDeepJsonValue(v, prop, seen, true));
-      }
-    }
-    return out;
-  } finally {
-    seen.delete(value);
-  }
+  if (typeof v === "bigint") throw new TypeError("a BigInt cannot be sent as JSON");
+  return v;
 }
 
 /**
- * Validate `value` in a single read into plain data objects/arrays so `JSON.stringify`
- * can always take V8's fast C++ path without a JS replacer and without re-reading
- * getters, Proxy `get` traps, or `toJSON`.
+ * Validate `value` for non-finite numbers and BigInt so the common case can use
+ * V8's fast C++ `JSON.stringify(value)` path without a per-property JS replacer.
+ * Returns `false` if a custom `toJSON` or deep/cyclic structure requires the replacer.
  */
-function snapshotJsonValue(value: unknown, key: string, depth: number): unknown {
+function canFastStringify(value: unknown, depth: number): boolean {
   if (
     value === null ||
     typeof value === "string" ||
     typeof value === "boolean" ||
     value === undefined
   ) {
-    return value;
+    return true;
   }
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new TypeError(`${value} cannot be sent as JSON`);
-    return value;
+    return true;
   }
-  if (typeof value === "bigint") throw new TypeError("a BigInt cannot be sent as JSON");
-  if (typeof value !== "object") {
-    if (typeof value !== "function") return undefined;
-    if (depth > 64) {
-      return snapshotDeepJsonValue(value, key, new Set(), true);
-    }
-    const toJSON = (value as { toJSON?: unknown }).toJSON;
-    if (typeof toJSON === "function") {
-      return snapshotAfterToJSON((toJSON as (k: string) => unknown).call(value, key), depth + 1);
-    }
-    return undefined;
+  if (typeof value === "bigint") {
+    throw new TypeError("a BigInt cannot be sent as JSON");
   }
-  if (depth > 64) {
-    return snapshotDeepJsonValue(value, key, new Set(), true);
-  }
-  const toJSON = (value as { toJSON?: unknown }).toJSON;
-  if (typeof toJSON === "function") {
-    return snapshotAfterToJSON((toJSON as (k: string) => unknown).call(value, key), depth + 1);
-  }
+  if (typeof value !== "object") return true;
+  if (depth > 64) return false;
+  if (value instanceof Date) return true;
   if (Array.isArray(value)) {
-    return snapshotArray(value as readonly unknown[], depth);
+    for (const item of value as unknown[]) {
+      if (!canFastStringify(item, depth + 1)) return false;
+    }
+    return true;
   }
-  const proto: unknown = Object.getPrototypeOf(value);
-  if (proto !== OBJECT_PROTO) {
-    if (proto === null) {
-      if (isRawJSON?.(value)) return value;
-    } else {
-      const unboxed = unboxPrimitive(value);
-      if (unboxed !== NOT_BOXED) return unboxed;
+  if (typeof (value as { toJSON?: unknown }).toJSON === "function") return false;
+  const record = value as Record<string, unknown>;
+  for (const key in record) {
+    if (Object.prototype.hasOwnProperty.call(record, key)) {
+      if (!canFastStringify(record[key], depth + 1)) return false;
     }
   }
-  return snapshotObject(value, depth, false);
+  return true;
 }
 
 function jsonBody(value: unknown): string {
   try {
-    return JSON.stringify(snapshotJsonValue(value, "", 0));
+    return canFastStringify(value, 0) ? JSON.stringify(value) : JSON.stringify(value, jsonReplacer);
   } catch (error) {
     throw new DiditError(`The request body cannot be sent as JSON: ${(error as Error).message}`, {
       cause: error,
