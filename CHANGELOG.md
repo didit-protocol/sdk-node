@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.71.2](https://github.com/didit-protocol/sdk-node/compare/v2.71.1...v2.71.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* keep impossible calendar dates as text ([#359](https://github.com/didit-protocol/sdk-node/issues/359)) ([f95cebe](https://github.com/didit-protocol/sdk-node/commit/f95cebe67fb067ee10b2a14b638320980456de4a))
+
 ## [2.71.1](https://github.com/didit-protocol/sdk-node/compare/v2.71.0...v2.71.1) (2026-12-26)
 
 
