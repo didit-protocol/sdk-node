@@ -418,6 +418,78 @@ describe("request encoding", () => {
     },
   );
 
+  it("serializes plain data through JSON.stringify without a JS replacer", async () => {
+    const { didit, calls } = client({}, () => ({ status: 201, json: {} }));
+    const spy = vi.spyOn(JSON, "stringify");
+    try {
+      await didit.sessions.create({
+        workflow_id: "wf",
+        metadata: {
+          records: [
+            { id: 1, name: "a", active: true },
+            { id: 2, name: "b", active: false },
+          ],
+        },
+      });
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy.mock.calls[0]).toHaveLength(1);
+      expect(calls[0]!.json).toEqual({
+        workflow_id: "wf",
+        metadata: {
+          records: [
+            { id: 1, name: "a", active: true },
+            { id: 2, name: "b", active: false },
+          ],
+        },
+      });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("handles toJSON, boxed primitives, own __proto__ and circular structures consistently", async () => {
+    const { didit, calls } = client({}, () => ({ status: 201, json: {} }));
+    const protoPayload = JSON.parse('{"__proto__":{"a":1},"b":2}') as Record<string, unknown>;
+    await didit.sessions.create({
+      workflow_id: "wf",
+      metadata: {
+        custom: { toJSON: (key: string) => ({ key, toJSON: () => "ignored" }) },
+        list: [{ toJSON: (key: string) => `idx:${key}` }],
+        boxed: { n: new Number(7), s: new String("ok"), b: new Boolean(false) },
+        protoPayload,
+      },
+    });
+    expect(calls[0]!.json).toEqual({
+      workflow_id: "wf",
+      metadata: {
+        custom: { key: "custom" },
+        list: ["idx:0"],
+        boxed: { n: 7, s: "ok", b: false },
+        protoPayload: JSON.parse('{"__proto__":{"a":1},"b":2}'),
+      },
+    });
+
+    const bad = client();
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    await expect(
+      bad.didit.sessions.create({
+        workflow_id: "wf",
+        metadata: { x: { toJSON: () => Number.NaN } },
+      }),
+    ).rejects.toThrow(DiditError);
+    await expect(
+      bad.didit.sessions.create({
+        workflow_id: "wf",
+        metadata: { x: new Number(Number.NaN) },
+      }),
+    ).rejects.toThrow(DiditError);
+    await expect(
+      bad.didit.sessions.create({ workflow_id: "wf", metadata: circular }),
+    ).rejects.toThrow(DiditError);
+    expect(bad.calls).toHaveLength(0);
+  });
+
   it("sends a whole-body operation's params as the JSON body", async () => {
     const { didit, calls } = client({}, () => ({
       body: new Uint8Array([1]),
