@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import Didit, {
+  APIConnectionError,
   ConfigurationError,
   fileFromPath,
   toFile,
