@@ -496,6 +496,7 @@ describe("request encoding", () => {
 
   it("handles callable values with toJSON across objects, arrays, root bodies and deep nesting", async () => {
     const { didit, calls } = client({}, () => ({ status: 201, json: {} }));
+    const makeFn = () => () => undefined;
     let once = 0;
     const nestedDeep = (leaf: unknown): Record<string, unknown> => {
       let cur: Record<string, unknown> = { leaf };
@@ -505,12 +506,12 @@ describe("request encoding", () => {
     await didit.sessions.create({
       workflow_id: "wf",
       metadata: {
-        prop: Object.assign(() => {}, { toJSON: (key: string) => `prop:${key}` }),
-        bareProp: () => {},
-        once: Object.assign(() => {}, { toJSON: () => (++once === 1 ? 1 : Number.NaN) }),
-        items: [Object.assign(() => {}, { toJSON: (key: string) => `idx:${key}` }), () => {}],
-        deepObj: nestedDeep(Object.assign(() => {}, { toJSON: () => "deep-obj" })),
-        deepArr: nestedDeep([Object.assign(() => {}, { toJSON: () => "deep-arr" })]),
+        prop: Object.assign(makeFn(), { toJSON: (key: string) => `prop:${key}` }),
+        bareProp: makeFn(),
+        once: Object.assign(makeFn(), { toJSON: () => (++once === 1 ? 1 : Number.NaN) }),
+        items: [Object.assign(makeFn(), { toJSON: (key: string) => `idx:${key}` }), makeFn()],
+        deepObj: nestedDeep(Object.assign(makeFn(), { toJSON: () => "deep-obj" })),
+        deepArr: nestedDeep([Object.assign(makeFn(), { toJSON: () => "deep-arr" })]),
       },
     });
     expect(once).toBe(1);
@@ -541,7 +542,7 @@ describe("request encoding", () => {
       contentType: "application/pdf",
     }));
     await rootClient.didit.walletScreening.screenPdf(
-      Object.assign(() => {}, { toJSON: () => 42 }) as never,
+      Object.assign(makeFn(), { toJSON: () => 42 }) as never,
     );
     expect(rootClient.calls[0]!.bodyText).toBe("42");
 
@@ -549,13 +550,13 @@ describe("request encoding", () => {
     await expect(
       bad.didit.sessions.create({
         workflow_id: "wf",
-        metadata: { items: [Object.assign(() => {}, { toJSON: () => Number.NaN })] },
+        metadata: { items: [Object.assign(makeFn(), { toJSON: () => Number.NaN })] },
       }),
     ).rejects.toThrow(DiditError);
     await expect(
       bad.didit.sessions.create({
         workflow_id: "wf",
-        metadata: { fn: Object.assign(() => {}, { toJSON: () => Number.NaN }) },
+        metadata: { fn: Object.assign(makeFn(), { toJSON: () => Number.NaN }) },
       }),
     ).rejects.toThrow(DiditError);
     expect(bad.calls).toHaveLength(0);
