@@ -309,7 +309,8 @@ function jsonReplacer(_key: string, v: unknown): unknown {
 /**
  * Validate `value` for non-finite numbers and BigInt so the common case can use
  * V8's fast C++ `JSON.stringify(value)` path without a per-property JS replacer.
- * Returns `false` if a custom `toJSON` or deep/cyclic structure requires the replacer.
+ * Returns `false` if a custom `toJSON`, accessor property, or deep/cyclic structure
+ * requires the replacer.
  */
 function canFastStringify(value: unknown, depth: number): boolean {
   if (
@@ -329,19 +330,25 @@ function canFastStringify(value: unknown, depth: number): boolean {
   }
   if (typeof value !== "object") return true;
   if (depth > 64) return false;
-  if (value instanceof Date) return true;
+  if (value instanceof Date) return !Object.prototype.hasOwnProperty.call(value, "toJSON");
+  if ("toJSON" in value) return false;
   if (Array.isArray(value)) {
-    for (const item of value as unknown[]) {
-      if (!canFastStringify(item, depth + 1)) return false;
+    for (let i = 0; i < value.length; i++) {
+      const desc = Object.getOwnPropertyDescriptor(value, i);
+      if (desc === undefined) {
+        if (i in value) return false;
+        continue;
+      }
+      if (!("value" in desc)) return false;
+      if (!canFastStringify(desc.value, depth + 1)) return false;
     }
     return true;
   }
-  if (typeof (value as { toJSON?: unknown }).toJSON === "function") return false;
   const record = value as Record<string, unknown>;
-  for (const key in record) {
-    if (Object.prototype.hasOwnProperty.call(record, key)) {
-      if (!canFastStringify(record[key], depth + 1)) return false;
-    }
+  for (const key of Object.keys(record)) {
+    const desc = Object.getOwnPropertyDescriptor(record, key);
+    if (desc === undefined || !("value" in desc)) return false;
+    if (!canFastStringify(desc.value, depth + 1)) return false;
   }
   return true;
 }

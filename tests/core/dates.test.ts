@@ -50,8 +50,35 @@ describe("decodeDates", () => {
       "2026-13-45T99:00:00Z",
       "2026-13-45T99:00:00",
       "2026-10-17T10:00:00+00",
+      "2025-02-29T12:00:00Z",
+      "2025-02-29 12:00:00",
+      "2025-02-29T12:00:00+02:00",
+      "2100-02-29T12:00:00Z",
+      "2024-02-30T12:00:00Z",
+      "2025-04-31T12:00:00Z",
+      "2025-06-31T12:00:00Z",
+      "2025-09-31T12:00:00Z",
+      "2025-11-31T12:00:00Z",
+      "2025-00-10T12:00:00Z",
+      "2025-01-00T12:00:00Z",
     ]) {
       expect(decodeDates(text, 1, {})).toBe(text);
+    }
+  });
+
+  it("decodes valid leap days and timezone offsets crossing calendar boundaries", () => {
+    const cases: [string, string][] = [
+      ["2024-02-29T12:00:00Z", "2024-02-29T12:00:00.000Z"],
+      ["2000-02-29T00:00:00Z", "2000-02-29T00:00:00.000Z"],
+      ["2024-02-29T23:30:00-02:00", "2024-03-01T01:30:00.000Z"],
+      ["2024-03-01T00:30:00+02:00", "2024-02-29T22:30:00.000Z"],
+      ["2025-12-31T23:30:00-02:00", "2026-01-01T01:30:00.000Z"],
+      ["2026-01-01T00:30:00+02:00", "2025-12-31T22:30:00.000Z"],
+    ];
+    for (const [input, expectedIso] of cases) {
+      const decoded = decodeDates(input, 1, {});
+      expect(decoded, input).toBeInstanceOf(Date);
+      expect((decoded as Date).toISOString(), input).toBe(expectedIso);
     }
   });
 

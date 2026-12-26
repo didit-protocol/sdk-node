@@ -335,6 +335,65 @@ describe("request encoding", () => {
     expect(calls).toHaveLength(0);
   });
 
+  const getterCases = [
+    {
+      name: "nested object getter",
+      makeMetadata: (get: () => number) => ({
+        get x() {
+          return get();
+        },
+      }),
+      readValue: (json: unknown) => (json as { metadata: { x: unknown } }).metadata.x,
+    },
+    {
+      name: "array index getter",
+      makeMetadata: (get: () => number) => {
+        const items: number[] = [];
+        Object.defineProperty(items, 0, { enumerable: true, get });
+        return { items };
+      },
+      readValue: (json: unknown) => (json as { metadata: { items: unknown[] } }).metadata.items[0],
+    },
+    {
+      name: "non-enumerable array index getter",
+      makeMetadata: (get: () => number) => {
+        const items: number[] = [];
+        Object.defineProperty(items, 0, { enumerable: false, get });
+        return { items };
+      },
+      readValue: (json: unknown) => (json as { metadata: { items: unknown[] } }).metadata.items[0],
+    },
+  ];
+
+  it.each(getterCases)(
+    "reads $name once, serializes finite values and rejects NaN before fetch",
+    async ({ makeMetadata, readValue }) => {
+      const ok = client({}, () => ({ status: 201, json: {} }));
+      let finiteReads = 0;
+      await ok.didit.sessions.create({
+        workflow_id: "wf",
+        metadata: makeMetadata(() => (++finiteReads === 1 ? 1 : Number.NaN)),
+      });
+      expect(finiteReads).toBe(1);
+      expect(ok.calls).toHaveLength(1);
+      expect(readValue(ok.calls[0]!.json)).toBe(1);
+
+      const bad = client();
+      let nanReads = 0;
+      await expect(
+        bad.didit.sessions.create({
+          workflow_id: "wf",
+          metadata: makeMetadata(() => {
+            nanReads++;
+            return Number.NaN;
+          }),
+        }),
+      ).rejects.toThrow(DiditError);
+      expect(nanReads).toBe(1);
+      expect(bad.calls).toHaveLength(0);
+    },
+  );
+
   it("sends a whole-body operation's params as the JSON body", async () => {
     const { didit, calls } = client({}, () => ({
       body: new Uint8Array([1]),
