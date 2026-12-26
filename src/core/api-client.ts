@@ -788,6 +788,10 @@ export class APIClient {
     }
 
     if (multipartFiles !== undefined) {
+      if (signals.length > 0) {
+        const aborted = signals.find((s) => s.aborted);
+        if (aborted) throw abortError(aborted);
+      }
       return multipartBody(fields, multipartFiles).then((formData) => ({
         method: op.method,
         url,
