@@ -79,7 +79,7 @@ export interface ProofOfAddressVerifyResponsePoa {
   poa_address?: string | null;
   /** Geocoded, normalized version of `poa_address`. In Latin script when the address was read in Latin script and a Latin-script name exists for the place. */
   poa_formatted_address?: string | null;
-  /** Structured, geocoded breakdown of the document address. `null` when the address could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged. `formatted_address` and `raw_results` are returned only when `save_api_request` is `true`. */
+  /** Structured, geocoded breakdown of the document address. `null` when the address could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city` and `region` come in Latin script; `postal_code`, `country` and `document_location` are unchanged. */
   poa_parsed_address?: ProofOfAddressVerifyResponsePoaPoaParsedAddress | null;
   /** Echo of the `expected_address` you sent, or `null`. */
   expected_details_address?: string | null;
@@ -106,7 +106,7 @@ export interface ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddress {
   /** ISO 3166-1 alpha-2 country code. */
   country?: string | null;
   postal_code?: string | null;
-  /** Whether geocoding confirmed that the expected address exists. */
+  /** Whether geocoding matched the address. `true` does not confirm the street: a partial match can also return `true`, with a `street_1` that differs from the address given. */
   is_verified?: boolean;
   /** Geocoded coordinates of the supplied `expected_address`, not of the address printed on the document. When the two differ, use `poa_parsed_address.document_location` for the document. */
   document_location?: ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressDocumentLocation | null;
@@ -189,7 +189,7 @@ export interface ProofOfAddressVerifyResponsePoaExtraFields {
   additional_names?: string[];
 }
 
-/** Structured, geocoded breakdown of the document address. `null` when the address could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged. `formatted_address` and `raw_results` are returned only when `save_api_request` is `true`. */
+/** Structured, geocoded breakdown of the document address. `null` when the address could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city` and `region` come in Latin script; `postal_code`, `country` and `document_location` are unchanged. */
 export interface ProofOfAddressVerifyResponsePoaPoaParsedAddress {
   street_1?: string | null;
   street_2?: string | null;
@@ -200,65 +200,10 @@ export interface ProofOfAddressVerifyResponsePoaPoaParsedAddress {
   postal_code?: string | null;
   /** Geocoded coordinates of the document address. */
   document_location?: ProofOfAddressVerifyResponsePoaPoaParsedAddressDocumentLocation | null;
-  /** Canonical geocoded address string. Returned only when `save_api_request` is `true`. */
-  formatted_address?: string;
-  /** Raw geocoder result for the address, including coordinates. Returned only when `save_api_request` is `true`. */
-  raw_results?: ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResults;
 }
 
 /** Geocoded coordinates of the document address. */
 export interface ProofOfAddressVerifyResponsePoaPoaParsedAddressDocumentLocation {
-  latitude?: number;
-  longitude?: number;
-}
-
-/** Raw geocoder result for the address, including coordinates. Returned only when `save_api_request` is `true`. */
-export interface ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResults {
-  types?: string[];
-  geometry?: ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometry;
-  place_id?: string;
-  formatted_address?: string;
-  navigation_points?: ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPoints[];
-  address_components?: ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsAddressComponents[];
-}
-
-export interface ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsAddressComponents {
-  types?: string[];
-  long_name?: string;
-  short_name?: string;
-}
-
-export interface ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometry {
-  location?: ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryLocation;
-  viewport?: ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewport;
-  location_type?: string;
-}
-
-export interface ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryLocation {
-  lat?: number;
-  lng?: number;
-}
-
-export interface ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewport {
-  northeast?: ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportNortheast;
-  southwest?: ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportSouthwest;
-}
-
-export interface ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportNortheast {
-  lat?: number;
-  lng?: number;
-}
-
-export interface ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportSouthwest {
-  lat?: number;
-  lng?: number;
-}
-
-export interface ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPoints {
-  location?: ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPointsLocation;
-}
-
-export interface ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPointsLocation {
   latitude?: number;
   longitude?: number;
 }
