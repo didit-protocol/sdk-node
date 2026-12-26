@@ -123,7 +123,7 @@ function nameOf(data: unknown): string | undefined {
   return undefined;
 }
 
-// The Blob constructor copies its parts, so a view on a shared or pooled buffer is fine.
+// The Blob constructor copies its parts synchronously, so a view on a shared or pooled buffer is fine there.
 function part(bytes: Uint8Array): BlobPart {
   return bytes as Uint8Array<ArrayBuffer>;
 }
@@ -137,11 +137,14 @@ async function collect(
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      chunks.push(part(value));
+      // Copy before advancing the stream: producers may reuse the same backing buffer across chunks.
+      chunks.push(new Uint8Array(value));
     }
   } else {
     for await (const chunk of stream as AsyncIterable<Uint8Array>) {
-      chunks.push(part(typeof chunk === "string" ? new TextEncoder().encode(chunk) : chunk));
+      chunks.push(
+        typeof chunk === "string" ? new TextEncoder().encode(chunk) : new Uint8Array(chunk),
+      );
     }
   }
   return new Blob(chunks);

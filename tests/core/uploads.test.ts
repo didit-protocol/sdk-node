@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import Didit, {
+  APIConnectionError,
   ConfigurationError,
   fileFromPath,
   toFile,
@@ -199,4 +200,93 @@ describe("multipart bodies", () => {
     expect(calls).toHaveLength(2);
     expect(calls[1]!.files.front_image![0]!.bytes).toEqual([1, 2, 3]);
   });
+
+  it.each([
+    [
+      "an async iterable",
+      () =>
+        (async function* () {
+          const shared = Uint8Array.of(1);
+          await Promise.resolve();
+          yield shared;
+          await Promise.resolve();
+          shared[0] = 2;
+          yield shared;
+        })(),
+    ],
+    [
+      "a Web ReadableStream",
+      () => {
+        const shared = Uint8Array.of(0);
+        let pullCount = 0;
+        return new ReadableStream<Uint8Array>({
+          pull(controller) {
+            pullCount++;
+            if (pullCount === 1) {
+              shared[0] = 1;
+              controller.enqueue(shared);
+            } else if (pullCount === 2) {
+              shared[0] = 2;
+              controller.enqueue(shared);
+            } else {
+              controller.close();
+            }
+          },
+        });
+      },
+    ],
+  ])(
+    "preserves bytes from %s that reuses its backing buffer across initial request and retry",
+    async (_label, makeStream) => {
+      let attempt = 0;
+      const { fetch, calls } = fakeFetch(() =>
+        attempt++ === 0 ? { status: 429, headers: { "retry-after": "0" } } : { json: {} },
+      );
+      const didit = new Didit({ apiKey: "k", fetch, maxRetries: 1 });
+      await didit.idVerification.verify({ front_image: makeStream() });
+      expect(calls).toHaveLength(2);
+      expect(calls[0]!.files.front_image![0]!.bytes).toEqual([1, 2]);
+      expect(calls[1]!.files.front_image![0]!.bytes).toEqual([1, 2]);
+    },
+  );
+
+  it.each(["signal", "client fetchOptions.signal", "request fetchOptions.signal"] as const)(
+    "does not consume an upload stream when %s is already aborted",
+    async (which) => {
+      const controllers = {
+        signal: new AbortController(),
+        "client fetchOptions.signal": new AbortController(),
+        "request fetchOptions.signal": new AbortController(),
+      };
+      const reason = new Error(`aborted via ${which}`);
+      controllers[which].abort(reason);
+      let advances = 0;
+      async function* chunks(): AsyncGenerator<Uint8Array> {
+        advances++;
+        await Promise.resolve();
+        yield new Uint8Array([1, 2, 3]);
+      }
+      const { fetch, calls } = fakeFetch(() => ({ json: {} }));
+      const didit = new Didit({
+        apiKey: "k",
+        maxRetries: 0,
+        fetch,
+        fetchOptions: { signal: controllers["client fetchOptions.signal"].signal },
+      });
+      const error = await didit.idVerification
+        .verify(
+          { front_image: chunks() },
+          {
+            signal: controllers.signal.signal,
+            fetchOptions: { signal: controllers["request fetchOptions.signal"].signal },
+          },
+        )
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(APIConnectionError);
+      expect((error as Error).message).toMatch(/aborted/);
+      expect((error as Error).cause).toBe(reason);
+      expect(advances).toBe(0);
+      expect(calls).toHaveLength(0);
+    },
+  );
 });
