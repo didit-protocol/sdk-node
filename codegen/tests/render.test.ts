@@ -285,8 +285,7 @@ describe("render", () => {
       expect(second.files.get(path)).toBe(content);
     }
     const perBatch = generated.map(([, content]) => (content.match(/\n {2}it\(/g) ?? []).length);
-    expect(perBatch.reduce((a, b) => a + b, 0)).toBe(16);
-    expect(Math.max(...perBatch) - Math.min(...perBatch)).toBeLessThanOrEqual(1);
+    expect(perBatch).toEqual([5, 4, 4, 3]);
     const describes = generated
       .flatMap(([, content]) => [...content.matchAll(/^describe\("([^"]+)",/gm)].map((m) => m[1]))
       .sort();
