@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.71.1](https://github.com/didit-protocol/sdk-node/compare/v2.71.0...v2.71.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* snapshot upload stream chunks and check aborts early ([#358](https://github.com/didit-protocol/sdk-node/issues/358)) ([20167c2](https://github.com/didit-protocol/sdk-node/commit/20167c213b8aa2f96630eff43b5f36c4ef77a4b9))
+
 ## [2.71.0](https://github.com/didit-protocol/sdk-node/compare/v2.70.0...v2.71.0) (2026-12-26)
 
 
