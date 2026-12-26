@@ -419,7 +419,11 @@ describe("request encoding", () => {
   );
 
   it("serializes plain data through JSON.stringify without a JS replacer", async () => {
-    const { didit, calls } = client({}, () => ({ status: 201, json: {} }));
+    const { didit, calls } = client({}, () => ({
+      status: 201,
+      body: "{}",
+      contentType: "application/json",
+    }));
     const spy = vi.spyOn(JSON, "stringify");
     try {
       await didit.sessions.create({
