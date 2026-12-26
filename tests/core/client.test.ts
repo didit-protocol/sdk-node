@@ -363,6 +363,30 @@ describe("request encoding", () => {
       },
       readValue: (json: unknown) => (json as { metadata: { items: unknown[] } }).metadata.items[0],
     },
+    {
+      name: "object Proxy get trap",
+      makeMetadata: (get: () => number) =>
+        new Proxy(
+          { x: 1 },
+          {
+            get(target, key, receiver) {
+              return key === "x" ? get() : Reflect.get(target, key, receiver);
+            },
+          },
+        ),
+      readValue: (json: unknown) => (json as { metadata: { x: unknown } }).metadata.x,
+    },
+    {
+      name: "array Proxy get trap",
+      makeMetadata: (get: () => number) => ({
+        items: new Proxy([1], {
+          get(target, key, receiver) {
+            return key === "0" ? get() : Reflect.get(target, key, receiver);
+          },
+        }),
+      }),
+      readValue: (json: unknown) => (json as { metadata: { items: unknown[] } }).metadata.items[0],
+    },
   ];
 
   it.each(getterCases)(
