@@ -494,6 +494,110 @@ describe("request encoding", () => {
     expect(bad.calls).toHaveLength(0);
   });
 
+  it("handles callable values with toJSON across objects, arrays, root bodies and deep nesting", async () => {
+    const { didit, calls } = client({}, () => ({ status: 201, json: {} }));
+    const makeFn = () => () => undefined;
+    let once = 0;
+    const nestedDeep = (leaf: unknown): Record<string, unknown> => {
+      let cur: Record<string, unknown> = { leaf };
+      for (let i = 0; i < 66; i++) cur = { next: cur };
+      return cur;
+    };
+    await didit.sessions.create({
+      workflow_id: "wf",
+      metadata: {
+        prop: Object.assign(makeFn(), { toJSON: (key: string) => `prop:${key}` }),
+        bareProp: makeFn(),
+        once: Object.assign(makeFn(), { toJSON: () => (++once === 1 ? 1 : Number.NaN) }),
+        items: [Object.assign(makeFn(), { toJSON: (key: string) => `idx:${key}` }), makeFn()],
+        deepObj: nestedDeep(Object.assign(makeFn(), { toJSON: () => "deep-obj" })),
+        deepArr: nestedDeep([Object.assign(makeFn(), { toJSON: () => "deep-arr" })]),
+      },
+    });
+    expect(once).toBe(1);
+    const sent = calls[0]!.json as {
+      metadata: {
+        prop: unknown;
+        bareProp?: unknown;
+        once: unknown;
+        items: unknown[];
+        deepObj: Record<string, unknown>;
+        deepArr: Record<string, unknown>;
+      };
+    };
+    expect(sent.metadata.prop).toBe("prop:prop");
+    expect("bareProp" in sent.metadata).toBe(false);
+    expect(sent.metadata.once).toBe(1);
+    expect(sent.metadata.items).toEqual(["idx:0", null]);
+    const unwrapDeep = (obj: Record<string, unknown>): unknown => {
+      let cur: Record<string, unknown> = obj;
+      for (let i = 0; i < 66; i++) cur = cur.next as Record<string, unknown>;
+      return cur.leaf;
+    };
+    expect(unwrapDeep(sent.metadata.deepObj)).toBe("deep-obj");
+    expect(unwrapDeep(sent.metadata.deepArr)).toEqual(["deep-arr"]);
+
+    const rootClient = client({}, () => ({
+      body: new Uint8Array([1]),
+      contentType: "application/pdf",
+    }));
+    await rootClient.didit.walletScreening.screenPdf(
+      Object.assign(makeFn(), { toJSON: () => 42 }) as never,
+    );
+    expect(rootClient.calls[0]!.bodyText).toBe("42");
+
+    const bad = client();
+    await expect(
+      bad.didit.sessions.create({
+        workflow_id: "wf",
+        metadata: { items: [Object.assign(makeFn(), { toJSON: () => Number.NaN })] },
+      }),
+    ).rejects.toThrow(DiditError);
+    await expect(
+      bad.didit.sessions.create({
+        workflow_id: "wf",
+        metadata: { fn: Object.assign(makeFn(), { toJSON: () => Number.NaN }) },
+      }),
+    ).rejects.toThrow(DiditError);
+    expect(bad.calls).toHaveLength(0);
+  });
+
+  it("preserves JSON.rawJSON values across objects, arrays, toJSON, root bodies and deep nesting", async () => {
+    const rawJSON = (JSON as { rawJSON?: (text: string) => unknown }).rawJSON;
+    if (typeof rawJSON !== "function") return;
+    const big = "9007199254740993";
+    const nestedDeep = (leaf: unknown): Record<string, unknown> => {
+      let cur: Record<string, unknown> = { leaf };
+      for (let i = 0; i < 66; i++) cur = { next: cur };
+      return cur;
+    };
+    const { didit, calls } = client({}, () => ({ status: 201, json: {} }));
+    await didit.sessions.create({
+      workflow_id: "wf",
+      metadata: {
+        id: rawJSON(big),
+        ids: [rawJSON(big)],
+        fromToJSON: { toJSON: () => rawJSON(big) },
+        deepObj: nestedDeep(rawJSON(big)),
+        deepArr: nestedDeep([rawJSON(big)]),
+      },
+    });
+    const text = calls[0]!.bodyText;
+    expect(text).toContain(`"id":${big}`);
+    expect(text).toContain(`"ids":[${big}]`);
+    expect(text).toContain(`"fromToJSON":${big}`);
+    expect(text).toContain(`"leaf":${big}`);
+    expect(text).toContain(`"leaf":[${big}]`);
+    expect(text).not.toContain(`"rawJSON"`);
+
+    const rootClient = client({}, () => ({
+      body: new Uint8Array([1]),
+      contentType: "application/pdf",
+    }));
+    await rootClient.didit.walletScreening.screenPdf(rawJSON(big) as never);
+    expect(rootClient.calls[0]!.bodyText).toBe(big);
+  });
+
   it("sends a whole-body operation's params as the JSON body", async () => {
     const { didit, calls } = client({}, () => ({
       body: new Uint8Array([1]),

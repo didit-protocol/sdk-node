@@ -300,6 +300,9 @@ function setHeader(headers: Headers, name: string, value: string): void {
 
 const OBJECT_PROTO = Object.prototype;
 const NOT_BOXED = Symbol();
+const isRawJSON: ((value: unknown) => boolean) | undefined = (
+  JSON as { isRawJSON?: (value: unknown) => boolean }
+).isRawJSON;
 
 function unboxPrimitive(value: object): unknown {
   let n: number;
@@ -352,7 +355,7 @@ function snapshotObject(value: object, depth: number, stripToJSON: boolean): unk
       if (!Number.isFinite(v)) throw new TypeError(`${v} cannot be sent as JSON`);
       continue;
     }
-    if (typeof v === "object") {
+    if (typeof v === "object" || typeof v === "function") {
       setOwnDataProperty(out, key, snapshotJsonValue(v, key, depth + 1));
     } else if (typeof v === "bigint") {
       throw new TypeError("a BigInt cannot be sent as JSON");
@@ -376,7 +379,7 @@ function snapshotArray(value: readonly unknown[], depth: number): unknown[] {
     } else if (typeof item === "number") {
       if (!Number.isFinite(item)) throw new TypeError(`${item} cannot be sent as JSON`);
       out[i] = item;
-    } else if (typeof item === "object") {
+    } else if (typeof item === "object" || typeof item === "function") {
       out[i] = snapshotJsonValue(item, `${i}`, depth + 1);
     } else if (typeof item === "bigint") {
       throw new TypeError("a BigInt cannot be sent as JSON");
@@ -405,9 +408,13 @@ function snapshotAfterToJSON(value: unknown, depth: number): unknown {
   if (depth > 64) return snapshotDeepJsonValue(value, "", new Set(), false);
   if (Array.isArray(value)) return snapshotArray(value as readonly unknown[], depth);
   const proto: unknown = Object.getPrototypeOf(value);
-  if (proto !== OBJECT_PROTO && proto !== null) {
-    const unboxed = unboxPrimitive(value);
-    if (unboxed !== NOT_BOXED) return unboxed;
+  if (proto !== OBJECT_PROTO) {
+    if (proto === null) {
+      if (isRawJSON?.(value)) return value;
+    } else {
+      const unboxed = unboxPrimitive(value);
+      if (unboxed !== NOT_BOXED) return unboxed;
+    }
   }
   return snapshotObject(value, depth, true);
 }
@@ -431,7 +438,7 @@ function snapshotDeepJsonValue(
     return value;
   }
   if (typeof value === "bigint") throw new TypeError("a BigInt cannot be sent as JSON");
-  if (typeof value !== "object") return undefined;
+  if (typeof value !== "object" && typeof value !== "function") return undefined;
   if (allowToJSON) {
     const toJSON = (value as { toJSON?: unknown }).toJSON;
     if (typeof toJSON === "function") {
@@ -443,6 +450,7 @@ function snapshotDeepJsonValue(
       );
     }
   }
+  if (typeof value === "function") return undefined;
   if (seen.has(value)) throw new TypeError("Converting circular structure to JSON");
   seen.add(value);
   try {
@@ -455,9 +463,13 @@ function snapshotDeepJsonValue(
       return out;
     }
     const proto: unknown = Object.getPrototypeOf(value);
-    if (proto !== OBJECT_PROTO && proto !== null) {
-      const unboxed = unboxPrimitive(value);
-      if (unboxed !== NOT_BOXED) return unboxed;
+    if (proto !== OBJECT_PROTO) {
+      if (proto === null) {
+        if (isRawJSON?.(value)) return value;
+      } else {
+        const unboxed = unboxPrimitive(value);
+        if (unboxed !== NOT_BOXED) return unboxed;
+      }
     }
     const out: Record<string, unknown> = { ...(value as Record<string, unknown>) };
     if (!allowToJSON && typeof out.toJSON === "function") {
@@ -469,7 +481,7 @@ function snapshotDeepJsonValue(
         if (!Number.isFinite(v)) throw new TypeError(`${v} cannot be sent as JSON`);
       } else if (typeof v === "bigint") {
         throw new TypeError("a BigInt cannot be sent as JSON");
-      } else if (typeof v === "object" && v !== null) {
+      } else if ((typeof v === "object" && v !== null) || typeof v === "function") {
         setOwnDataProperty(out, prop, snapshotDeepJsonValue(v, prop, seen, true));
       }
     }
@@ -498,7 +510,17 @@ function snapshotJsonValue(value: unknown, key: string, depth: number): unknown 
     return value;
   }
   if (typeof value === "bigint") throw new TypeError("a BigInt cannot be sent as JSON");
-  if (typeof value !== "object") return undefined;
+  if (typeof value !== "object") {
+    if (typeof value !== "function") return undefined;
+    if (depth > 64) {
+      return snapshotDeepJsonValue(value, key, new Set(), true);
+    }
+    const toJSON = (value as { toJSON?: unknown }).toJSON;
+    if (typeof toJSON === "function") {
+      return snapshotAfterToJSON((toJSON as (k: string) => unknown).call(value, key), depth + 1);
+    }
+    return undefined;
+  }
   if (depth > 64) {
     return snapshotDeepJsonValue(value, key, new Set(), true);
   }
@@ -510,9 +532,13 @@ function snapshotJsonValue(value: unknown, key: string, depth: number): unknown 
     return snapshotArray(value as readonly unknown[], depth);
   }
   const proto: unknown = Object.getPrototypeOf(value);
-  if (proto !== OBJECT_PROTO && proto !== null) {
-    const unboxed = unboxPrimitive(value);
-    if (unboxed !== NOT_BOXED) return unboxed;
+  if (proto !== OBJECT_PROTO) {
+    if (proto === null) {
+      if (isRawJSON?.(value)) return value;
+    } else {
+      const unboxed = unboxPrimitive(value);
+      if (unboxed !== NOT_BOXED) return unboxed;
+    }
   }
   return snapshotObject(value, depth, false);
 }
