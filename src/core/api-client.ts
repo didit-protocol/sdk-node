@@ -306,56 +306,11 @@ function jsonReplacer(_key: string, v: unknown): unknown {
   return v;
 }
 
-/**
- * Validate `value` for non-finite numbers and BigInt so the common case can use
- * V8's fast C++ `JSON.stringify(value)` path without a per-property JS replacer.
- * Returns `false` if a custom `toJSON`, accessor property, or deep/cyclic structure
- * requires the replacer.
- */
-function canFastStringify(value: unknown, depth: number): boolean {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "boolean" ||
-    value === undefined
-  ) {
-    return true;
-  }
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new TypeError(`${value} cannot be sent as JSON`);
-    return true;
-  }
-  if (typeof value === "bigint") {
-    throw new TypeError("a BigInt cannot be sent as JSON");
-  }
-  if (typeof value !== "object") return true;
-  if (depth > 64) return false;
-  if (value instanceof Date) return !Object.prototype.hasOwnProperty.call(value, "toJSON");
-  if ("toJSON" in value) return false;
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i++) {
-      const desc = Object.getOwnPropertyDescriptor(value, i);
-      if (desc === undefined) {
-        if (i in value) return false;
-        continue;
-      }
-      if (!("value" in desc)) return false;
-      if (!canFastStringify(desc.value, depth + 1)) return false;
-    }
-    return true;
-  }
-  const record = value as Record<string, unknown>;
-  for (const key of Object.keys(record)) {
-    const desc = Object.getOwnPropertyDescriptor(record, key);
-    if (desc === undefined || !("value" in desc)) return false;
-    if (!canFastStringify(desc.value, depth + 1)) return false;
-  }
-  return true;
-}
-
 function jsonBody(value: unknown): string {
   try {
-    return canFastStringify(value, 0) ? JSON.stringify(value) : JSON.stringify(value, jsonReplacer);
+    // Validate during serialization so getters, Proxy get traps and toJSON are read once
+    // and descriptor values are never trusted over actual reads.
+    return JSON.stringify(value, jsonReplacer);
   } catch (error) {
     throw new DiditError(`The request body cannot be sent as JSON: ${(error as Error).message}`, {
       cause: error,
