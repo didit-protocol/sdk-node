@@ -503,7 +503,7 @@ export interface AMLScreeningHitsScoreBreakdown {
 }
 
 export interface AMLScreeningHitsWarningMatches {
-  /** Name of the warning list publisher */
+  /** Publication name for Mexico SAT Article 69 (No localizados and Firmes) and Article 69-B (Listado completo). Otherwise, the publisher’s name. */
   list_name?: string;
   /** Name matched in the warning list */
   matched_name?: string;
