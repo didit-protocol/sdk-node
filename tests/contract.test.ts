@@ -66,10 +66,13 @@ describe("contract", () => {
     const verification = model.operations.filter((op) => op.api === "verification");
     const account = model.operations.filter((op) => op.api === "account");
     const server = model.operations.filter((op) => op.sdk.server);
-    // Every account operation is a server operation; the device and end-user token
-    // operations of the verification API are not exposed.
-    expect(account.every((op) => op.sdk.server)).toBe(true);
-    expect(server.length).toBe(verification.filter((op) => op.sdk.server).length + account.length);
+    // The device, end-user token and public operations are not exposed. In the account
+    // API only its public sign-in operations may be left out.
+    const hidden = account.filter((op) => !op.sdk.server);
+    expect(hidden.filter((op) => op.sdk.auth !== "public").map((op) => op.key)).toEqual([]);
+    expect(server.length).toBe(
+      verification.filter((op) => op.sdk.server).length + account.length - hidden.length,
+    );
     expect(actual.size).toBe(server.length);
   });
 
@@ -104,8 +107,8 @@ describe("contract", () => {
 
   it("never exposes device, end-user token or public operations", () => {
     for (const op of model.operations.filter((o) => !o.sdk.server)) {
-      expect(["device_token", "public", "none"]).toContain(op.sdk.auth);
-      expect(op.api).toBe("verification");
+      const allowed = op.api === "account" ? ["public"] : ["device_token", "public", "none"];
+      expect(allowed, op.key).toContain(op.sdk.auth);
     }
   });
 

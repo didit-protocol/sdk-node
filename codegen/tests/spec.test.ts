@@ -124,8 +124,8 @@ describe("load", () => {
     const model = load(fileURLToPath(new URL("../../openapi", import.meta.url)));
     const server = model.operations.filter((o) => o.sdk.server);
     expect(server.length).toBeGreaterThan(200);
-    expect(model.operations.filter((o) => o.api === "account").every((o) => o.sdk.server)).toBe(
-      true,
-    );
+    // Only the public sign-in operations of the account API are not server operations.
+    const hidden = model.operations.filter((o) => o.api === "account" && !o.sdk.server);
+    expect(hidden.filter((o) => o.sdk.auth !== "public").map((o) => o.key)).toEqual([]);
   });
 });
