@@ -2,7 +2,7 @@
 
 # API reference
 
-Every method of `@didit-protocol/sdk-node`: 556 methods, generated from `openapi/`. Path parameters are positional, the other fields go in one `params` object, and every method takes request options as its last argument. Every type named here is exported from the package. _Application scoped_ methods need the `organizationId` and `applicationId` client options; a _page_ can be iterated with `for await`. Webhook verification and Authentication are described in the README.
+Every method of `@didit-protocol/sdk-node`: 557 methods, generated from `openapi/`. Path parameters are positional, the other fields go in one `params` object, and every method takes request options as its last argument. Every type named here is exported from the package. _Application scoped_ methods need the `organizationId` and `applicationId` client options; a _page_ can be iterated with `for await`. Webhook verification and Authentication are described in the README.
 
 ## `didit.account`
 
@@ -741,6 +741,7 @@ Every method of `@didit-protocol/sdk-node`: 556 methods, generated from `openapi
 | `didit.pricing.bankVerificationCoverage()`               | `GET /v3/organization/bank-verification-coverage/`           | `BankVerificationCoverage`        |       |
 | `didit.pricing.idVerificationMethods()`                  | `GET /v3/organization/id-verification-methods-pricing/`      | `IdVerificationMethodsPricing`    |       |
 | `didit.pricing.kybRegistry()`                            | `GET /v3/organization/kyb-registry-pricing/`                 | `KYBRegistryPricing`              |       |
+| `didit.pricing.phoneLookup()`                            | `GET /v3/organization/phone-lookup-pricing/`                 | `PhoneLookupPricing`              |       |
 | `didit.pricing.phoneVerification()`                      | `GET /v3/organization/phone-verification-pricing/`           | `PhoneVerificationPricing`        |       |
 | `didit.pricing.priceBook()`                              | `GET /v3/organization/price-book/`                           | `PublicPriceBook`                 |       |
 

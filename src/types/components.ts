@@ -8016,6 +8016,18 @@ export interface PhoneListMatch {
   type: "number" | "prefix" | "country" | "network" | (string & {});
 }
 
+/** The list price of an add-on, before your plan discount, and what the lookup costs with it. */
+export interface PhoneLookupAddOnPrice {
+  /** List price of the add-on alone in USD, charged on top of the lookup it is added to. */
+  price_usd: string;
+  /** The same price in EUR. */
+  price_eur: string;
+  /** The lookup tier the add-on needs and is charged on top of. */
+  add_on_to: string;
+  /** What the lookup costs with the add-on in USD: the `price_usd` of the tier in `add_on_to` plus this `price_usd`. */
+  total_price_usd: string;
+}
+
 export interface PhoneLookupList {
   /** Rows that match the filters. */
   count?: number;
@@ -8025,6 +8037,24 @@ export interface PhoneLookupList {
   previous?: string | null;
   /** The rows, newest first. */
   results?: PhoneLookupSummary[];
+}
+
+/** The list price of one lookup, before your plan discount. */
+export interface PhoneLookupPrice {
+  /** List price in USD, as a decimal string with four decimals. */
+  price_usd: string;
+  /** The same price in EUR. */
+  price_eur: string;
+}
+
+/** The list prices of a phone lookup, the same in every country. `basic` and `risk` are alternatives; `social` is charged on top of `risk`. */
+export interface PhoneLookupPricing {
+  /** A basic lookup: line type, current carrier, porting status, country and validity. */
+  basic: PhoneLookupPrice;
+  /** A risk and intelligence lookup: everything in the basic lookup plus the phone intelligence block. */
+  risk: PhoneLookupPrice;
+  /** The social profiles add-on (`enable_social: true`): the online platforms the number is registered on. */
+  social: PhoneLookupAddOnPrice;
 }
 
 /** One result from your application's Phone risk lookup history. */

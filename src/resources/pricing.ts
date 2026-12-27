@@ -10,6 +10,7 @@ import type {
   BankVerificationPricing,
   IdVerificationMethodsPricing,
   KYBRegistryPricing,
+  PhoneLookupPricing,
   PhoneVerificationPricing,
   PublicPriceBook,
 } from "../types/components.js";
@@ -39,6 +40,11 @@ const PRICING_ID_VERIFICATION_METHODS: OperationSpec = {
 const PRICING_KYB_REGISTRY: OperationSpec = {
   method: "GET",
   path: "/v3/organization/kyb-registry-pricing/",
+  auth: "none",
+};
+const PRICING_PHONE_LOOKUP: OperationSpec = {
+  method: "GET",
+  path: "/v3/organization/phone-lookup-pricing/",
   auth: "none",
 };
 const PRICING_PHONE_VERIFICATION: OperationSpec = {
@@ -135,6 +141,25 @@ export class Pricing extends APIResource {
    */
   kybRegistry(options?: RequestOptions): APIPromise<KYBRegistryPricing> {
     return this._client.request(PRICING_KYB_REGISTRY, [], undefined, options);
+  }
+
+  /**
+   * Get phone lookup prices (public, unauthenticated)
+   *
+   * Returns the list price of a phone lookup (`POST /v3/phone/risk/`), the same in every country. Use it to quote phone lookups before you integrate, or to show their prices in your own product.
+   *
+   * `basic` and `risk` are the tiers a lookup is requested at, by the value you send in `tier`. They are alternatives: one lookup is charged as `basic` or as `risk`, never as both.
+   *
+   * `social` is not a tier here but an add-on: the social profiles you ask for with `enable_social: true`, charged on top of the lookup named in `add_on_to` (`risk`). The API refuses it on a `basic` lookup. `total_price_usd` is what the lookup costs with it, the `risk` price and the `social` price together.
+   *
+   * Public: send no auth header. The response contains no organization data and is the same for every caller. It is cached publicly for five minutes, may be served stale for five more while it refreshes, and carries an `ETag`. A server-side client can send it back in `If-None-Match` to get a `304 Not Modified` when nothing changed. The same response is served at `/v1/organization/phone-lookup-pricing/`.
+   *
+   * Lookups are charged in USD; the EUR amounts are converted at Didit's current exchange rate. These are list prices before your plan discount. A negotiated or contract price replaces the list price for your organization. For the price of verification codes and messages by country, see `GET /v3/organization/phone-verification-pricing/`.
+   *
+   * `GET /v3/organization/phone-lookup-pricing/`
+   */
+  phoneLookup(options?: RequestOptions): APIPromise<PhoneLookupPricing> {
+    return this._client.request(PRICING_PHONE_LOOKUP, [], undefined, options);
   }
 
   /**
