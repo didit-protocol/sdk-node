@@ -17351,7 +17351,7 @@
                     "properties": {
                       "ip": {
                         "type": "string",
-                        "description": "IP address of the end user's device. IPv4 or IPv6.",
+                        "description": "Optional. You can send the IP address of your user's device if your own legal basis allows it. It helps detect automated abuse. IPv4 or IPv6.",
                         "example": "192.0.2.1"
                       },
                       "device_id": {
@@ -25478,7 +25478,7 @@
             }
           },
           "400": {
-            "description": "Validation error. Common causes: a top-level key outside the accepted whitelist (e.g. `workflow_type`), an unknown `feature` value, a feature placed before its dependency (e.g., `FACE_MATCH` before `OCR`), a passive feature (`AML`, `IP_ANALYSIS`, `DATABASE_VALIDATION`, `KYB_KEY_PEOPLE`) used as the first step, a `QUESTIONNAIRE` feature whose `config.questionnaire_uuid` does not exist for this application, a `SIGNATURE` feature that would go live with no document to sign, a `SIGNATURE` feature at `signature_level: \"aes\"` while Advanced (AES) is not available (`aes_not_available`, see `signature_availability` on the workflow), or an out-of-range threshold. Body is a DRF validation error object — keys are field names, values are arrays of human-readable messages. A `KYB_REGISTRY` feature that sends a nonempty `kyb_accepted_countries` without `kyb_registry_countries_config` is rejected when none of the listed countries has a company registry the check can search. The message is nested at `features.nodes.<node_id>.config.kyb_accepted_countries`, where `<node_id>` is `kyb_registry` for the first `KYB_REGISTRY` feature and `kyb_registry_2` for a second one. A `DATABASE_VALIDATION` feature whose `database_validation_countries` names a renamed service under both its ids (Brazil's `bra_death_check`, now `bra_cpf_name_check`) is refused too: both ids run one check. The message is nested under `features`, at the feature's node and country (`features.nodes.database_validation.config.database_validation_countries.BRA`). An `OCR` (ID Verification) feature that leaves no way to verify is refused with HTTP 400 (\"This workflow's ID Verification step leaves this session no way to verify: no document of the requested types to scan, no wallet your application can use and no ID lookup. Change the workflow's ID Verification methods or the session's expected document types.\"). That is a step with no enabled document type for any country that has no other way to finish, in either of two cases: only a wallet the application cannot use yet (still waiting for onboarding), or only a configured EUDI wallet on a white-labelled workflow served from a custom domain, which cannot host EUDI sign-ins (the same step is accepted on Didit's own domain). The same rule applies when you turn `is_white_label_enabled` on or publish a stored draft. A country left with no way is fine while another country has one. The message is nested at `features.nodes.<node_id>.config.documents_allowed`, for every ID Verification node the stored workflow has; a workflow saved without a graph names the field itself, `documents_allowed`. A withdrawn or unavailable ID lookup source in a newly submitted configuration is rejected under `methods` of the node config (`features.nodes.<node_id>.config.methods`), not under `documents_allowed`. Re-checking a stored workflow (publishing it, turning `is_white_label_enabled` on, or activating its type) is different: it reports each unusable stored step under `features.nodes.<node_id>.config.documents_allowed` for a graph workflow, or under `documents_allowed` for a workflow stored without a graph, including a step whose only way was a lookup source withdrawn since it was saved.",
+            "description": "Validation error. Common causes: a top-level key outside the accepted whitelist (e.g. `workflow_type`), an unknown `feature` value, a feature placed before its dependency (e.g., `FACE_MATCH` before `OCR`), a passive feature (`AML`, `IP_ANALYSIS`, `DATABASE_VALIDATION`, `KYB_KEY_PEOPLE`) used as the first step, a `QUESTIONNAIRE` feature whose `config.questionnaire_uuid` does not exist for this application, a `SIGNATURE` feature that would go live with no document to sign, a `SIGNATURE` feature at `signature_level: \"aes\"` while Advanced (AES) is not available (`aes_not_available`, see `signature_availability` on the workflow), or an out-of-range threshold. You can save a draft with a draft or inactive questionnaire. If you publish with `features`, each `QUESTIONNAIRE` step must reference an active, published questionnaire in this application. Otherwise, the node’s `config.questionnaire_uuid` reports: “Questionnaire is not an active, published form of this application, so participants could not load it. Publish it first or select a published questionnaire.” Body is a DRF validation error object — keys are field names, values are arrays of human-readable messages. A `KYB_REGISTRY` feature that sends a nonempty `kyb_accepted_countries` without `kyb_registry_countries_config` is rejected when none of the listed countries has a company registry the check can search. The message is nested at `features.nodes.<node_id>.config.kyb_accepted_countries`, where `<node_id>` is `kyb_registry` for the first `KYB_REGISTRY` feature and `kyb_registry_2` for a second one. A `DATABASE_VALIDATION` feature whose `database_validation_countries` names a renamed service under both its ids (Brazil's `bra_death_check`, now `bra_cpf_name_check`) is refused too: both ids run one check. The message is nested under `features`, at the feature's node and country (`features.nodes.database_validation.config.database_validation_countries.BRA`). An `OCR` (ID Verification) feature that leaves no way to verify is refused with HTTP 400 (\"This workflow's ID Verification step leaves this session no way to verify: no document of the requested types to scan, no wallet your application can use and no ID lookup. Change the workflow's ID Verification methods or the session's expected document types.\"). That is a step with no enabled document type for any country that has no other way to finish, in either of two cases: only a wallet the application cannot use yet (still waiting for onboarding), or only a configured EUDI wallet on a white-labelled workflow served from a custom domain, which cannot host EUDI sign-ins (the same step is accepted on Didit's own domain). The same rule applies when you turn `is_white_label_enabled` on or publish a stored draft. A country left with no way is fine while another country has one. The message is nested at `features.nodes.<node_id>.config.documents_allowed`, for every ID Verification node the stored workflow has; a workflow saved without a graph names the field itself, `documents_allowed`. A withdrawn or unavailable ID lookup source in a newly submitted configuration is rejected under `methods` of the node config (`features.nodes.<node_id>.config.methods`), not under `documents_allowed`. Re-checking a stored workflow (publishing it, turning `is_white_label_enabled` on, or activating its type) is different: it reports each unusable stored step under `features.nodes.<node_id>.config.documents_allowed` for a graph workflow, or under `documents_allowed` for a workflow stored without a graph, including a step whose only way was a lookup source withdrawn since it was saved.",
             "content": {
               "application/json": {
                 "examples": {
@@ -25987,7 +25987,7 @@
             }
           },
           "400": {
-            "description": "Validation error — a top-level key outside the accepted whitelist, an unknown feature, invalid ordering, out-of-range threshold, referencing a non-existent questionnaire, a `SIGNATURE` feature that would go live with no document to sign, a new `SIGNATURE` feature at `signature_level: \"aes\"` while Advanced (AES) is not available (`aes_not_available`, see `signature_availability` on the workflow; a step that already stores `aes` keeps it), or `status: \"draft\"` sent for a published version (`\"Cannot revert a published version to draft.\"`). The response body is a DRF validation error keyed by field name. A `KYB_REGISTRY` feature that sends a nonempty `kyb_accepted_countries` without `kyb_registry_countries_config` is rejected when none of the listed countries has a company registry the check can search. The message is nested at `features.nodes.<node_id>.config.kyb_accepted_countries`, where `<node_id>` is `kyb_registry` for the first `KYB_REGISTRY` feature and `kyb_registry_2` for a second one. A `DATABASE_VALIDATION` feature whose `database_validation_countries` names a renamed service under both its ids (Brazil's `bra_death_check`, now `bra_cpf_name_check`) is refused too: both ids run one check. The message is nested under `features`, at the feature's node and country (`features.nodes.database_validation.config.database_validation_countries.BRA`). An `OCR` (ID Verification) feature that leaves no way to verify is refused with HTTP 400 (\"This workflow's ID Verification step leaves this session no way to verify: no document of the requested types to scan, no wallet your application can use and no ID lookup. Change the workflow's ID Verification methods or the session's expected document types.\"). That is a step with no enabled document type for any country that has no other way to finish, in either of two cases: only a wallet the application cannot use yet (still waiting for onboarding), or only a configured EUDI wallet on a white-labelled workflow served from a custom domain, which cannot host EUDI sign-ins (the same step is accepted on Didit's own domain). The same rule applies when you turn `is_white_label_enabled` on or publish a stored draft. A country left with no way is fine while another country has one. The message is nested at `features.nodes.<node_id>.config.documents_allowed`, for every ID Verification node the stored workflow has; a workflow saved without a graph names the field itself, `documents_allowed`. A withdrawn or unavailable ID lookup source in a newly submitted configuration is rejected under `methods` of the node config (`features.nodes.<node_id>.config.methods`), not under `documents_allowed`. Re-checking a stored workflow (publishing it, turning `is_white_label_enabled` on, or activating its type) is different: it reports each unusable stored step under `features.nodes.<node_id>.config.documents_allowed` for a graph workflow, or under `documents_allowed` for a workflow stored without a graph, including a step whose only way was a lookup source withdrawn since it was saved.",
+            "description": "Validation error — a top-level key outside the accepted whitelist, an unknown feature, invalid ordering, out-of-range threshold, referencing a non-existent questionnaire, a `SIGNATURE` feature that would go live with no document to sign, a new `SIGNATURE` feature at `signature_level: \"aes\"` while Advanced (AES) is not available (`aes_not_available`, see `signature_availability` on the workflow; a step that already stores `aes` keeps it), or `status: \"draft\"` sent for a published version (`\"Cannot revert a published version to draft.\"`). The response body is a DRF validation error keyed by field name. You can save a draft with a draft or inactive questionnaire. If you publish with `features`, each `QUESTIONNAIRE` step must reference an active, published questionnaire in this application. Otherwise, the node’s `config.questionnaire_uuid` reports: “Questionnaire is not an active, published form of this application, so participants could not load it. Publish it first or select a published questionnaire.” When you publish a workflow stored without a graph, a draft or inactive questionnaire on an enabled step returns this error on `questionnaire`. In-place edits that leave the published workflow’s questionnaire settings unchanged do not trigger this check. A `KYB_REGISTRY` feature that sends a nonempty `kyb_accepted_countries` without `kyb_registry_countries_config` is rejected when none of the listed countries has a company registry the check can search. The message is nested at `features.nodes.<node_id>.config.kyb_accepted_countries`, where `<node_id>` is `kyb_registry` for the first `KYB_REGISTRY` feature and `kyb_registry_2` for a second one. A `DATABASE_VALIDATION` feature whose `database_validation_countries` names a renamed service under both its ids (Brazil's `bra_death_check`, now `bra_cpf_name_check`) is refused too: both ids run one check. The message is nested under `features`, at the feature's node and country (`features.nodes.database_validation.config.database_validation_countries.BRA`). An `OCR` (ID Verification) feature that leaves no way to verify is refused with HTTP 400 (\"This workflow's ID Verification step leaves this session no way to verify: no document of the requested types to scan, no wallet your application can use and no ID lookup. Change the workflow's ID Verification methods or the session's expected document types.\"). That is a step with no enabled document type for any country that has no other way to finish, in either of two cases: only a wallet the application cannot use yet (still waiting for onboarding), or only a configured EUDI wallet on a white-labelled workflow served from a custom domain, which cannot host EUDI sign-ins (the same step is accepted on Didit's own domain). The same rule applies when you turn `is_white_label_enabled` on or publish a stored draft. A country left with no way is fine while another country has one. The message is nested at `features.nodes.<node_id>.config.documents_allowed`, for every ID Verification node the stored workflow has; a workflow saved without a graph names the field itself, `documents_allowed`. A withdrawn or unavailable ID lookup source in a newly submitted configuration is rejected under `methods` of the node config (`features.nodes.<node_id>.config.methods`), not under `documents_allowed`. Re-checking a stored workflow (publishing it, turning `is_white_label_enabled` on, or activating its type) is different: it reports each unusable stored step under `features.nodes.<node_id>.config.documents_allowed` for a graph workflow, or under `documents_allowed` for a workflow stored without a graph, including a step whose only way was a lookup source withdrawn since it was saved.",
             "content": {
               "application/json": {
                 "examples": {
@@ -119755,6 +119755,93 @@
         }
       }
     },
+    "/v3/organization/phone-lookup-pricing/": {
+      "get": {
+        "summary": "Get phone lookup prices (public, unauthenticated)",
+        "description": "Returns the list price of a phone lookup (`POST /v3/phone/risk/`), the same in every country. Use it to quote phone lookups before you integrate, or to show their prices in your own product.\n\n`basic` and `risk` are the tiers a lookup is requested at, by the value you send in `tier`. They are alternatives: one lookup is charged as `basic` or as `risk`, never as both.\n\n`social` is not a tier here but an add-on: the social profiles you ask for with `enable_social: true`, charged on top of the lookup named in `add_on_to` (`risk`). The API refuses it on a `basic` lookup. `total_price_usd` is what the lookup costs with it, the `risk` price and the `social` price together.\n\nPublic: send no auth header. The response contains no organization data and is the same for every caller. It is cached publicly for five minutes, may be served stale for five more while it refreshes, and carries an `ETag`. A server-side client can send it back in `If-None-Match` to get a `304 Not Modified` when nothing changed. The same response is served at `/v1/organization/phone-lookup-pricing/`.\n\nLookups are charged in USD; the EUR amounts are converted at Didit's current exchange rate. These are list prices before your plan discount. A negotiated or contract price replaces the list price for your organization. For the price of verification codes and messages by country, see `GET /v3/organization/phone-verification-pricing/`.",
+        "operationId": "get_v3_phone_lookup_pricing",
+        "tags": [
+          "Pricing"
+        ],
+        "security": [
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The `ETag` of a price list you already hold: the response is `304 Not Modified`, with no body, when nothing changed. For server-side clients: a browser page cannot send this header to this endpoint across origins.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "curl",
+            "source": "curl -fsS https://verification.didit.me/v3/organization/phone-lookup-pricing/"
+          }
+        ],
+        "x-didit-sdk": {
+          "resource": "pricing",
+          "method": "phone_lookup",
+          "auth": "none",
+          "server": true
+        },
+        "responses": {
+          "200": {
+            "description": "Phone lookup list prices.",
+            "headers": {
+              "ETag": {
+                "description": "A weak validator of the response body, to send back in `If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "Public, cached for five minutes, then served stale for up to five more while it refreshes.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneLookupPricing"
+                },
+                "examples": {
+                  "Phone lookup prices": {
+                    "summary": "Both tiers and the social profiles add-on",
+                    "value": {
+                      "basic": {
+                        "price_usd": "0.0060",
+                        "price_eur": "0.0055"
+                      },
+                      "risk": {
+                        "price_usd": "0.0400",
+                        "price_eur": "0.0369"
+                      },
+                      "social": {
+                        "price_usd": "0.0500",
+                        "price_eur": "0.0462",
+                        "add_on_to": "risk",
+                        "total_price_usd": "0.0900"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: the `ETag` you sent in `If-None-Match` still matches. No body."
+          }
+        }
+      }
+    },
     "/v3/organization/id-verification-methods-pricing/": {
       "get": {
         "summary": "Get ID verification and digital ID wallet prices (public, unauthenticated)",
@@ -173084,6 +173171,98 @@
         "description": "Phone list prices, keyed by the two-letter code of each destination in Didit's phone catalog: ISO 3166-1 alpha-2 country codes, plus `XK` for Kosovo. A country the catalog does not list has no entry.",
         "additionalProperties": {
           "$ref": "#/components/schemas/PhoneVerificationCountryPricing"
+        }
+      },
+      "PhoneLookupPricing": {
+        "type": "object",
+        "description": "The list prices of a phone lookup, the same in every country. `basic` and `risk` are alternatives; `social` is charged on top of `risk`.",
+        "required": [
+          "basic",
+          "risk",
+          "social"
+        ],
+        "properties": {
+          "basic": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhoneLookupPrice"
+              }
+            ],
+            "description": "A basic lookup: line type, current carrier, porting status, country and validity."
+          },
+          "risk": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhoneLookupPrice"
+              }
+            ],
+            "description": "A risk and intelligence lookup: everything in the basic lookup plus the phone intelligence block."
+          },
+          "social": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhoneLookupAddOnPrice"
+              }
+            ],
+            "description": "The social profiles add-on (`enable_social: true`): the online platforms the number is registered on."
+          }
+        }
+      },
+      "PhoneLookupPrice": {
+        "type": "object",
+        "description": "The list price of one lookup, before your plan discount.",
+        "required": [
+          "price_usd",
+          "price_eur"
+        ],
+        "properties": {
+          "price_usd": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{4}$",
+            "description": "List price in USD, as a decimal string with four decimals.",
+            "example": "0.0400"
+          },
+          "price_eur": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{4}$",
+            "description": "The same price in EUR.",
+            "example": "0.0369"
+          }
+        }
+      },
+      "PhoneLookupAddOnPrice": {
+        "type": "object",
+        "description": "The list price of an add-on, before your plan discount, and what the lookup costs with it.",
+        "required": [
+          "price_usd",
+          "price_eur",
+          "add_on_to",
+          "total_price_usd"
+        ],
+        "properties": {
+          "price_usd": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{4}$",
+            "description": "List price of the add-on alone in USD, charged on top of the lookup it is added to.",
+            "example": "0.0500"
+          },
+          "price_eur": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{4}$",
+            "description": "The same price in EUR.",
+            "example": "0.0462"
+          },
+          "add_on_to": {
+            "type": "string",
+            "description": "The lookup tier the add-on needs and is charged on top of.",
+            "example": "risk"
+          },
+          "total_price_usd": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{4}$",
+            "description": "What the lookup costs with the add-on in USD: the `price_usd` of the tier in `add_on_to` plus this `price_usd`.",
+            "example": "0.0900"
+          }
         }
       },
       "PhoneVerificationCountryPricing": {

@@ -606,7 +606,7 @@ export interface PhoneSendCodeParamsOptions {
 
 /** Optional device and network signals about the end user, forwarded to the anti-fraud layer to improve detection of abusive or automated traffic. All fields are optional. */
 export interface PhoneSendCodeParamsSignals {
-  /** IP address of the end user's device. IPv4 or IPv6. */
+  /** Optional. You can send the IP address of your user's device if your own legal basis allows it. It helps detect automated abuse. IPv4 or IPv6. */
   ip?: string;
   /** Unique identifier of the end user's device. Android: `ANDROID_ID`; iOS: `identifierForVendor`. */
   device_id?: string;

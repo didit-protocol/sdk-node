@@ -11,120 +11,75 @@ import {
   responseExample,
 } from "../helpers/mock-api.js";
 
-describe("address_validation", () => {
-  it("address_validation.validate: POST /v3/address-validation/", async () => {
+describe("analytics", () => {
+  it("analytics.retrieve: GET /v3/organization/{organization_id}/application/{application_id}/analytics/", async () => {
     const { client, calls } = mockClient({
       status: 200,
-      json: responseExample("POST /v3/address-validation/"),
+      json: responseExample(
+        "GET /v3/organization/{organization_id}/application/{application_id}/analytics/",
+      ),
     });
-    const result = await client.addressValidation.validate({ country: "US" });
-    expect(calls).toHaveLength(1);
-    const request = calls[0]!;
-    expect(request.method).toBe("POST");
-    expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/address-validation/");
-    expect(request.query).toEqual({});
-    expectAuth(request, "api_key");
-    expect(request.headers.get("accept")).toBe("application/json");
-    expect(request.contentType).toBe("application/json");
-    expect(request.json).toEqual({ country: "US" });
-    expectMatchesExample(result, responseExample("POST /v3/address-validation/"));
-  });
-});
-
-describe("aml_monitoring", () => {
-  it("aml_monitoring.retrieve_job: GET /v3/aml-monitoring/jobs/{job_id}/", async () => {
-    const { client, calls } = mockClient({
-      status: 200,
-      json: responseExample("GET /v3/aml-monitoring/jobs/{job_id}/"),
+    const result = await client.analytics.retrieve({
+      start_date: "2026-10-01",
+      end_date: "2026-10-15",
+      widget_keys: "tx_count_total,tx_count_daily",
+      workflow_ids: "33333333-4444-5555-6666-777777777777",
+      versions: "3,4",
+      branch_path_ids: "default",
+      transaction_type: "finance",
+      action_type: "withdrawal",
+      currency_type: "crypto",
     });
-    const result = await client.amlMonitoring.retrieveJob("job-id-1");
     expect(calls).toHaveLength(1);
     const request = calls[0]!;
     expect(request.method).toBe("GET");
     expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/aml-monitoring/jobs/job-id-1/");
-    expect(request.query).toEqual({});
+    expect(request.path).toBe("/v3/organization/org-123/application/app-456/analytics/");
+    expect(request.query).toEqual({
+      start_date: "2026-10-01",
+      end_date: "2026-10-15",
+      widget_keys: "tx_count_total,tx_count_daily",
+      workflow_ids: "33333333-4444-5555-6666-777777777777",
+      versions: "3,4",
+      branch_path_ids: "default",
+      transaction_type: "finance",
+      action_type: "withdrawal",
+      currency_type: "crypto",
+    });
     expectAuth(request, "api_key");
     expect(request.headers.get("accept")).toBe("application/json");
     expect(request.bodyText).toBe("");
-    expectMatchesExample(result, responseExample("GET /v3/aml-monitoring/jobs/{job_id}/"));
+    expectMatchesExample(
+      result,
+      responseExample(
+        "GET /v3/organization/{organization_id}/application/{application_id}/analytics/",
+      ),
+    );
   });
-});
 
-describe("billing", () => {
-  it("billing.retrieve_balance: GET /v3/billing/balance/", async () => {
+  it("analytics.retrieve_today: GET /v3/organization/{organization_id}/application/{application_id}/analytics/today/", async () => {
     const { client, calls } = mockClient({
       status: 200,
-      json: responseExample("GET /v3/billing/balance/"),
+      json: responseExample(
+        "GET /v3/organization/{organization_id}/application/{application_id}/analytics/today/",
+      ),
     });
-    const result = await client.billing.retrieveBalance();
+    const result = await client.analytics.retrieveToday({ tz: "Europe/Madrid" });
     expect(calls).toHaveLength(1);
     const request = calls[0]!;
     expect(request.method).toBe("GET");
     expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/billing/balance/");
-    expect(request.query).toEqual({});
+    expect(request.path).toBe("/v3/organization/org-123/application/app-456/analytics/today/");
+    expect(request.query).toEqual({ tz: "Europe/Madrid" });
     expectAuth(request, "api_key");
     expect(request.headers.get("accept")).toBe("application/json");
     expect(request.bodyText).toBe("");
-    expectMatchesExample(result, responseExample("GET /v3/billing/balance/"));
-  });
-
-  it("billing.top_up: POST /v3/billing/top-up/", async () => {
-    const { client, calls } = mockClient({
-      status: 200,
-      json: responseExample("POST /v3/billing/top-up/"),
-    });
-    const result = await client.billing.topUp({ amount_in_dollars: 1.5 });
-    expect(calls).toHaveLength(1);
-    const request = calls[0]!;
-    expect(request.method).toBe("POST");
-    expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/billing/top-up/");
-    expect(request.query).toEqual({});
-    expectAuth(request, "api_key");
-    expect(request.headers.get("accept")).toBe("application/json");
-    expect(request.contentType).toBe("application/json");
-    expect(request.json).toEqual({ amount_in_dollars: 1.5 });
-    expectMatchesExample(result, responseExample("POST /v3/billing/top-up/"));
-  });
-
-  it("billing.top_up_invoices.create: POST /v3/billing/top-up-invoices/", async () => {
-    const { client, calls } = mockClient({
-      status: 201,
-      json: responseExample("POST /v3/billing/top-up-invoices/"),
-    });
-    const result = await client.billing.topUpInvoices.create({ amount_in_dollars: 1.5 });
-    expect(calls).toHaveLength(1);
-    const request = calls[0]!;
-    expect(request.method).toBe("POST");
-    expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/billing/top-up-invoices/");
-    expect(request.query).toEqual({});
-    expectAuth(request, "api_key");
-    expect(request.headers.get("accept")).toBe("application/json");
-    expect(request.contentType).toBe("application/json");
-    expect(request.json).toEqual({ amount_in_dollars: 1.5 });
-    expectMatchesExample(result, responseExample("POST /v3/billing/top-up-invoices/"));
-  });
-
-  it("billing.top_up_invoices.retrieve: GET /v3/billing/top-up-invoices/{top_up_id}/", async () => {
-    const { client, calls } = mockClient({
-      status: 200,
-      json: responseExample("GET /v3/billing/top-up-invoices/{top_up_id}/"),
-    });
-    const result = await client.billing.topUpInvoices.retrieve("top-up-id-1");
-    expect(calls).toHaveLength(1);
-    const request = calls[0]!;
-    expect(request.method).toBe("GET");
-    expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/billing/top-up-invoices/top-up-id-1/");
-    expect(request.query).toEqual({});
-    expectAuth(request, "api_key");
-    expect(request.headers.get("accept")).toBe("application/json");
-    expect(request.bodyText).toBe("");
-    expectMatchesExample(result, responseExample("GET /v3/billing/top-up-invoices/{top_up_id}/"));
+    expectMatchesExample(
+      result,
+      responseExample(
+        "GET /v3/organization/{organization_id}/application/{application_id}/analytics/today/",
+      ),
+    );
   });
 });
 
@@ -225,161 +180,122 @@ describe("biometric_templates", () => {
   });
 });
 
-describe("customization", () => {
-  it("customization.retrieve: GET /v3/customization/", async () => {
+describe("document_ai", () => {
+  it("document_ai.analyze: POST /v3/document-ai/", async () => {
     const { client, calls } = mockClient({
       status: 200,
-      json: responseExample("GET /v3/customization/"),
+      json: responseExample("POST /v3/document-ai/"),
     });
-    const result = await client.customization.retrieve();
-    expect(calls).toHaveLength(1);
-    const request = calls[0]!;
-    expect(request.method).toBe("GET");
-    expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/customization/");
-    expect(request.query).toEqual({});
-    expectAuth(request, "api_key");
-    expect(request.headers.get("accept")).toBe("application/json");
-    expect(request.bodyText).toBe("");
-    expectMatchesExample(result, responseExample("GET /v3/customization/"));
-  });
-
-  it("customization.update: PATCH /v3/customization/", async () => {
-    const { client, calls } = mockClient({
-      status: 200,
-      json: responseExample("PATCH /v3/customization/"),
-    });
-    const result = await client.customization.update();
-    expect(calls).toHaveLength(1);
-    const request = calls[0]!;
-    expect(request.method).toBe("PATCH");
-    expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/customization/");
-    expect(request.query).toEqual({});
-    expectAuth(request, "api_key");
-    expect(request.headers.get("accept")).toBe("application/json");
-    expect(request.contentType).toBe("application/json");
-    expect(request.json).toEqual({});
-    expectMatchesExample(result, responseExample("PATCH /v3/customization/"));
-  });
-});
-
-describe("face_match", () => {
-  it("face_match.compare: POST /v3/face-match/", async () => {
-    const { client, calls } = mockClient({
-      status: 200,
-      json: responseExample("POST /v3/face-match/"),
-    });
-    const result = await client.faceMatch.compare({
-      user_image: {
+    const result = await client.documentAi.analyze({
+      document: {
         data: new Uint8Array([1, 2, 3]),
         filename: "document.jpg",
         contentType: "image/jpeg",
       },
-      ref_image: {
-        data: new Uint8Array([1, 2, 3]),
-        filename: "document.jpg",
-        contentType: "image/jpeg",
-      },
+      fields:
+        '[{"key": "employer_name", "name": "Employer name", "instruction": "The employer or company issuing the payslip.", "type": "text", "required": true, "is_full_name": false}, {"key": "employee_name", "name": "Employee name", "instruction": "The full name of the employee as printed on the payslip.", "type": "text", "required": true, "is_full_name": true}, {"key": "net_pay", "name": "Net pay", "instruction": "The net amount paid to the employee for the period.", "type": "number", "required": true, "is_full_name": false}, {"key": "pay_date", "name": "Pay date", "instruction": "The payment date shown on the payslip.", "type": "date", "required": false, "is_full_name": false}]',
     });
     expect(calls).toHaveLength(1);
     const request = calls[0]!;
     expect(request.method).toBe("POST");
     expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/face-match/");
+    expect(request.path).toBe("/v3/document-ai/");
     expect(request.query).toEqual({});
     expectAuth(request, "api_key");
     expect(request.headers.get("accept")).toBe("application/json");
     expect(request.contentType).toMatch(/^multipart\/form-data; boundary=/);
-    expect(request.form).toEqual({});
-    expect(Object.keys(request.files).sort()).toEqual(["ref_image", "user_image"]);
-    expect(request.files.ref_image).toEqual([
+    expect(request.form).toEqual({
+      fields:
+        '[{"key": "employer_name", "name": "Employer name", "instruction": "The employer or company issuing the payslip.", "type": "text", "required": true, "is_full_name": false}, {"key": "employee_name", "name": "Employee name", "instruction": "The full name of the employee as printed on the payslip.", "type": "text", "required": true, "is_full_name": true}, {"key": "net_pay", "name": "Net pay", "instruction": "The net amount paid to the employee for the period.", "type": "number", "required": true, "is_full_name": false}, {"key": "pay_date", "name": "Pay date", "instruction": "The payment date shown on the payslip.", "type": "date", "required": false, "is_full_name": false}]',
+    });
+    expect(Object.keys(request.files).sort()).toEqual(["document"]);
+    expect(request.files.document).toEqual([
       { filename: "document.jpg", type: "image/jpeg", bytes: [1, 2, 3] },
     ]);
-    expect(request.files.user_image).toEqual([
-      { filename: "document.jpg", type: "image/jpeg", bytes: [1, 2, 3] },
-    ]);
-    expectMatchesExample(result, responseExample("POST /v3/face-match/"));
+    expectMatchesExample(result, responseExample("POST /v3/document-ai/"));
   });
 });
 
-describe("kyb", () => {
-  it("kyb.list_shareholders: POST /v3/kyb/shareholders/", async () => {
+describe("fraud_checks", () => {
+  it("fraud_checks.create: POST /v3/fraud/checks/", async () => {
     const { client, calls } = mockClient({
       status: 200,
-      json: responseExample("POST /v3/kyb/shareholders/"),
+      json: responseExample("POST /v3/fraud/checks/"),
     });
-    const result = await client.kyb.listShareholders({
-      kyb_response_id: "69aeeb95febb0f1704042259",
+    const result = await client.fraudChecks.create({
+      subject: { identifiers: [{ type: "email", value: "value" }] },
     });
     expect(calls).toHaveLength(1);
     const request = calls[0]!;
     expect(request.method).toBe("POST");
     expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/kyb/shareholders/");
+    expect(request.path).toBe("/v3/fraud/checks/");
     expect(request.query).toEqual({});
     expectAuth(request, "api_key");
     expect(request.headers.get("accept")).toBe("application/json");
     expect(request.contentType).toBe("application/json");
-    expect(request.json).toEqual({ kyb_response_id: "69aeeb95febb0f1704042259" });
-    expectMatchesExample(result, responseExample("POST /v3/kyb/shareholders/"));
+    expect(request.json).toEqual({ subject: { identifiers: [{ type: "email", value: "value" }] } });
+    expectMatchesExample(result, responseExample("POST /v3/fraud/checks/"));
   });
 
-  it("kyb.list_ubos: POST /v3/kyb/ubo/", async () => {
+  it("fraud_checks.plan: POST /v3/fraud/checks/plan/", async () => {
     const { client, calls } = mockClient({
       status: 200,
-      json: responseExample("POST /v3/kyb/ubo/"),
+      json: responseExample("POST /v3/fraud/checks/plan/"),
     });
-    const result = await client.kyb.listUbos({ kyb_response_id: "69aeeb95febb0f1704042259" });
+    const result = await client.fraudChecks.plan({
+      subject: { identifiers: [{ type: "email", value: "value" }] },
+    });
     expect(calls).toHaveLength(1);
     const request = calls[0]!;
     expect(request.method).toBe("POST");
     expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/kyb/ubo/");
+    expect(request.path).toBe("/v3/fraud/checks/plan/");
     expect(request.query).toEqual({});
     expectAuth(request, "api_key");
     expect(request.headers.get("accept")).toBe("application/json");
     expect(request.contentType).toBe("application/json");
-    expect(request.json).toEqual({ kyb_response_id: "69aeeb95febb0f1704042259" });
-    expectMatchesExample(result, responseExample("POST /v3/kyb/ubo/"));
+    expect(request.json).toEqual({ subject: { identifiers: [{ type: "email", value: "value" }] } });
+    expectMatchesExample(result, responseExample("POST /v3/fraud/checks/plan/"));
   });
 
-  it("kyb.search: POST /v3/kyb/search/", async () => {
+  it("fraud_checks.retrieve: GET /v3/fraud/checks/{check_id}/", async () => {
     const { client, calls } = mockClient({
       status: 200,
-      json: responseExample("POST /v3/kyb/search/"),
+      json: responseExample("GET /v3/fraud/checks/{check_id}/"),
     });
-    const result = await client.kyb.search({ country_code: "GB" });
+    const result = await client.fraudChecks.retrieve("check-id-1");
     expect(calls).toHaveLength(1);
     const request = calls[0]!;
-    expect(request.method).toBe("POST");
+    expect(request.method).toBe("GET");
     expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/kyb/search/");
+    expect(request.path).toBe("/v3/fraud/checks/check-id-1/");
     expect(request.query).toEqual({});
     expectAuth(request, "api_key");
     expect(request.headers.get("accept")).toBe("application/json");
-    expect(request.contentType).toBe("application/json");
-    expect(request.json).toEqual({ country_code: "GB" });
-    expectMatchesExample(result, responseExample("POST /v3/kyb/search/"));
+    expect(request.bodyText).toBe("");
+    expectMatchesExample(result, responseExample("GET /v3/fraud/checks/{check_id}/"));
   });
+});
 
-  it("kyb.select: POST /v3/kyb/select/", async () => {
+describe("ip", () => {
+  it("ip.assess_risk: POST /v3/ip/risk/", async () => {
     const { client, calls } = mockClient({
       status: 200,
-      json: responseExample("POST /v3/kyb/select/"),
+      json: responseExample("POST /v3/ip/risk/"),
     });
-    const result = await client.kyb.select({ kyb_response_id: "69aeeb95febb0f1704042259" });
+    const result = await client.ip.assessRisk({ ip_address: "8.8.8.8" });
     expect(calls).toHaveLength(1);
     const request = calls[0]!;
     expect(request.method).toBe("POST");
     expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/kyb/select/");
+    expect(request.path).toBe("/v3/ip/risk/");
     expect(request.query).toEqual({});
     expectAuth(request, "api_key");
     expect(request.headers.get("accept")).toBe("application/json");
     expect(request.contentType).toBe("application/json");
-    expect(request.json).toEqual({ kyb_response_id: "69aeeb95febb0f1704042259" });
-    expectMatchesExample(result, responseExample("POST /v3/kyb/select/"));
+    expect(request.json).toEqual({ ip_address: "8.8.8.8" });
+    expectMatchesExample(result, responseExample("POST /v3/ip/risk/"));
   });
 });
 
@@ -763,37 +679,6 @@ describe("networks", () => {
         "POST /v3/organization/{organization_id}/application/{application_id}/networks/signals/search/",
       ),
     );
-  });
-});
-
-describe("passive_liveness", () => {
-  it("passive_liveness.check: POST /v3/passive-liveness/", async () => {
-    const { client, calls } = mockClient({
-      status: 200,
-      json: responseExample("POST /v3/passive-liveness/"),
-    });
-    const result = await client.passiveLiveness.check({
-      user_image: {
-        data: new Uint8Array([1, 2, 3]),
-        filename: "document.jpg",
-        contentType: "image/jpeg",
-      },
-    });
-    expect(calls).toHaveLength(1);
-    const request = calls[0]!;
-    expect(request.method).toBe("POST");
-    expect(request.origin).toBe(API_ORIGIN);
-    expect(request.path).toBe("/v3/passive-liveness/");
-    expect(request.query).toEqual({});
-    expectAuth(request, "api_key");
-    expect(request.headers.get("accept")).toBe("application/json");
-    expect(request.contentType).toMatch(/^multipart\/form-data; boundary=/);
-    expect(request.form).toEqual({});
-    expect(Object.keys(request.files).sort()).toEqual(["user_image"]);
-    expect(request.files.user_image).toEqual([
-      { filename: "document.jpg", type: "image/jpeg", bytes: [1, 2, 3] },
-    ]);
-    expectMatchesExample(result, responseExample("POST /v3/passive-liveness/"));
   });
 });
 
@@ -2963,6 +2848,80 @@ describe("transactions", () => {
   });
 });
 
+describe("wallet_screening", () => {
+  it("wallet_screening.screen: POST /v3/wallet-screening/", async () => {
+    const { client, calls } = mockClient({
+      status: 200,
+      json: responseExample("POST /v3/wallet-screening/"),
+    });
+    const result = await client.walletScreening.screen({
+      wallet_address: "0x94f1b9b64e2932f6a2db338f616844400cd58e8a",
+    });
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("POST");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/wallet-screening/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.contentType).toBe("application/json");
+    expect(request.json).toEqual({ wallet_address: "0x94f1b9b64e2932f6a2db338f616844400cd58e8a" });
+    expectMatchesExample(result, responseExample("POST /v3/wallet-screening/"));
+  });
+
+  it("wallet_screening.screen_pdf: POST /v3/wallet-screening/pdf/", async () => {
+    const { client, calls } = mockClient({
+      status: 200,
+      body: BINARY,
+      contentType: "application/pdf",
+    });
+    const result = await client.walletScreening.screenPdf({
+      provider: "value",
+      screening_type: "WALLET_SCREENING",
+      risk_score: 1,
+      severity: "UNKNOWN",
+      status: "SCREENED",
+      summary: "value",
+      wallet_address: "value",
+      blockchain: "value",
+      source_of_funds: [{}],
+      destination_of_funds: [{}],
+      counterparty_connections: [{}],
+      sanctions_hit: true,
+      dominant_risk_category: "value",
+      report_signature: "value",
+    });
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("POST");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/wallet-screening/pdf/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/pdf");
+    expect(request.json).toEqual({
+      provider: "value",
+      screening_type: "WALLET_SCREENING",
+      risk_score: 1,
+      severity: "UNKNOWN",
+      status: "SCREENED",
+      summary: "value",
+      wallet_address: "value",
+      blockchain: "value",
+      source_of_funds: [{}],
+      destination_of_funds: [{}],
+      counterparty_connections: [{}],
+      sanctions_hit: true,
+      dominant_risk_category: "value",
+      report_signature: "value",
+    });
+    expect(result).toBeInstanceOf(Blob);
+    expect(result.type).toBe("application/pdf");
+    expect([...new Uint8Array(await result.arrayBuffer())]).toEqual([...BINARY]);
+  });
+});
+
 describe("webhooks", () => {
   it("webhooks.create: POST /v3/webhooks/", async () => {
     const { client, calls } = mockClient({
@@ -3270,5 +3229,96 @@ describe("webhooks", () => {
     expect(request.contentType).toBe("application/json");
     expect(request.json).toEqual({});
     expectMatchesExample(result, responseExample("PATCH /v3/webhook/"));
+  });
+});
+
+describe("workflows", () => {
+  it("workflows.create: POST /v3/workflows/", async () => {
+    const { client, calls } = mockClient({
+      status: 201,
+      json: responseExample("POST /v3/workflows/"),
+    });
+    const result = await client.workflows.create({ features: [{ feature: "OCR" }] });
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("POST");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/workflows/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.contentType).toBe("application/json");
+    expect(request.json).toEqual({ features: [{ feature: "OCR" }] });
+    expectMatchesExample(result, responseExample("POST /v3/workflows/"));
+  });
+
+  it("workflows.delete: DELETE /v3/workflows/{settings_uuid}/", async () => {
+    const { client, calls } = mockClient({ status: 204 });
+    await client.workflows.delete("settings-uuid-1");
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("DELETE");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/workflows/settings-uuid-1/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.bodyText).toBe("");
+  });
+
+  it("workflows.list: GET /v3/workflows/", async () => {
+    const { client, calls } = mockClient({
+      status: 200,
+      json: responseExample("GET /v3/workflows/", "page"),
+    });
+    const page = await client.workflows.list();
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("GET");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/workflows/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.bodyText).toBe("");
+    expectMatchesExample({ ...page }, responseExample("GET /v3/workflows/", "page"));
+    expect(page.hasNextPage()).toBe(false);
+  });
+
+  it("workflows.retrieve: GET /v3/workflows/{settings_uuid}/", async () => {
+    const { client, calls } = mockClient({
+      status: 200,
+      json: responseExample("GET /v3/workflows/{settings_uuid}/"),
+    });
+    const result = await client.workflows.retrieve("settings-uuid-1");
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("GET");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/workflows/settings-uuid-1/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.bodyText).toBe("");
+    expectMatchesExample(result, responseExample("GET /v3/workflows/{settings_uuid}/"));
+  });
+
+  it("workflows.update: PATCH /v3/workflows/{settings_uuid}/", async () => {
+    const { client, calls } = mockClient({
+      status: 200,
+      json: responseExample("PATCH /v3/workflows/{settings_uuid}/"),
+    });
+    const result = await client.workflows.update("settings-uuid-1");
+    expect(calls).toHaveLength(1);
+    const request = calls[0]!;
+    expect(request.method).toBe("PATCH");
+    expect(request.origin).toBe(API_ORIGIN);
+    expect(request.path).toBe("/v3/workflows/settings-uuid-1/");
+    expect(request.query).toEqual({});
+    expectAuth(request, "api_key");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.contentType).toBe("application/json");
+    expect(request.json).toEqual({});
+    expectMatchesExample(result, responseExample("PATCH /v3/workflows/{settings_uuid}/"));
   });
 });
