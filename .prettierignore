@@ -1,0 +1,11 @@
+# Upstream copies and generated files keep their own formatting.
+openapi/
+codegen/tests/fixtures/spec-sync/
+dist/
+# tsup's short-lived config bundle, written and deleted during every build.
+tsup.config.bundled_*
+coverage/
+pnpm-lock.yaml
+CHANGELOG.md
+# The shared design contract is identical in all seven SDK repositories.
+docs/DESIGN.md
