@@ -1950,6 +1950,8 @@ export interface SessionsUpdateKybPartyResponse {
   is_skipped?: boolean;
   /** What the role and threshold rules asked for. Left untouched by this endpoint. */
   requires_verification?: boolean;
+  /** Number of the child KYC session inside your application, the one the Console shows as `S-...`. `null` when the party has no KYC session. */
+  kyc_session_number?: number | null;
   /** Status of the linked individual KYC session, frozen at deletion time when the session was deleted. */
   kyc_session_status?: string | null;
   /** Link to the linked individual KYC session. `null` when there is none or when it was deleted. */
@@ -1960,7 +1962,7 @@ export interface SessionsUpdateKybPartyResponse {
   kyc_session_expires_at?: Date | null;
   /** Whether [Extend Key People KYC Link](https://docs.didit.me/sessions-api/extend-kyb-party) accepts this party now. */
   can_extend?: boolean;
-  /** Why the link cannot be extended, or `null` when it can. `link_finished`: the verification is finished, in review or declined. `link_deleted`: the KYC session was deleted, or the party has none (a company, or a person who needs no verification). `link_unavailable`: the session was imported from another provider. `bank_attempts_exhausted`: the person left at the bank step and has no attempts left; resubmit that step. `bank_disconnect_pending`: the bank connection is still closing; try again later. */
+  /** Why the link cannot be extended, or `null` when it can. `link_finished`: the verification is finished, in review or declined, or the person refused the biometric check. `link_deleted`: the KYC session was deleted, or the party has none (a company, or a person who needs no verification). `link_unavailable`: the session was imported from another provider. `bank_attempts_exhausted`: the person left at the bank step and has no attempts left; resubmit that step. `bank_disconnect_pending`: the bank connection is still closing; try again later. */
   cannot_extend_reason?:
     | "link_finished"
     | "link_deleted"
