@@ -9534,7 +9534,7 @@ export interface SessionDecision {
   session_number?: number | null;
   /** The URL of the session. */
   session_url?: string | null;
-  /** Overall lifecycle status of the session - the rolled-up workflow result. Terminal values are `Approved`, `Declined`, `In Review`, `Expired`, `Kyc Expired`, and `Abandoned`; `Not Started`, `In Progress`, `Awaiting User`, and `Resubmitted` indicate the session is still moving through the workflow. */
+  /** Overall lifecycle status of the session - the rolled-up workflow result. Terminal values are `Approved`, `Declined`, `In Review`, `Expired`, `Kyc Expired`, and `Abandoned`; `Not Started`, `In Progress`, `Awaiting User`, and `Resubmitted` indicate the session is still moving through the workflow. `Approved` and `Declined` can still change: a reviewer or [Update Session Status](/sessions-api/update-status) can return either to `In Review`. */
   status?:
     | "Not Started"
     | "In Progress"
@@ -11050,6 +11050,10 @@ export interface SessionDecisionIpAnalysesWarnings {
 export interface SessionDecisionKeyPeopleChecks {
   status?: string;
   node_id?: string | null;
+  /** Ownership percentage below which a person declared as a UBO isn't asked to verify for that role, as set for this step in the workflow version the session used. A person whose stated ownership is lower keeps the UBO role and is still listed. When no ownership is stated, the threshold exempts nobody. It doesn't apply to companies. Later workflow edits do not change it. `0` exempts nobody. `null` when the workflow version or the step can't be determined. */
+  kyb_ubo_ownership_threshold?: number | null;
+  /** Ownership percentage below which a person declared as a shareholder isn't asked to verify for that role, as set for this step in the workflow version the session used. A person whose stated ownership is lower keeps the shareholder role and is still listed. When no ownership is stated, the threshold exempts nobody. It doesn't apply to companies. Later workflow edits do not change it. `0` exempts nobody. `null` when the workflow version or the step can't be determined. */
+  kyb_shareholder_ownership_threshold?: number | null;
   /** Parties discovered via the registry check. */
   registry?: SessionDecisionKeyPeopleChecksRegistry;
   /** Parties submitted by the business admin during the Key People flow (BusinessParty rows where source=USER). */
