@@ -43,7 +43,7 @@ export interface UsersCreateParams {
   display_name?: string | null;
   /** Date of birth in `YYYY-MM-DD` format. */
   date_of_birth?: string | null;
-  /** Initial lifecycle status. Defaults to `ACTIVE`. */
+  /** Initial lifecycle status. Defaults to `ACTIVE`. `BLOCKED` also adds the `vendor_data` to the system blocklist, as a later change to `BLOCKED` does, so new sessions for it are refused. It can't be combined with `send_verification_link: true`. */
   status?: "ACTIVE" | "FLAGGED" | "BLOCKED" | (string & {});
   /** Arbitrary JSON object you attach to the user. Defaults to `{}`. If `metadata.contact` is an object and its `email` is non-empty, it must be a valid email address, otherwise the request fails with a `400` keyed by `metadata`. An absent, `null` or empty email, a `contact` that is not an object and every other key are not checked. */
   metadata?: Record<string, unknown> | null;

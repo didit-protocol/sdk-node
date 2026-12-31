@@ -32,7 +32,7 @@ export interface BusinessesCreateParams {
   registration_number?: string | null;
   /** Country of incorporation (ISO 3166-1 alpha-2, e.g. `GB`, `US`). */
   country_code?: string | null;
-  /** Initial lifecycle status. Defaults to `ACTIVE`. */
+  /** Initial lifecycle status. Defaults to `ACTIVE`. `BLOCKED` also adds the `vendor_data` to the system blocklist, as a later change to `BLOCKED` does, so new sessions for it are refused. */
   status?: "ACTIVE" | "FLAGGED" | "BLOCKED" | (string & {});
   /** Arbitrary JSON object you attach to the business. Defaults to `{}`. */
   metadata?: Record<string, unknown> | null;
