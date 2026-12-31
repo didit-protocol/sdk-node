@@ -952,12 +952,35 @@ export interface ApplicationAnalyticsResubmissionStats {
   abandoned?: number;
 }
 
+/** Standalone API calls in the selected date range, grouped by service (for example, `ID_VERIFICATION` or `FACE_MATCH`). Status totals already include these calls. The workflow funnel counts only workflow sessions. Standalone Phone API calls are excluded. A country filter keeps the breakdown for that country. A workflow filter or a range with no matching calls returns `{}`. The summary includes this field. Only the `kyc_sessions_volume`, `kyc_conversion_rate` and `kyc_verification_funnel` widgets include it. */
+export type ApplicationAnalyticsStandaloneApiStats = Record<
+  string,
+  ApplicationAnalyticsStandaloneApiStatsValue
+>;
+
+export interface ApplicationAnalyticsStandaloneApiStatsValue {
+  /** Standalone API calls of this service. */
+  total: number;
+  /** Sessions `Approved` or `Kyc Expired`. */
+  approved: number;
+  /** Sessions `Declined`. */
+  declined: number;
+  /** Sessions `Expired` or `Abandoned`. */
+  canceled: number;
+  /** Sessions `Not Started` or `In Progress`. Unlike `total_pending` in `request_breakdown`, it does not include `in_review`. */
+  pending: number;
+  /** Sessions `In Review`. */
+  in_review: number;
+}
+
 /** User verification (KYC) summary, returned when neither `scope` nor `widget_keys` is sent. */
 export interface ApplicationAnalyticsSummary {
   /** One point per day, from the first day with sessions in the range to `end_date`. Always daily, whatever `grouping_mode` says. */
   data_points: ApplicationAnalyticsDataPoint[];
   /** Status totals for the range. The previous-period breakdown carries at least the required fields. */
   request_breakdown: ApplicationAnalyticsRequestBreakdown;
+  /** Standalone API calls in the selected date range, grouped by service (for example, `ID_VERIFICATION` or `FACE_MATCH`). Status totals already include these calls. The workflow funnel counts only workflow sessions. Standalone Phone API calls are excluded. A country filter keeps the breakdown for that country. A workflow filter or a range with no matching calls returns `{}`. The summary includes this field. Only the `kyc_sessions_volume`, `kyc_conversion_rate` and `kyc_verification_funnel` widgets include it. */
+  standalone_api_stats: ApplicationAnalyticsStandaloneApiStats;
   /** Daily points for the period of the same length right before `start_date`. */
   previous_data_points: ApplicationAnalyticsDataPoint[];
   /** Status totals for the range. The previous-period breakdown carries at least the required fields. */
@@ -1074,6 +1097,7 @@ export interface ApplicationAnalyticsWidget {
   kind:
     | "sessions_volume"
     | "workflow_funnel"
+    | "verification_funnel"
     | "average_verification_time"
     | "country_distribution"
     | "warning_insights"
@@ -1102,6 +1126,18 @@ export interface ApplicationAnalyticsWidget {
   data_points?: ApplicationAnalyticsDataPoint[];
   /** Status totals for the range. The previous-period breakdown carries at least the required fields. */
   request_breakdown?: ApplicationAnalyticsRequestBreakdown;
+  /** Standalone API calls in the selected date range, grouped by service (for example, `ID_VERIFICATION` or `FACE_MATCH`). Status totals already include these calls. The workflow funnel counts only workflow sessions. Standalone Phone API calls are excluded. A country filter keeps the breakdown for that country. A workflow filter or a range with no matching calls returns `{}`. The summary includes this field. Only the `kyc_sessions_volume`, `kyc_conversion_rate` and `kyc_verification_funnel` widgets include it. */
+  standalone_api_stats?: ApplicationAnalyticsStandaloneApiStats;
+  /** `verification_funnel` widget: sessions created in the range. */
+  created?: number;
+  /** `verification_funnel` widget: `created` minus the sessions that are `Not Started` or `Expired`. Includes standalone API calls, which have no link to open. */
+  started?: number;
+  /** `verification_funnel` widget: sessions that reached a result (`Approved`, `Kyc Expired`, `Declined` or `In Review`). */
+  submitted?: number;
+  /** `verification_funnel` widget: sessions `Approved` or `Kyc Expired`. */
+  approved?: number;
+  /** `verification_funnel` widget: workflow step with the highest drop rate, for example `LIVENESS`. A step's drop rate is the sessions that stopped right before it, as a percentage of all sessions that entered a workflow, rounded to one decimal. When steps tie after rounding, the first by name is returned. `null` when there is no workflow data or every rate rounds to 0. */
+  largest_drop_step?: string | null;
   previous_data_points?: ApplicationAnalyticsDataPoint[];
   /** Status totals for the range. The previous-period breakdown carries at least the required fields. */
   previous_request_breakdown?: ApplicationAnalyticsRequestBreakdown;
