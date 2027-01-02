@@ -9953,6 +9953,7 @@ export interface SessionDecisionDecisionTrace {
 /** The reviewer behind a manual decision. */
 export interface SessionDecisionDecisionTraceActor {
   user?: string | null;
+  /** Who set the status: `CONSOLE_USER` (a teammate in the Console), `API_KEY` (a call with your API key), `SYSTEM` (no person or key on record) or `investigator` (a decision taken through an Investigator report). */
   actor_type?: string | null;
 }
 
