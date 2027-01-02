@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.78.0](https://github.com/didit-protocol/sdk-node/compare/v2.77.0...v2.78.0) (2027-01-02)
+
+
+### Features
+
+* **spec:** sync API spec 2027-01-02 ([cae13f0](https://github.com/didit-protocol/sdk-node/commit/cae13f08c1cd6358aebbb7e6705a4d5509fb7ce0))
+
+
+### API changes that can break typed code
+
+* **spec:** `POST /v3/phone/risk/` request field `tier` no longer has the enum value `"social"` ([cae13f0](https://github.com/didit-protocol/sdk-node/commit/cae13f08c1cd6358aebbb7e6705a4d5509fb7ce0))
+
 ## [2.77.0](https://github.com/didit-protocol/sdk-node/compare/v2.76.0...v2.77.0) (2027-01-02)
 
 
