@@ -55,7 +55,7 @@ export interface WorkflowsUpdateParams {
   workflow_label?: string;
   /** Set this workflow as the default for new sessions. */
   is_default?: boolean;
-  /** Controls versioning. Omit to update the current version in place (drafts auto-publish). `published` on an already-published version creates and returns a NEW version. `draft` is only valid while the version is still a draft. */
+  /** Controls versioning. Omit to update the current version in place: a draft stays a draft until you send `published`. `published` on an already-published version creates and returns a NEW version. `draft` is only valid while the version is still a draft. */
   status?: "draft" | "published" | (string & {});
   /** If provided, this replaces the full feature order and configuration. */
   features?: SimpleWorkflowFeature[];
