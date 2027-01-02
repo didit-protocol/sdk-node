@@ -178,7 +178,7 @@ export interface PhoneFraudEvaluateResponse {
   matched_rules: PhoneFraudEvaluateResponseMatchedRules[];
   /** The weighted policy of the flow in `action`; `null` when the flow has none */
   policy: PhoneFraudEvaluateResponsePolicy | null;
-  /** When `decision` is `challenge`: the channels the verification may continue on, the `challenge_channels` of your fraud settings or `silent`, `whatsapp` and `passkey` when you set none. Empty for any other decision */
+  /** When `decision` is `challenge`: the channels the verification may continue on, the `challenge_channels` of your fraud settings or `silent`, `whatsapp` and `passkey` when you set none. Empty for any other decision. `silent` can be listed, but silent verification is not available yet, so `silent` cannot deliver a verification */
   challenge_channels: (
     | "silent"
     | "whatsapp"
@@ -286,7 +286,7 @@ export interface PhoneFraudUpdateParams {
   /** standard, strict or custom */
   level?: "standard" | "strict" | "custom" | (string & {});
   rules?: PhoneFraudUpdateParamsRules[];
-  /** Where a challenged verification may continue; SMS and voice are withheld */
+  /** Where a challenged verification may continue; SMS and voice are withheld. `silent` is accepted, but silent verification is not available yet, so `silent` cannot deliver a verification */
   challenge_channels?: (
     | "silent"
     | "whatsapp"
@@ -300,7 +300,7 @@ export interface PhoneFraudUpdateParams {
     | "passkey"
     | (string & {})
   )[];
-  /** Hours: after a SIM change in this window, ask for a code instead of silent, or block */
+  /** Hours: after a SIM change in this window, ask for a code instead of silent, or block. Silent verification is not available yet, so no silent check runs */
   sim_swap_within?: number;
   /** New codes stop at this spend per day, in USD, as a decimal string with at most two decimals; `null` removes the cap */
   daily_cap?: string | null;
@@ -326,7 +326,7 @@ export interface PhoneFraudUpdateResponse {
   rules: PhoneFraudRule[];
   /** When it changed */
   updated_at: Date;
-  /** The fraud-resistant channels now used */
+  /** The fraud-resistant channels now used. `silent` can be listed, but silent verification is not available yet, so `silent` cannot deliver a verification */
   challenge_channels: (
     | "silent"
     | "whatsapp"
@@ -477,7 +477,7 @@ export interface PhoneNetworkRegistrationsListParams {
 }
 
 export interface PhoneNetworkRegistrationsTestNumbersCreateParams {
-  /** A number you hold, in E.164. Didit sends it a code to confirm it. */
+  /** A number you hold, in E.164. Didit sends it a code to check; in a sandbox application the send is simulated and no phone is texted. */
   phone_number: string;
 }
 
@@ -650,7 +650,7 @@ export interface PhoneSettingsUpdateParamsVerification {
   resend_limit?: number;
   /** A new code cancels the previous one. */
   cancel_on_resend?: boolean;
-  /** The order a send that names no channel follows, and the order [moving to the next channel](/standalone-apis/phone-verifications-next) walks. Until you save your own, it is `silent`, `whatsapp`, `sms`, except for numbers in Uzbekistan (+998), where Telegram goes before WhatsApp: `silent`, `telegram`, `whatsapp`, `sms`. Uzbekistan keeps `silent`, `whatsapp`, `sms` for a send with your own `code`, which WhatsApp carries whatever it is, while the send's code or your saved `code_length` is longer than 8 digits, which Telegram does not carry, and when your application switched SMS off or closed it there, because a code Telegram cannot deliver moves to SMS. An order you save, an empty one included, applies in every country. */
+  /** The order a send that names no channel follows, and the order [moving to the next channel](/standalone-apis/phone-verifications-next) walks. Silent verification is not available yet, so a first send skips `silent`: keep a channel that carries a code, such as `whatsapp` or `sms`, in the order. Moving to the next channel can still select `silent` and answer with `channel: silent`, but no silent check runs: name a code channel in `channel` instead. Until you save your own, it is `silent`, `whatsapp`, `sms`, except for numbers in Uzbekistan (+998), where Telegram goes before WhatsApp: `silent`, `telegram`, `whatsapp`, `sms`. Uzbekistan keeps `silent`, `whatsapp`, `sms` for a send with your own `code`, which WhatsApp carries whatever it is, while the send's code or your saved `code_length` is longer than 8 digits, which Telegram does not carry, and when your application switched SMS off or closed it there, because a code Telegram cannot deliver moves to SMS. An order you save, an empty one included, applies in every country. */
   channel_order?: (
     | "silent"
     | "sms"
@@ -700,7 +700,7 @@ export interface PhoneSilentCoverageParams {
 export interface PhoneSilentEligibilityParams {
   /** The number in international format (E.164), for example `+34600000012`. */
   phone_number: string;
-  /** The phone's public IP, so the answer also confirms the device is on mobile data. */
+  /** The phone's public IP. Didit checks whether it already knows this address as mobile data. It does not confirm the device's connection, and for a listed country, an address Didit has no record of answers `not_mobile_data` even when the phone is on mobile data. */
   ip_address?: string;
 }
 

@@ -5270,7 +5270,7 @@ export interface ImportJobSummary {
   provider?: string | null;
   provider_name?: string | null;
   filename?: string | null;
-  /** The job's state as the console shows it; `errors` is a completed job with rejected rows. `waiting`: the month's import limit is used up. `held`: a check holds the import for review by Didit. `declined`: Didit declined the held import. `undoing` and `undone`: Undo import is running or finished. */
+  /** The job's state as the console shows it; `errors` is a completed job with rejected rows. `waiting`: no import capacity is available now, for example because the month's import limit is used up. `held`: a check holds the import for review by Didit. `declined`: Didit declined the held import. `undoing` and `undone`: Undo import is running or finished. */
   state?:
     | "ready"
     | "queued"
@@ -5303,7 +5303,7 @@ export interface ImportJobSummary {
   limit_lane?: "provider" | "file" | (string & {}) | null;
   /** Why a `WAITING` job waits. `null` otherwise. */
   waiting_reason?: "limit" | (string & {}) | null;
-  /** What the checks found in the whole file or account. Empty when nothing was flagged. */
+  /** What the checks found in the records that were read. Empty when nothing was flagged or no checks ran, as for a provider migration without a dry run. */
   checks?: ImportCheck[];
   /** The note from Didit on a `DECLINED` job. */
   review_note?: string | null;
@@ -5311,9 +5311,9 @@ export interface ImportJobSummary {
   limit_request?: ImportLimitRequest | null;
   /** Records Didit approved for this job beyond the monthly limit. */
   granted_records?: number;
-  /** `true` when the job recorded what it created, so `POST /v3/session/imports/{importId}/undo/` can delete it. Imports made before Undo import existed did not record it. */
+  /** `true` when `POST /v3/session/imports/{importId}/undo/` accepts the job: it is `COMPLETED`, `FAILED`, `CANCELLED` or `WAITING`, and it recorded at least one verification or transaction it created. It describes the job, not the caller's permissions. Always `false` for status rules imports and for imports made before Undo import existed. */
   can_undo?: boolean;
-  /** Records deleted by Undo import. */
+  /** Verifications and transactions the import recorded that were gone when Undo import processed them, including any you deleted yourself before it. It does not count Users, Businesses or records deleted along with others. */
   undone_count?: number;
   undone_at?: Date | null;
   /** Who undid the import. */
@@ -7809,7 +7809,7 @@ export interface PhoneCountryUpdate {
   voice?: boolean;
   /** WhatsApp on or off. */
   whatsapp?: boolean;
-  /** Silent verification on or off. */
+  /** Opens or closes the `silent` channel for the country. Silent verification is not available yet, so `true` does not turn on a silent check; `false` makes a move to `silent` answer `400 channel_not_allowed`. */
   silent?: boolean;
   /** Route A or Route B for SMS. */
   route?: "Route A" | "Route B" | (string & {});
@@ -8148,11 +8148,11 @@ export interface PhoneMessageListPrice {
 export interface PhoneNetworkDecision {
   /** The mobile network. */
   name: string;
-  /** Where this network stands: `submitted` - the request reached it; `in_review` - it is reviewing; `approved`; `rejected`. */
+  /** The decision recorded for this network: `submitted` - the request is recorded, with no answer yet; `in_review` - under review; `approved`; `rejected`. */
   status: "submitted" | "in_review" | "approved" | "rejected" | (string & {});
   /** When the network decided, `null` until it has. */
   decided_at: Date | null;
-  /** Why a network rejected it, `null` when it approved or has not decided. */
+  /** The reason recorded with the decision, usually for a rejection; `null` when none was recorded. Read `status` for the decision. */
   reason: string | null;
 }
 
@@ -8165,13 +8165,13 @@ export interface PhoneNetworkRegistration {
   country: string;
   /** What you use the feature for, as submitted. */
   use_case: string;
-  /** `submitted` - sent to the networks; `in_review` - they are reviewing; `approved` - every network approved; `partly_approved` - some approved and some rejected; `rejected` - none approved. */
+  /** `submitted` - the request is recorded, with no answer yet; `in_review` - under review, with no approval yet; `approved` - every network approved; `partly_approved` - at least one approved, and the others rejected it or have not decided; `rejected` - every network rejected. An approval is a recorded decision and does not mean the feature is active. */
   status: "submitted" | "in_review" | "approved" | "partly_approved" | "rejected" | (string & {});
   /** Each mobile network's decision, network by network. */
   networks: PhoneNetworkDecision[];
-  /** When the feature went live for you in the country, `null` until it has. */
+  /** When the first network approval was recorded, `null` until then. It does not mean the feature is active. */
   live_at: Date | null;
-  /** `on` while the networks review: the feature answers for your verified test numbers, marked `test: true`. `off` once the registration is approved or rejected. */
+  /** `on` while a network has still to decide: the registration accepts test numbers. `off` once every network has approved or rejected the request. It does not run silent checks, for verified test numbers either. */
   test_access: "on" | "off" | (string & {});
   /** Your test numbers for this registration, up to 5. */
   test_numbers: PhoneNetworkRegistrationTestNumberSummary[];
@@ -8193,18 +8193,18 @@ export interface PhoneNetworkRegistrationSummary {
 export interface PhoneNetworkRegistrationTestNumber {
   /** The test number. */
   phone_number: string;
-  /** `code_sent` - Didit sent it a code, which makes it a verified test number once checked; `verified` - it answers the feature under test access. */
+  /** `code_sent` - Didit sent it a code; in a sandbox application the send is simulated. Check the code next: the registration lists the number as `verified` once that check answers `Approved`. A verified test number cannot run a silent check. */
   status: "code_sent" | (string & {});
   /** The verification of the code Didit sent: `pv_` followed by 32 hexadecimal characters. Check the code with `POST /v3/phone/check/` and this `verification_id`. */
   verification_id: string;
-  /** `on` - the registration is under review, so the feature answers for its test numbers, with `test: true` in the answer. */
+  /** `on` - a network has still to decide, so the registration accepts test numbers. It does not run silent checks. */
   test_access: "on" | (string & {});
 }
 
 export interface PhoneNetworkRegistrationTestNumberSummary {
   /** The test number in E.164 format */
   phone_number: string;
-  /** `code_sent` until the code Didit sent is checked, then `verified` */
+  /** `code_sent` until the check of its code answers `Approved`, then `verified`. A correct code that is declined leaves it `code_sent`. In a sandbox application `verified` is simulated and does not show that anyone holds the number */
   status: "code_sent" | "verified" | (string & {});
 }
 
@@ -8417,7 +8417,7 @@ export interface PhoneSettingsVerification {
   max_attempts?: number;
   /** Codes per number per hour. */
   resend_limit?: number;
-  /** The order a send that names no channel follows, and the order [moving to the next channel](/standalone-apis/phone-verifications-next) walks. Until you save your own, it is `silent`, `whatsapp`, `sms`, except for numbers in Uzbekistan (+998), where Telegram goes before WhatsApp: `silent`, `telegram`, `whatsapp`, `sms`. Uzbekistan keeps `silent`, `whatsapp`, `sms` for a send with your own `code`, which WhatsApp carries whatever it is, while the send's code or your saved `code_length` is longer than 8 digits, which Telegram does not carry, and when your application switched SMS off or closed it there, because a code Telegram cannot deliver moves to SMS. An order you save, an empty one included, applies in every country. */
+  /** The order a send that names no channel follows, and the order [moving to the next channel](/standalone-apis/phone-verifications-next) walks. Silent verification is not available yet, so a first send skips `silent`: keep a channel that carries a code, such as `whatsapp` or `sms`, in the order. Moving to the next channel can still select `silent` and answer with `channel: silent`, but no silent check runs: name a code channel in `channel` instead. Until you save your own, it is `silent`, `whatsapp`, `sms`, except for numbers in Uzbekistan (+998), where Telegram goes before WhatsApp: `silent`, `telegram`, `whatsapp`, `sms`. Uzbekistan keeps `silent`, `whatsapp`, `sms` for a send with your own `code`, which WhatsApp carries whatever it is, while the send's code or your saved `code_length` is longer than 8 digits, which Telegram does not carry, and when your application switched SMS off or closed it there, because a code Telegram cannot deliver moves to SMS. An order you save, an empty one included, applies in every country. */
   channel_order?: (
     | "silent"
     | "sms"
@@ -8453,38 +8453,38 @@ export interface PhoneSettingsVerificationVoice {
   tts_voice?: string;
 }
 
-/** Where silent verification runs: one entry per country, and per country the mobile networks that can run the check. */
+/** Listed coverage of silent verification, which is not available yet: one entry per country with its mobile networks. */
 export interface PhoneSilentCoverage {
-  /** One entry per country where silent verification runs. */
+  /** One entry per country listed for silent verification. */
   countries: PhoneSilentCoverageCountry[];
 }
 
 export interface PhoneSilentCoverageCountry {
   /** ISO 3166-1 alpha-2 country code. */
   country: string;
-  /** `true` when the SIM check also runs over Wi-Fi, so a device without mobile data can still complete it. */
+  /** `true` when the country is listed for checks over Wi-Fi. No check runs today, over Wi-Fi or mobile data. */
   wifi: boolean;
-  /** The mobile networks in this country that can run a silent check. */
+  /** The mobile networks listed for silent verification in this country. */
   networks: PhoneSilentCoverageNetwork[];
 }
 
 export interface PhoneSilentCoverageNetwork {
   /** The mobile network, as the console names it in Coverage, for example `Mobile network A`. */
   name: string;
-  /** `live` - the network answers silent checks for production traffic. `test` - it answers only while it approves production use, for the verified test numbers of a registration. */
+  /** Silent verification is not available yet, so neither value means a check runs today. `live` - the network is listed as approved. `test` - it is listed as still under approval. Verified test numbers cannot run a check either. */
   approval: "live" | "test" | (string & {});
 }
 
 export interface PhoneSilentEligibility {
-  /** `true` when a silent check can run for this number now. */
+  /** `true` when the number matches the listed coverage. It does not mean a silent check can run: silent verification is not available yet. */
   eligible: boolean;
-  /** When `eligible` is `false`, why: `unsupported_network` - the number's mobile network cannot run the check; `not_mobile_data` - the device is not on mobile data (send `ip_address` to have this checked); `country_not_covered` - silent verification does not run in the number's country. */
+  /** When `eligible` is `false`, the first of these that applies: `country_not_covered` - the number's country is not listed; `not_mobile_data` - Didit does not know the `ip_address` you sent as mobile data, which does not prove the phone is on another connection; `unsupported_network` - the number's mobile network is unknown or not listed as `live`. */
   reason: "unsupported_network" | "not_mobile_data" | "country_not_covered" | (string & {}) | null;
   /** The mobile network, or `null` when Didit has no supported network for the number. */
   network: string | null;
   /** ISO 3166-1 alpha-2 country code of the number. */
   country: string | null;
-  /** `true` when the SIM check can run over Wi-Fi instead, so the device can complete it without mobile data. */
+  /** `true` when the number's country is listed for checks over Wi-Fi. No check runs today, over Wi-Fi or mobile data. */
   wifi_possible: boolean;
 }
 
@@ -8493,11 +8493,11 @@ export interface PhoneSilentRegistration {
   registration_id: string;
   /** The country it asks approval for. */
   country: string;
-  /** `submitted` - sent to the networks; `in_review` - they are reviewing; `approved` - every network approved; `partly_approved` - some approved and some rejected; `rejected` - none approved. */
+  /** `submitted` - the request is recorded, with no answer yet; `in_review` - under review, with no approval yet; `approved` - every network approved; `partly_approved` - at least one approved, and the others rejected it or have not decided; `rejected` - every network rejected. An approval is a recorded decision and does not mean the feature is active. */
   status: "submitted" | "in_review" | "approved" | "partly_approved" | "rejected" | (string & {});
   /** Each mobile network's decision, network by network. */
   networks: PhoneNetworkDecision[];
-  /** When silent verification went live for you in the country, `null` until it has. */
+  /** When the first network approval was recorded, `null` until then. It does not mean silent verification is active. */
   live_at: Date | null;
 }
 
@@ -8909,7 +8909,7 @@ export interface PhoneVerificationSendResponseFraud {
   action?: "allow" | "challenge" | (string & {});
   /** caller (your force_challenge) or policy (a fraud rule), when challenged. */
   challenge_source?: "caller" | "policy" | (string & {}) | null;
-  /** The channels it may use, when challenged. */
+  /** The channels it may use, when challenged. `silent` can be listed, but silent verification is not available yet, so `silent` cannot deliver a verification. */
   channels_allowed?: PhoneChannel[];
   /** trusted_user when this request went past your fraud rules as a trusted user; null otherwise. */
   exception?: "trusted_user" | (string & {}) | null;
@@ -12648,7 +12648,7 @@ export interface SessionImportError {
 export interface SessionImportJob {
   /** Import job id. Use this value to poll progress and fetch row errors. */
   uuid: string;
-  /** `WAITING`: the month's limit is used up. The import continues by itself when the limit goes up (a top-up, the next month, or Didit approving a limit request). `HELD`: a check held the file for review by Didit; nothing is written. `DECLINED`: Didit declined the held file (`review_note` says why); nothing was written and the source and credentials are erased. `UNDOING` and `UNDONE`: an Undo import is running or has finished. */
+  /** `WAITING`: no import capacity is available now: the month's limit is used up or reserved by other jobs, or imports were turned off. The import can continue by itself when capacity returns (a top-up, the next month, or Didit approving a limit request) and its source still works. `HELD`: a check held the file for review by Didit; nothing is written. `DECLINED`: Didit declined the held file (`review_note` says why); nothing was written and the source and credentials are erased. `UNDOING` and `UNDONE`: an Undo import is running or has finished. */
   status:
     | "PENDING"
     | "PROCESSING"
@@ -12680,7 +12680,7 @@ export interface SessionImportJob {
   updated_at?: Date;
   started_at?: Date | null;
   completed_at?: Date | null;
-  /** The job's state as the console shows it; `errors` is a completed job with rejected rows. `waiting`: the month's import limit is used up. `held`: a check holds the import for review by Didit. `declined`: Didit declined the held import. `undoing` and `undone`: Undo import is running or finished. */
+  /** The job's state as the console shows it; `errors` is a completed job with rejected rows. `waiting`: no import capacity is available now, for example because the month's import limit is used up. `held`: a check holds the import for review by Didit. `declined`: Didit declined the held import. `undoing` and `undone`: Undo import is running or finished. */
   state?:
     | "ready"
     | "queued"
@@ -12707,7 +12707,7 @@ export interface SessionImportJob {
   resumes_at?: Date | null;
   status_mapping?: Record<string, string>;
   is_dry_run?: boolean;
-  /** What a dry run found: `total`, `by_status`, `already_in_didit`, `same_person`, `not_finished`, `failed`, `unmapped_statuses` and `checks` (only the checks that fired, the same list as the job's `checks`). A row with an invalid or future `biometric_consent_at` is counted in `dry_run_summary.failed` and in none of the other counts, as the import itself rejects it. */
+  /** What a dry run found: `total`, `by_status`, `already_in_didit`, `same_person`, `not_finished`, `failed`, `unmapped_statuses` and `checks` (only the checks that fired, the same list as the job's `checks`). `same_person` counts, of the provider migration's records in `by_status`, those whose document matches an existing User. A row that fails on an invalid or future `biometric_consent_at` is counted in `total` and `failed` and in none of the other counts; a row skipped first, because of its status or because it is already in Didit, is counted as skipped. `total` counts the records the dry run tallied, including rows that would fail, records already in Didit and records that are not finished. It is absent when there were none. */
   dry_run_summary?: Record<string, unknown>;
   /** Whether face templates are built from the imported selfies. */
   face_templates_enabled?: boolean;
@@ -12723,7 +12723,7 @@ export interface SessionImportJob {
   limit_lane?: "provider" | "file" | (string & {});
   /** Why a `WAITING` job waits. `null` otherwise. */
   waiting_reason?: "limit" | (string & {}) | null;
-  /** Only the checks that fired over the whole file or account, each saying whether it holds the import. Empty when nothing fired. */
+  /** Only the checks that fired over the records that were read, each saying whether it holds the import. Empty when nothing fired or no checks ran, as for a provider migration without a dry run. */
   checks?: ImportCheck[];
   /** The note from Didit on a `DECLINED` job. */
   review_note?: string | null;
@@ -12731,9 +12731,9 @@ export interface SessionImportJob {
   limit_request?: ImportLimitRequest | null;
   /** Records Didit approved for this job beyond the monthly limit. */
   granted_records?: number;
-  /** `true` when the job recorded what it created, so `POST /v3/session/imports/{importId}/undo/` can delete it. Imports made before Undo import existed did not record it. */
+  /** `true` when `POST /v3/session/imports/{importId}/undo/` accepts the job: it is `COMPLETED`, `FAILED`, `CANCELLED` or `WAITING`, and it recorded at least one verification or transaction it created. It describes the job, not the caller's permissions. Always `false` for status rules imports and for imports made before Undo import existed. */
   can_undo?: boolean;
-  /** Records deleted by Undo import. */
+  /** Verifications and transactions the import recorded that were gone when Undo import processed them, including any you deleted yourself before it. It does not count Users, Businesses or records deleted along with others. */
   undone_count?: number;
   undone_at?: Date | null;
   /** Who undid the import. */
