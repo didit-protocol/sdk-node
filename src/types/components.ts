@@ -9829,7 +9829,7 @@ export interface SessionDecisionDatabaseValidations {
   issuing_state?: string;
   /** How the result was corroborated: `one_by_one` (single-service outcome), `two_by_two` (two or more distinct services independently full-matched the identification number), or `not_enabled` (persisted when no service produced a usable match). The value is never `null`. Dedicated biometric 2x2 validation modes are currently available for `ECU` and `PER`. */
   validation_type?: "one_by_one" | "two_by_two" | "not_enabled" | (string & {});
-  /** The input data used for validation. Fields vary by country - see the Database Validation docs (`/core-technology/database-validation/overview`) for country-specific formats. */
+  /** Data reported for the check. Fields vary by country - see the Database Validation docs (`/core-technology/database-validation/overview`) for country-specific formats. For Dutch driving licences, `screened_data.national_id` may include the validated BSN in the response. Didit sends neither the licence BSN nor the card key to the Netherlands residential check (`nld_residential`). */
   screened_data?: SessionDecisionDatabaseValidationsScreenedData;
   /** One entry per registry service that returned a validation payload. Each entry identifies the service (`service_id`, `service_name`) and carries the per-field `validation` comparison, the service `outcome_code` / `outcome_detail` when reported, and the normalised registry record in `source_data`. */
   validations?: SessionDecisionDatabaseValidationsValidations[];
@@ -9851,14 +9851,16 @@ export interface SessionDecisionDatabaseValidationsErrors {
   [key: string]: unknown;
 }
 
-/** The input data used for validation. Fields vary by country - see the Database Validation docs (`/core-technology/database-validation/overview`) for country-specific formats. */
+/** Data reported for the check. Fields vary by country - see the Database Validation docs (`/core-technology/database-validation/overview`) for country-specific formats. For Dutch driving licences, `screened_data.national_id` may include the validated BSN in the response. Didit sends neither the licence BSN nor the card key to the Netherlands residential check (`nld_residential`). */
 export interface SessionDecisionDatabaseValidationsScreenedData {
   last_name?: string;
   first_name?: string;
   /** Brazil: CPF (11 digits) */
   tax_number?: string;
-  /** Chile: RUT, DOM: Cédula (11 digits), ECU: Cédula (10 digits), ESP: DNI/NIE, MEX: CURP (18 chars), PER: DNI (8 digits), URY: CI */
+  /** Chile: RUT, DOM: Cédula (11 digits), ECU: Cédula (10 digits), ESP: DNI/NIE, MEX: CURP (18 chars), PER: DNI (8 digits), URY: CI. For Dutch driving licences, this field is subject to the same BSN checks as `screened_data.national_id` if present. */
   personal_number?: string;
+  /** National identification number. For Dutch driving licences, this is the validated nine-digit BSN with leading zeros preserved. The same rules as `id_verifications[].personal_number` apply, including a registered front/back pair with matching licence numbers for captured licences. Didit omits the key if the BSN is unavailable or the value no longer matches the verified BSN for the licence used at the time of the check. Neither the card key nor the document number is a fallback. */
+  national_id?: string;
   /** ARG: DNI, BOL: CI, COL: Cédula, GTM: DPI, HND: DNI, PAN: Cédula, PRY: CI, SLV: DUI, VEN: Cédula */
   document_number?: string;
   date_of_birth?: string;
@@ -10399,8 +10401,12 @@ export interface SessionDecisionIdVerifications {
   document_subtype?: string | null;
   /** Document identification number. A Vietnamese identity card (2021 and 2024 designs) prints one twelve-digit number. It is returned here when it is read from the card's front print, or from the QR code on the back of a 2024 card, and both conditions hold: its last nine digits equal the MRZ's document-number field (not the MRZ's optional data), and, when the MRZ's verified optional data holds a whole number, it equals it. For the QR code, the MRZ's document-number field must also pass its own check digit. Otherwise, when the MRZ document number was extracted, its nine digits are returned, for example when the QR code on the front of a 2021 card is read, or when the QR code on the back of a 2024 card is read and the MRZ's document-number check digit fails. After an NFC chip read the twelve digits are kept only when they end with the chip's DG1 document number and equal the whole number DG1 holds, when it holds one. */
   document_number?: string;
-  /** Personal identification number. On a Vietnamese identity card (2021 and 2024 designs) after an NFC chip read, the twelve-digit number DG1's optional data starts with, for example `046200007664` for `046200007664<<1`. */
-  personal_number?: string;
+  /**
+   * Personal identification number. On a Vietnamese identity card (2021 and 2024 designs) after an NFC chip read, the twelve-digit number DG1's optional data starts with, for example `046200007664` for `046200007664<<1`.
+   *
+   * For Dutch driving licences, this is the BSN printed on the back before the slash, or its validated correction. Didit removes spaces and dots, preserves leading zeros and requires nine ASCII digits that pass the 11-proef checksum. All zeros are invalid. Returns `null` if the BSN is missing or invalid. Captured licences require a registered front/back pair with matching licence numbers, including shared and reused verifications. Otherwise the field is `null`. Historical imports with an empty OCR record use the validated stored BSN. Neither the MRZ card key nor the document number is a fallback.
+   */
+  personal_number?: string | null;
   /** URL of the portrait image */
   portrait_image?: string;
   /** URL of the front document image */
@@ -10477,7 +10483,7 @@ export interface SessionDecisionIdVerifications {
   address_validation?: AddressValidationResult | null;
   /** Region or state of the document's issuing country where the document identifies one. */
   region?: string | null;
-  /** Snapshot of the data extracted from the document that the person was shown to review, kept next to the confirmed values so you can compare what was read with what the person confirmed. `null` when the person was not asked to review. */
+  /** Snapshot of the data extracted from the document that the person was shown to review, kept next to the confirmed values so you can compare what was read with what the person confirmed. `null` when the person was not asked to review. For Dutch driving licences, `extracted_data.personal_number` retains the original validated BSN from the printed back, or `null` if the read is missing, invalid or lacks a registered pair of sides with matching licence numbers. Later corrections to `personal_number` leave this snapshot unchanged. */
   extracted_data?: Record<string, unknown> | null;
   /** Data read from the document's barcodes. Empty when the document has none or none was read. When the person refused biometrics (`biometric_consent.status` is `declined` or `alternative_selected`), each barcode keeps its `type`, `position` and `side`, and its `data` is an empty string: on some documents the code holds the person's photo. */
   barcodes?: Record<string, unknown>[];
@@ -10739,6 +10745,7 @@ export interface SessionDecisionIdVerificationsMrz {
   expiry_date_hash?: string;
   document_number_hash?: string;
   final_hash?: string;
+  /** Personal number from the machine-readable zone. For Dutch driving licences this is an empty string (`""`). The machine-readable line contains a card key and supplies no personal number. */
   personal_number?: string;
   warnings?: string[];
   errors?: string[];
