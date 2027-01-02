@@ -1427,7 +1427,7 @@ export interface SessionsUpdateDataParams {
   document_subtype?: string | null;
   /** Document number as printed on the ID. */
   document_number?: string | null;
-  /** Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport). */
+  /** Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport). For Dutch driving licences, a nonempty correction must be a BSN with nine ASCII digits that pass the 11-proef checksum. All zeros are invalid. Captured licences also require a registered front/back pair with matching licence numbers. */
   personal_number?: string | null;
   /** Date of birth in `YYYY-MM-DD`. Any other format returns `400`. */
   date_of_birth?: string | null;
@@ -1494,7 +1494,7 @@ export interface SessionsUpdateDataResponse {
   document_subtype?: string | null;
   /** Document number as printed on the ID. */
   document_number?: string | null;
-  /** Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport). */
+  /** Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport). For Dutch driving licences, the current validated nine-digit BSN with leading zeros preserved, or `null`. A correction leaves the original `extracted_data.personal_number` in the session decision unchanged. */
   personal_number?: string | null;
   /** Date of birth in `YYYY-MM-DD`. Any other format returns `400`. */
   date_of_birth?: string | null;
