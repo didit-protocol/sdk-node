@@ -243,6 +243,9 @@ export interface AMLScreening {
   /** Feature-level status of this AML screening. Independent of the top-level session `status` - a session can reach its overall decision while an individual feature stays `In Review`. */
   status?:
     "Not Finished" | "Approved" | "Declined" | "In Review" | "Resub Requested" | (string & {});
+  /** For saved standalone checks, read this field in `aml_screenings[]`. Workflows and older checks without a recorded request setting omit it. `not_requested` means news was disabled (default). `completed` means the search finished, even with no news hits. `pending` means unfinished and never indicates clearance. `not_performed` means news was unavailable and the search did not run. */
+  adverse_media_status?:
+    "not_requested" | "completed" | "pending" | "not_performed" | (string & {});
   /** Total number of matches found */
   total_hits?: number;
   /** Type of entity screened: person or company */
@@ -8315,7 +8318,7 @@ export interface PhoneRiskResponsePhone {
   phone_intelligence?: PhoneIntelligence;
   /** Normalized phone-intelligence block. Present only when the intelligence add-on ran for this lookup; when present it is also exposed under the `enrichment` alias with identical values. */
   enrichment?: PhoneIntelligence;
-  /** Social footprint of the phone number: the online platforms it is registered on. Returned when a requested social check completes. Request it with `tier: "social"` on a Phone Risk lookup, or with `enable_social: true` on a risk-tier lookup or Phone Verification check. Every count may be null when no data was returned for it. `profiles_registered: 0` means the platforms were checked and the phone number was found on none of them - a valid, billable answer and a common synthetic-identity signal. */
+  /** Social footprint of the phone number: the online platforms it is registered on. Returned when a requested social check completes. Request it with `enable_social: true` on a risk-tier Phone Risk lookup or a Phone Verification check. Every count may be null when no data was returned for it. `profiles_registered: 0` means the platforms were checked and the phone number was found on none of them - a valid, billable answer and a common synthetic-identity signal. */
   phone_social?: PhoneSocialFootprint | null;
 }
 
@@ -8498,7 +8501,7 @@ export interface PhoneSilentRegistration {
   live_at: Date | null;
 }
 
-/** Social footprint of the phone number: the online platforms it is registered on. Returned when a requested social check completes. Request it with `tier: "social"` on a Phone Risk lookup, or with `enable_social: true` on a risk-tier lookup or Phone Verification check. Every count may be null when no data was returned for it. `profiles_registered: 0` means the platforms were checked and the phone number was found on none of them - a valid, billable answer and a common synthetic-identity signal. */
+/** Social footprint of the phone number: the online platforms it is registered on. Returned when a requested social check completes. Request it with `enable_social: true` on a risk-tier Phone Risk lookup or a Phone Verification check. Every count may be null when no data was returned for it. `profiles_registered: 0` means the platforms were checked and the phone number was found on none of them - a valid, billable answer and a common synthetic-identity signal. */
 export interface PhoneSocialFootprint {
   /** Platforms where the phone number is confirmed registered. */
   profiles_registered?: number | null;
@@ -8702,7 +8705,7 @@ export interface PhoneVerificationCheckResponsePhone {
   lifecycle?: PhoneVerificationCheckResponsePhoneLifecycle[];
   /** Other sessions of your application (KYC, KYB, or API) where the same phone number was used by a different user (different `vendor_data`). Up to 5 entries, a synthetic list-entry blocklist match first when present (session-derived matches keep query order). Empty array when there are no matches. */
   matches?: PhoneVerificationCheckResponsePhoneMatches[];
-  /** Social footprint of the phone number: the online platforms it is registered on. Returned when a requested social check completes. Request it with `tier: "social"` on a Phone Risk lookup, or with `enable_social: true` on a risk-tier lookup or Phone Verification check. Every count may be null when no data was returned for it. `profiles_registered: 0` means the platforms were checked and the phone number was found on none of them - a valid, billable answer and a common synthetic-identity signal. */
+  /** Social footprint of the phone number: the online platforms it is registered on. Returned when a requested social check completes. Request it with `enable_social: true` on a risk-tier Phone Risk lookup or a Phone Verification check. Every count may be null when no data was returned for it. `profiles_registered: 0` means the platforms were checked and the phone number was found on none of them - a valid, billable answer and a common synthetic-identity signal. */
   phone_social?: PhoneSocialFootprint | null;
   /** Phone intelligence signals. Present only when `enable_enrichment` was `true` on the check. */
   phone_intelligence?: PhoneIntelligence;
