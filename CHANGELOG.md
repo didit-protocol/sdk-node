@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.77.0](https://github.com/didit-protocol/sdk-node/compare/v2.76.0...v2.77.0) (2027-01-02)
+
+
+### Features
+
+* **spec:** sync API spec 2027-01-02 ([2eae1c6](https://github.com/didit-protocol/sdk-node/commit/2eae1c652fff4d108b3786032af7c674171b0f09))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response field `id_verifications[].personal_number` can now be null ([2eae1c6](https://github.com/didit-protocol/sdk-node/commit/2eae1c652fff4d108b3786032af7c674171b0f09))
+* **spec:** `POST /v3/session/import-shared/` response field `id_verifications[].personal_number` can now be null ([2eae1c6](https://github.com/didit-protocol/sdk-node/commit/2eae1c652fff4d108b3786032af7c674171b0f09))
+
 ## [2.76.0](https://github.com/didit-protocol/sdk-node/compare/v2.75.0...v2.76.0) (2026-12-31)
 
 
