@@ -2308,7 +2308,7 @@ export interface BankVerificationResult {
   connection?: BankVerificationResultConnection | null;
   /** The evaluated account. `null` until an account is evaluated. */
   account?: BankVerificationResultAccount | null;
-  /** How the account holder compared with the verified identity. `null` until an account is evaluated. */
+  /** How the account compared with the session's reference name. `null` until an account is evaluated. */
   ownership?: BankVerificationResultOwnership | null;
   /** The financial data the step read. Only bank sign-in reads it. */
   financial_data?: BankVerificationResultFinancialData;
@@ -2430,7 +2430,7 @@ export interface BankVerificationResultFinancialData {
   not_collected?: ("balances" | "income" | "transactions" | (string & {}))[];
 }
 
-/** How the account holder compared with the verified identity. `null` until an account is evaluated. */
+/** How the account compared with the session's reference name. `null` until an account is evaluated. */
 export interface BankVerificationResultOwnership {
   /** `partial_match` is a close match. `not_verifiable`: the bank answered with no holder to compare. `unknown`: the evidence could not be read, or there was no identity to compare. */
   result?: "match" | "partial_match" | "no_match" | "unknown" | "not_verifiable" | (string & {});
@@ -2477,7 +2477,7 @@ export interface BankVerificationResultRoute {
   /** The route's key. */
   provider_key?: string | null;
   credential_source?: "native" | "byok" | (string & {});
-  /** Whether Didit's own route stood in for a marketplace provider that could not connect. */
+  /** True when a native route was selected in place of a named provider. */
   is_fallback?: boolean;
   /** The marketplace connection used, for `byok`. */
   provider_connection_id?: string | null;
@@ -13826,7 +13826,7 @@ export interface SimpleWorkflowFeature {
     | "KYB_KEY_PEOPLE"
     | "SIGNATURE"
     | (string & {});
-  /** Feature-specific settings. For `AGE_ESTIMATION`, set `face_match_score_decline_threshold` (default 30) and `face_match_score_review_threshold` (default 60) for the ID fallback match. For `AML`, set `is_aml_adverse_media_enabled` to `false` to skip adverse media in KYC or KYB sessions. It defaults to `true`. For `QUESTIONNAIRE`, include `questionnaire_uuid` with the `questionnaire_id` returned by the questionnaire create endpoint. For `SIGNATURE`, a workflow that goes live needs a document to sign: set `signature_documents_source` to `session` or `both` so each session can bring its own, or send `status: "draft"` and add the documents before you publish. `signature_level: "aes"` is refused with `aes_not_available` while `signature_availability.aes` is `false` on the workflow. For `BANK_VERIFICATION`, `bank_countries` is a whitelist: an empty map offers no bank and runs no check; see [Bank Verification](/management-api/workflows/feature-configs#bank-verification) for every key. The node is accepted only on an account where Bank Verification is enabled. For `OCR`, `methods` selects which ID Verification methods each country may use (document capture, non-doc lookup against a government or other authoritative source, and digital identity wallets); omit it and every country is document capture only. For `SIGNATURE`, see [E-signature settings](/management-api/workflows/feature-configs#e-signature): `signature_level` accepts `simple` (the default, no ID verification, email or phone needed), `aes` and `qes` (Qualified, not available yet: it is refused with `qes_not_available` while `signature_availability.qes` is `false`), and workflow documents and their fields are managed in the console, so through the API send documents and fields per session with `signature_documents_source: "session"`. For `OCR`, `methods.<ISO3>.wallet.providers` may list a wallet that requires onboarding (UAE PASS) before Didit activates it for your application, on create and on update: the workflow keeps it as configured and sessions are offered it only while it is active. For `OCR`, `document_not_fully_visible_action` (`DECLINE`, `REVIEW` or `NO_ACTION`, default `NO_ACTION`) is the verdict when the quality gate finds the document cut off by the frame on the final capture attempt, as `image_too_blurry_action` is for blur; digital documents are exempt. Earlier attempts ask the user to retake the photo. For `OCR`, each `documents_allowed.<ISO3>.<document type>` entry can set `sides` to `1` (front only) or `2` (front and back). Without `sides`, a document type captures every side it has, except passports and a few cards that default to the front only, such as the Indonesian identity card (e-KTP), whose back carries no identity data; send `sides: 2` to capture their back as well. For `OCR`, `documents_allowed.<ISO3>.<document type>.require_single_frame` (boolean, off when omitted) accepts a two-page document only as one photo of both complete pages. `true` is accepted only for a document type with two registered sides and saves `sides` as `2`; `true` on any other document type, or a value that is not a boolean, is refused with HTTP 400. With it on, the person is never asked for a separate back photo. A photo that misses a page or cuts one off is refused with HTTP 400 and `DOCUMENT_NOT_FULLY_VISIBLE` while attempts remain; a photo with both pages that is cut off and also fails another quality check can return that check's code instead, and a photo in which no document can be read returns `COULD_NOT_RECOGNIZE_DOCUMENT`. The last attempt is accepted and goes to review, unless a stricter rule declines it. A PDF does not count as one photo. The recognized document decides, not the selected one, and a design with no registered back finishes on its one photo. See [Both pages in one photo](/management-api/workflows/feature-configs#ocr-/-id-verification). For `DATABASE_VALIDATION`, Brazil's CPF and name check is `bra_cpf_name_check`; `bra_death_check` is its former id and keeps working where it is already used. Name only one of the two. */
+  /** Feature-specific settings. For `AGE_ESTIMATION`, set `face_match_score_decline_threshold` (default 30) and `face_match_score_review_threshold` (default 60) for the ID fallback match. For `AML`, set `is_aml_adverse_media_enabled` to `false` to skip adverse media in KYC or KYB sessions. It defaults to `true`. For `QUESTIONNAIRE`, include `questionnaire_uuid` with the `questionnaire_id` returned by the questionnaire create endpoint. For `SIGNATURE`, a workflow that goes live needs a document to sign: set `signature_documents_source` to `session` or `both` so each session can bring its own, or send `status: "draft"` and add the documents before you publish. `signature_level: "aes"` is refused with `aes_not_available` while `signature_availability.aes` is `false` on the workflow. For `BANK_VERIFICATION`, with an empty `bank_countries` map, the picker lists no countries unless `bank_auto_add_countries` is on; see [Bank Verification](/management-api/workflows/feature-configs#bank-verification) for every key. Bank ownership needs no account activation; live coverage depends on the country and the method. For `OCR`, `methods` selects which ID Verification methods each country may use (document capture, non-doc lookup against a government or other authoritative source, and digital identity wallets); omit it and every country is document capture only. For `SIGNATURE`, see [E-signature settings](/management-api/workflows/feature-configs#e-signature): `signature_level` accepts `simple` (the default, no ID verification, email or phone needed), `aes` and `qes` (Qualified, not available yet: it is refused with `qes_not_available` while `signature_availability.qes` is `false`), and workflow documents and their fields are managed in the console, so through the API send documents and fields per session with `signature_documents_source: "session"`. For `OCR`, `methods.<ISO3>.wallet.providers` may list a wallet that requires onboarding (UAE PASS) before Didit activates it for your application, on create and on update: the workflow keeps it as configured and sessions are offered it only while it is active. For `OCR`, `document_not_fully_visible_action` (`DECLINE`, `REVIEW` or `NO_ACTION`, default `NO_ACTION`) is the verdict when the quality gate finds the document cut off by the frame on the final capture attempt, as `image_too_blurry_action` is for blur; digital documents are exempt. Earlier attempts ask the user to retake the photo. For `OCR`, each `documents_allowed.<ISO3>.<document type>` entry can set `sides` to `1` (front only) or `2` (front and back). Without `sides`, a document type captures every side it has, except passports and a few cards that default to the front only, such as the Indonesian identity card (e-KTP), whose back carries no identity data; send `sides: 2` to capture their back as well. For `OCR`, `documents_allowed.<ISO3>.<document type>.require_single_frame` (boolean, off when omitted) accepts a two-page document only as one photo of both complete pages. `true` is accepted only for a document type with two registered sides and saves `sides` as `2`; `true` on any other document type, or a value that is not a boolean, is refused with HTTP 400. With it on, the person is never asked for a separate back photo. A photo that misses a page or cuts one off is refused with HTTP 400 and `DOCUMENT_NOT_FULLY_VISIBLE` while attempts remain; a photo with both pages that is cut off and also fails another quality check can return that check's code instead, and a photo in which no document can be read returns `COULD_NOT_RECOGNIZE_DOCUMENT`. The last attempt is accepted and goes to review, unless a stricter rule declines it. A PDF does not count as one photo. The recognized document decides, not the selected one, and a design with no registered back finishes on its one photo. See [Both pages in one photo](/management-api/workflows/feature-configs#ocr-/-id-verification). For `DATABASE_VALIDATION`, Brazil's CPF and name check is `bra_cpf_name_check`; `bra_death_check` is its former id and keeps working where it is already used. Name only one of the two. */
   config?: Record<string, unknown>;
   /** Optional internal label for this workflow node. */
   label?: string;
@@ -17202,7 +17202,7 @@ export interface WorkflowDetail {
   is_archived?: boolean;
   /** Version number within the workflow. */
   version?: number;
-  /** Draft versions are editable; published versions are immutable and used for new sessions. */
+  /** New sessions using the stable `workflow_id` select the latest published version. Drafts are editable. An update without `status` changes a published version in place, and its open sessions can see the edit. */
   status?: "draft" | "published" | (string & {});
   /** When this version was published. `null` for drafts. */
   published_at?: Date | null;
@@ -17238,7 +17238,7 @@ export interface WorkflowDetail {
   updated_at?: Date;
   /** Which E-signature levels can sign right now. Check it before you set `signature_level`. Returned on `kyc`, `kyb` and graph workflows. */
   signature_availability?: WorkflowDetailSignatureAvailability;
-  /** Whether a simple KYC or KYB workflow runs Bank verification. It runs after the contact steps (and Location verification) and before database validation, AML and IP analysis. Bank verification is not generally available yet: turning it on is refused wherever it is not enabled. */
+  /** Whether a simple KYC or KYB workflow runs Bank verification. Every account can include it; live coverage depends on the country and the method. It runs after the contact steps and before IP analysis. In KYC it also runs after Location verification and before database validation and AML. In KYB, company AML runs earlier. These positions apply to the steps the workflow turns on. */
   is_bank_verification_enabled?: boolean;
   /** Bank verification settings of a simple workflow, with the same keys a `BANK_VERIFICATION` node takes (for example `bank_countries` and `bank_method_order`). Unknown keys are dropped. Every key is optional and an absent key keeps its default, so `{}` means all defaults. See [Bank verification settings](/management-api/workflows/feature-configs#bank-verification). */
   bank_verification_config?: Record<string, unknown>;
@@ -17284,7 +17284,7 @@ export interface WorkflowListItem {
   features?: string;
   /** True when the workflow has no custom workflow graph. */
   is_simple_workflow?: boolean;
-  /** True when this version is a `draft` (drafts are editable in place; published versions are immutable in the Console). */
+  /** True when this version is a `draft` (the advanced editor changes a workflow through a draft; a published version can still be updated in place, from the simple editor or the API). */
   is_editable?: boolean;
   /** Public shareable verification URL for this workflow (`https://verify.didit.me/u/<token>`). */
   workflow_url?: string;
@@ -17298,7 +17298,7 @@ export interface WorkflowListItem {
   version?: number;
   /** Version status. New sessions use the latest `published` version of a group. */
   status?: "draft" | "published" | (string & {});
-  /** True when any version in this `workflow_id` group is currently a draft. */
+  /** True when this `workflow_id` group has an open draft. */
   has_draft?: boolean;
   /** Who created this version: `{name, email, type}` where `type` is `user` (Console user, `email` set) or `api_key` (`name` is the client id, `email` is null). `null` when no creator was recorded. */
   created_by?: WorkflowListItemCreatedBy | null;
