@@ -662,7 +662,7 @@ export interface SessionsImportsCreateParams {
   workflow_id?: string;
   /** Optional. Inferred from the URL's file extension when omitted. */
   source_format?: "csv" | "ndjson" | (string & {});
-  /** HTTPS URL of the file, resolving to a public address (private/loopback networks are rejected). Redirects are not followed: a URL that answers with any 3xx status fails the import. Required for a file import and for a provider migration whose provider is read from uploaded record IDs or an export file (`GET /v3/session/imports/providers/` gives each provider's mode). Not needed when `source` is `provider` and Didit reads the account with `credentials`. */
+  /** HTTPS URL of the file, resolving to a public address (private/loopback networks are rejected). Redirects are not followed: a URL that answers with any 3xx status fails the import. Maximum size 25 MiB, as for an upload. Didit can download it again at each step: keep the URL valid, and the contents and row order unchanged, until the job ends. In this JSON request, required for a file import and for a provider migration read from an export file (`export_file`). Refused for a provider read with its key alone (`api_list`). A provider read from record IDs (`api_ids`) needs the IDs uploaded in `file`, so send that request as `multipart/form-data`. `GET /v3/session/imports/providers/` gives each provider's mode. */
   source_file_url?: string;
   /** `provider` makes this a migration from another identity verification provider. Omit for a file import. */
   source?: "file" | "provider" | (string & {});
@@ -692,17 +692,17 @@ export interface SessionsImportsCreateParams {
     string,
     "Approved" | "Declined" | "In Review" | "Expired" | "Not Finished" | "Abandoned" | (string & {})
   >;
-  /** Count what the migration would import (by status, already in Didit, same person, not finished) and write nothing. The job ends `READY`; start it with `POST /v3/session/imports/{importId}/start/`. */
+  /** Check what the import would do and write nothing: count what it would import (by status, already in Didit, same person, not finished) and compute the `checks`. Send `true` for every provider migration: without a dry run it gets no checks. Not available for `status_rules`. The job normally ends `READY`, or `HELD` when a check holds it; start a `READY` job with `POST /v3/session/imports/{importId}/start/`. With a provider's key, starting reads the provider again and can import records this dry run did not show or skipped. */
   dry_run?: boolean;
   /** Build face templates from the imported selfies and search them against the application's faces and blocklist. Matches are flagged for review only. Requires `lawful_basis_confirmed`. */
   face_templates?: boolean;
-  /** Attest that you have a lawful basis to share the selfies and liveness videos of this import with Didit as processor. Without it, the import keeps every KYC record and leaves the face media out, unless a record carries its own `biometric_consent_at`. A record of a person in a US state whose law covers biometrics (Illinois, Texas, Colorado) needs its own `biometric_consent_at` whatever you attest. Required for `face_templates`. */
+  /** Attest that you have a lawful basis to share the selfies and liveness videos of this import with Didit as processor. Send `true` only if that covers everyone in the import. Without it, the import keeps every otherwise valid KYC record and leaves the face media out, unless a record carries its own `biometric_consent_at`. A record of a person in a US state whose law covers biometrics (Illinois, Texas, Colorado) needs its own `biometric_consent_at` whatever you attest. Records read with a provider's key carry neither a state nor a consent, so confirm only if your lawful basis covers everyone in the job. Required for `face_templates`. */
   lawful_basis_confirmed?: boolean;
-  /** Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own `biometric_consent_at`, and no face template is built. Cannot be combined with `face_templates`. */
+  /** Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own `biometric_consent_at`, and no face template is built. `true` cannot be combined with `face_templates=true`. */
   skip_selfies?: boolean;
   /** Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where. */
   biometric_attestation_version?: string;
-  /** Canonical CSV or NDJSON file. Use NDJSON for large imports. Maximum upload size 25 MB (use `source_file_url` for bigger files). Mutually exclusive with `source_file_url`. */
+  /** Canonical CSV or NDJSON file. Use NDJSON for large imports. Maximum size 25 MiB, the same as for `source_file_url`: split a larger file. The format follows the file extension. For your own file or a provider's export (`export_file`), send either this or `source_file_url`, not both. For a provider read from record IDs (`api_ids`), upload the IDs here with `credentials`: Didit reads the first column, and a URL cannot replace the upload. For a provider read with its key alone (`api_list`), send neither. */
   file?: Uploadable;
 }
 
@@ -771,9 +771,9 @@ export interface SessionsImportsRetryParams {
   credentials?: Record<string, string>;
   /** The record IDs or export file again, for `api_ids` and `export_file` providers. */
   file?: Uploadable;
-  /** Attest lawful basis for ingesting selfies and liveness videos on the retry. File and API retries create a new job and require re-attesting; in-place Sumsub provider resumes preserve the original job's recorded attestation unless you override it. */
+  /** Attest lawful basis for ingesting selfies and liveness videos on the retry. Send it on every retry, only if your lawful basis covers everyone in the import: the attestation of the original job is never kept, not even when a failed Sumsub migration continues under the same job ID. Without it, face templates are turned off and records read with a provider's key are imported without selfies, but rows of an export file that carry their own valid `biometric_consent_at` can still save them: send `skip_selfies=true` to save none. */
   lawful_basis_confirmed?: boolean;
-  /** Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own `biometric_consent_at`, and no face template is built. Cannot be combined with `face_templates`. */
+  /** Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own `biometric_consent_at`, and no face template is built. Send it again on every retry: a skip chosen on the original job is never kept. It wins over `lawful_basis_confirmed`. */
   skip_selfies?: boolean;
   /** Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where. */
   biometric_attestation_version?: string;
@@ -785,11 +785,11 @@ export interface SessionsImportsStartParams {
     string,
     "Approved" | "Declined" | "In Review" | "Expired" | "Not Finished" | "Abandoned" | (string & {})
   >;
-  /** Build face templates from the imported selfies and search them against the application's faces and blocklist. Matches are flagged for review only. Requires `lawful_basis_confirmed`. */
+  /** Build face templates from the imported selfies and search them against the application's faces and blocklist. Matches are flagged for review only. `true` requires `lawful_basis_confirmed=true` in the same request, even if it was confirmed before, and cannot be combined with `skip_selfies=true`. `false` alone turns face templates off and keeps the confirmation; `skip_selfies=true` or `lawful_basis_confirmed=false` sent with it still clears it. */
   face_templates?: boolean;
-  /** Sent on its own, it replaces the attestation saved on the job: `true` records a new attestation, `false` withdraws it (and turns `face_templates` off). Left out, the saved attestation is kept, so a request that only changes `face_templates` never wipes it. */
+  /** Replaces the attestation saved on the job. `true` records a new attestation and lifts a saved `skip_selfies`, unless `skip_selfies=true` is sent with it: then no attestation is recorded and the saved one is cleared. `false` withdraws it, turns `face_templates` off and keeps a saved `skip_selfies` unless you also send `skip_selfies=false`. Left out, the saved attestation is kept, unless you send `skip_selfies=true`. */
   lawful_basis_confirmed?: boolean;
-  /** Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own `biometric_consent_at`, and no face template is built. Cannot be combined with `face_templates`. Sending `false` lifts a skip chosen on the dry run. Sending `true` clears the attestation and `face_templates`. */
+  /** Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own `biometric_consent_at`, and no face template is built. Only `skip_selfies=true` together with `face_templates=true` is rejected as a conflicting pair. `skip_selfies=false` alone lifts a saved skip without adding an attestation. Sending `true` clears the attestation and `face_templates`, even with `lawful_basis_confirmed=true`. */
   skip_selfies?: boolean;
   /** Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where. */
   biometric_attestation_version?: string;
